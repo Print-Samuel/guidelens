@@ -1,0 +1,253 @@
+<nav class="nav"><div class="wrap">
+ <div class="logo" id="logo" title="guidelens"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--accent2)"/><path d="M9 24C9 13 16 8 24 8c0 9-5 16-15 16z" fill="var(--accent)"/><path d="M10 23c4-5 7-8 11-11" stroke="var(--paper)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>guide<b>lens</b></span></div>
+ <div class="tabs" role="tablist" id="tabs">
+  <button data-view="home" class="on" data-en="Home" data-es="Inicio"></button>
+  <button data-view="guides" data-en="Guides" data-es="Guías"></button>
+  <button data-view="insert" data-en="Insert &amp; cloning" data-es="Inserto y clonaje"></button>
+  <button data-view="primers" data-en="Primers &amp; stock" data-es="Cebadores y stock"></button>
+  <button data-view="pcr" data-en="PCR lab" data-es="Laboratorio PCR"></button>
+  <button data-view="route" data-en="My workflow" data-es="Mi ruta"></button>
+  <button data-view="about" data-en="How it works" data-es="Cómo funciona"></button>
+ </div>
+ <div class="tools"><button id="l-es">ES</button><button id="l-en">EN</button><button id="theme" aria-label="theme"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zm0 2v14a7 7 0 010-14z"/></svg></button></div>
+</div></nav>
+
+<main>
+<!-- HOME -->
+<div class="view on" id="view-home">
+ <div class="hero">
+  <div class="blob b1" data-depth="18"></div><div class="blob b2" data-depth="-12"></div><div class="blob b3" data-depth="10"></div>
+  <svg class="leaf" style="--r:-20deg;left:3%;top:18%" width="54" height="54" viewBox="0 0 32 32"><path d="M4 28C4 14 12 5 28 4c0 14-8 23-24 24z" fill="var(--accent)"/></svg>
+  <svg class="leaf" style="--r:30deg;right:44%;bottom:6%;animation-delay:-3s" width="36" height="36" viewBox="0 0 32 32"><path d="M4 28C4 14 12 5 28 4c0 14-8 23-24 24z" fill="var(--clay)"/></svg>
+  <div class="wrap"><div class="grid">
+   <div>
+    <h1 data-en="Plan your plant edit <em>from the guide to the gel</em>." data-es="Planifica tu edición en plantas <em>de la guía al gel</em>."></h1>
+    <p class="lead" data-en="Pick Cas9 guides you can actually genotype, get the oligos for your vector, the size of what you need to insert, primers (new or from your freezer) and the PCR conditions. Everything runs in your browser." data-es="Elige guías de Cas9 que de verdad puedas genotipar y obtén los oligos para tu vector, el tamaño de lo que quieres insertar, los cebadores (nuevos o los que ya tengas) y las condiciones de la PCR. Todo funciona en tu navegador."></p>
+    <div class="cta"><button class="btn" data-go="guides" data-en="Design my first guide" data-es="Diseñar mi primera guía"></button><button class="btn ghost" data-go="insert" data-en="I already have a guide" data-es="Ya tengo una guía"></button></div>
+    <div class="badges"><span class="badge" data-en="No upload, no install" data-es="Sin subir nada ni instalar"></span><span class="badge">SpCas9 · NGG</span><span class="badge" data-en="Open rules, no black box" data-es="Reglas abiertas, sin caja negra"></span></div>
+   </div>
+   <div id="helix" aria-hidden="true"></div>
+  </div></div>
+ </div>
+
+ <div class="wrap">
+  <div class="cards">
+   <div class="fcard reveal" data-go="guides"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h6M14 12h6M12 4v6M12 14v6"/><circle cx="12" cy="12" r="2"/></svg></div><h3 data-en="Guides you can genotype" data-es="Guías que puedes genotipar"></h3><p data-en="Ranked by transparent rules. It flags the ones whose cut sits inside a restriction site, so a PCR plus a digest tells wild type from edited." data-es="Ordenadas con reglas transparentes. Marca las que cortan dentro de un sitio de restricción: una PCR y una digestión distinguen el silvestre del editado."></p><span class="go" data-en="Open →" data-es="Abrir →"></span></div>
+   <div class="fcard reveal" data-go="insert"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="9" width="7" height="6" rx="1"/><rect x="14" y="9" width="7" height="6" rx="1"/><path d="M10 12h4M12 4v5M12 15v5"/></svg></div><h3 data-en="Insert &amp; cloning" data-es="Inserto y clonaje"></h3><p data-en="Primers with Golden Gate ends, amounts for the reaction, the NEB programme and a simulated clone with the bands you should see." data-es="Cebadores con extremos Golden Gate, cantidades para la reacción, el programa de NEB y un clon simulado con las bandas que deberías ver."></p><span class="go" data-en="Open →" data-es="Abrir →"></span></div>
+   <div class="fcard reveal" data-go="primers"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div><h3 data-en="Primers &amp; stock" data-es="Cebadores y stock"></h3><p data-en="Bring your own primer list (CSV): it finds which ones already work on your sequence and what you still need to order." data-es="Trae tu lista de cebadores (CSV): encuentra cuáles ya te sirven para tu secuencia y qué te falta por pedir."></p><span class="go" data-en="Open →" data-es="Abrir →"></span></div>
+   <div class="fcard reveal" data-go="pcr"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l4-9 4 6 3-4 3 7 4-8"/></svg></div><h3 data-en="PCR lab" data-es="Laboratorio PCR"></h3><p data-en="Annealing temperature, extension time and cycles for your primers, amplicon and template amount, with the thermal profile drawn." data-es="Temperatura de anillamiento, tiempo de extensión y ciclos según tus cebadores, amplicón y cantidad de molde, con el perfil térmico dibujado."></p><span class="go" data-en="Open →" data-es="Abrir →"></span></div>
+  </div>
+
+  <div class="sect reveal"><h2 data-en="A normal week with guidelens" data-es="Una semana normal con guidelens"></h2><p class="sub" data-en="Not a promise of speed: the order in which things usually go." data-es="No es una promesa de rapidez: es el orden en que suelen ir las cosas."></p>
+   <div class="journey" style="margin-top:22px">
+    <div class="step"><b data-en="Paste your gene" data-es="Pega tu gen"></b><span data-en="Genomic sequence from TAIR, Ensembl Plants or NCBI." data-es="Secuencia genómica de TAIR, Ensembl Plants o NCBI."></span></div>
+    <div class="step"><b data-en="Choose a guide" data-es="Elige una guía"></b><span data-en="Green ones first; the scissors icon marks a digest-genotypable cut." data-es="Primero las verdes; la tijera marca un corte genotipable por digestión."></span></div>
+    <div class="step"><b data-en="Order oligos and primers" data-es="Pide oligos y cebadores"></b><span data-en="Or reuse what is already in your box." data-es="O reutiliza lo que ya tienes en la caja."></span></div>
+    <div class="step"><b data-en="Clone and check" data-es="Clona y comprueba"></b><span data-en="Know in advance which colony-PCR bands mean success." data-es="Sabes de antemano qué bandas de colony PCR indican éxito."></span></div>
+    <div class="step"><b data-en="Genotype the plants" data-es="Genotipa las plantas"></b><span data-en="PCR, digest, read the gel, confirm by sequencing." data-es="PCR, digestión, lectura del gel y confirmación por secuenciación."></span></div>
+   </div></div>
+
+  <div class="stats reveal"><div><b data-count="25">0</b><span data-en="restriction enzymes checked against NEB tables" data-es="enzimas de restricción comprobadas con tablas de NEB"></span></div><div><b data-count="3">0</b><span data-en="Type IIS enzymes for cloning" data-es="enzimas tipo IIS para clonar"></span></div><div><b data-count="3">0</b><span data-en="polymerases with NEB guidelines" data-es="polimerasas con guías de NEB"></span></div><div><b data-count="9">0</b><span data-en="universal sequencing primers" data-es="cebadores universales de secuenciación"></span></div></div>
+ </div>
+</div>
+
+<!-- GUIDES -->
+<div class="view" id="view-guides"><div class="wrap">
+ <div class="pagehead"><h1 data-en="Design guides" data-es="Diseñar guías"></h1><p data-en="Paste your gene, choose your vector and press the button. Click a guide to see its oligos, genotyping primers and a simulated gel." data-es="Pega tu gen, elige tu vector y pulsa el botón. Haz clic en una guía para ver sus oligos, los cebadores de genotipado y un gel simulado."></p></div>
+<section class="panel">
+  <h2 data-en="1. Target" data-es="1. Diana"></h2>
+  <p class="sub" data-en="Paste the sequence you want to edit (plain or FASTA). Include about 400 bp on each side of the cut if you want genotyping primers." data-es="Pega la secuencia que quieres editar (simple o FASTA). Incluye unos 400 pb a cada lado del corte si quieres cebadores de genotipado."></p>
+  <textarea id="target" spellcheck="false" placeholder=">my_gene&#10;ATGGCT..."></textarea>
+  <div class="actions"><button class="btn ghost" id="ex" data-en="Load a worked example" data-es="Cargar un ejemplo"></button>
+   <label class="btn ghost" style="margin:0;cursor:pointer"><span data-en="Open FASTA file" data-es="Abrir archivo FASTA"></span><input id="tfile" type="file" accept=".fa,.fasta,.txt,.fna" hidden></label></div>
+  <div class="row">
+   <div><label data-en="Promoter that drives the guide" data-es="Promotor que expresa la guía"></label><select id="promoter"><option value="u6">U6 (Arabidopsis AtU6-26 and similar)</option><option value="u3">U3</option><option value="none">none / other</option></select></div>
+   <div><label data-en="Off-target limit (mismatches)" data-es="Límite de off-targets (mismatches)"></label><select id="mm"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
+  </div>
+  <details><summary data-en="Optional: genome for the off-target search" data-es="Opcional: genoma para buscar off-targets"></summary>
+   <p class="small" data-en="Load the genome FASTA (.fa or .fa.gz). It stays in your browser. Without it, guides are ranked by design rules only. With a genome you can also type a region (e.g. Chr1:1000-3000) instead of pasting a sequence." data-es="Carga el FASTA del genoma (.fa o .fa.gz). No sale de tu navegador. Sin él, las guías se ordenan solo por reglas de diseño. Con genoma puedes escribir una región (p. ej. Chr1:1000-3000) en vez de pegar la secuencia."></p>
+   <input id="gfile" type="file" accept=".fa,.fasta,.gz,.fna,.txt">
+   <div class="small" id="ginfo"></div>
+   <label data-en="Region in the genome (optional)" data-es="Región del genoma (opcional)"></label><input id="region" type="text" placeholder="Chr1:1000-3000">
+  </details>
+  <details><summary data-en="Optional: where is the CDS? (shows the cut inside the protein)" data-es="Opcional: ¿dónde está la CDS? (muestra el corte dentro de la proteína)"></summary>
+   <p class="small" data-en="Positions in the sequence you pasted, 1-based. The CDS length must be a multiple of 3." data-es="Posiciones dentro de la secuencia que pegaste, empezando en 1. La longitud de la CDS debe ser múltiplo de 3."></p>
+   <div class="row"><div><label data-en="CDS start" data-es="Inicio de la CDS"></label><input id="cds-s" type="number" min="1"></div><div><label data-en="CDS end" data-es="Final de la CDS"></label><input id="cds-e" type="number" min="1"></div><div><label data-en="Strand" data-es="Hebra"></label><select id="cds-str"><option value="+">+</option><option value="-">−</option></select></div></div>
+  </details>
+ </section>
+
+ <section class="panel">
+  <h2 data-en="2. Vector" data-es="2. Vector"></h2>
+  <p class="sub" data-en="Used to build the oligos you order." data-es="Se usa para construir los oligos que pedirás."></p>
+  <div class="row">
+   <div><label data-en="Cloning system" data-es="Sistema de clonaje"></label>
+    <select id="vsel"><option value="phee401e">pHEE401E (BsaI, checked against the published protocol)</option><option value="fasta">Read from my vector FASTA</option><option value="custom">Custom overhangs</option></select></div>
+   <div id="venzbox" class="hidden"><label data-en="Enzyme" data-es="Enzima"></label><select id="venz"><option>BsaI</option><option>BsmBI</option><option>BbsI</option></select></div>
+  </div>
+  <div id="vfasta" class="hidden"><label data-en="Vector sequence (FASTA, circular)" data-es="Secuencia del vector (FASTA, circular)"></label><textarea id="vtext" spellcheck="false" placeholder=">my_vector&#10;..."></textarea>
+   <div class="actions"><label class="btn ghost" style="margin:0;cursor:pointer"><span data-en="Open vector file" data-es="Abrir archivo del vector"></span><input id="vfile" type="file" accept=".fa,.fasta,.txt,.fna" hidden></label></div></div>
+  <div id="vcustom" class="hidden row">
+   <div><label>5' tail, forward oligo</label><input id="cf" type="text" placeholder="CACC"></div>
+   <div><label>5' tail, reverse oligo</label><input id="cr" type="text" placeholder="AAAC"></div>
+   <div><label data-en="5' G handling" data-es="Gestión de la G inicial"></label><select id="cg"><option value="none">none</option><option value="add">add a G</option><option value="replace">replace first nt with G</option></select></div>
+   <div><label>&nbsp;</label><label style="font-weight:500"><input id="cs" type="checkbox"> reverse oligo omits nt 1</label></div>
+  </div>
+  <div id="vstatus"></div>
+ </section>
+
+ <div class="actions" style="margin:6px 0 4px"><button class="btn" id="go" data-en="Design guides" data-es="Diseñar guías"></button><span class="small" id="status"></span></div>
+ <div class="bar" id="bar"><i id="barfill"></i></div>
+ <div id="msg"></div>
+
+ <section class="panel hidden" id="results">
+  <h2 data-en="3. Guides" data-es="3. Guías"></h2>
+  <div class="summary" id="summary"></div>
+  <div class="filters">
+   <label><input type="checkbox" id="f-rec" checked> Recommended</label><label><input type="checkbox" id="f-use" checked> Usable</label><label><input type="checkbox" id="f-avoid"> Avoid</label>
+   <label><input type="checkbox" id="f-rflp"> <span data-en="only digest-genotypable" data-es="solo genotipables por digestión"></span></label>
+   <label><input type="checkbox" id="f-first" checked> <span data-en="digest-genotypable first" data-es="genotipables primero"></span></label>
+   <button class="btn ghost" id="dl-tsv" data-en="Download table (TSV)" data-es="Descargar tabla (TSV)"></button>
+   <button class="btn ghost" id="dl-order" data-en="Order sheet: best 5 (TSV)" data-es="Hoja de pedido: las 5 mejores (TSV)"></button>
+  </div>
+  <div class="scroll" style="max-height:480px"><table><thead><tr><th>Tier</th><th>Guide 5'→3' · PAM</th><th>Locus</th><th>GC</th><th>Design</th><th>Spec.</th><th>Off-targets</th><th data-en="Digest enzymes" data-es="Enzimas de digestión"></th><th>Notes</th></tr></thead><tbody id="tbody"></tbody></table></div>
+  <p class="small" data-en="Click a guide to see its oligos, genotyping primers, expected bands and PCR programme." data-es="Haz clic en una guía para ver sus oligos, cebadores de genotipado, bandas esperadas y programa de PCR."></p>
+ </section>
+
+ <section class="panel hidden" id="detail"></section>
+</div></div>
+
+<!-- INSERT -->
+<div class="view" id="view-insert"><div class="wrap">
+ <div class="pagehead"><h1 data-en="Insert &amp; cloning" data-es="Inserto y clonaje"></h1><p data-en="Tell it what you want to put in (or take out) and get the sizes, primers, amounts and the bands to expect. Each recommendation says where it comes from." data-es="Dile qué quieres insertar (o quitar) y te da tamaños, cebadores, cantidades y las bandas esperadas. Cada recomendación indica de dónde sale."></p></div>
+ <div class="seg" id="insmode"><button data-m="gg" class="on" data-en="Golden Gate insert" data-es="Inserto Golden Gate"></button><button data-m="ki" data-en="Knock-in (donor)" data-es="Knock-in (donante)"></button><button data-m="del" data-en="Deletion (two guides)" data-es="Deleción (dos guías)"></button></div>
+ <div class="small" style="margin:-4px 0 6px"><span class="tag v">NEB</span> <span data-en="verified in the vendor's protocol" data-es="verificado en el protocolo del fabricante"></span> · <span class="tag l">lit.</span> <span data-en="from a paper" data-es="de un artículo"></span> · <span class="tag h">heur.</span> <span data-en="rule of thumb" data-es="regla práctica"></span> · <span class="tag u">?</span> <span data-en="could not be verified" data-es="no se pudo verificar"></span></div>
+
+ <div id="m-gg">
+  <section class="panel">
+   <h2 data-en="1. Your insert and vector" data-es="1. Tu inserto y tu vector"></h2>
+   <p class="sub" data-en="The insert is the DNA you want to amplify and clone (a promoter, a CDS, a tag...). The vector needs a Golden Gate slot (two sites of BsaI, BsmBI or BbsI pointing outwards)." data-es="El inserto es el ADN que quieres amplificar y clonar (un promotor, una CDS, una etiqueta...). El vector necesita una ranura Golden Gate (dos sitios de BsaI, BsmBI o BbsI apuntando hacia fuera)."></p>
+   <label data-en="Insert sequence (template region to amplify)" data-es="Secuencia del inserto (región del molde que se amplifica)"></label><textarea id="gg-ins" spellcheck="false" placeholder="ATGGCT..."></textarea>
+   <div class="actions"><button class="btn ghost" id="gg-ex" data-en="Try an example" data-es="Probar un ejemplo"></button></div>
+   <label data-en="Destination vector (FASTA, circular)" data-es="Vector de destino (FASTA, circular)"></label><textarea id="gg-vec" spellcheck="false" placeholder=">my_vector"></textarea>
+   <div class="actions"><label class="btn ghost" style="margin:0;cursor:pointer"><span data-en="Open vector file" data-es="Abrir archivo del vector"></span><input id="gg-vfile" type="file" accept=".fa,.fasta,.txt,.fna" hidden></label></div>
+   <div class="row"><div><label data-en="Enzyme" data-es="Enzima"></label><select id="gg-enz"><option>BsaI</option><option>BsmBI</option><option>BbsI</option></select></div>
+    <div><label data-en="Left overhang (4 nt)" data-es="Extremo izquierdo (4 nt)"></label><input id="gg-L" type="text" class="mono" maxlength="4" placeholder="auto"></div>
+    <div><label data-en="Right overhang (4 nt)" data-es="Extremo derecho (4 nt)"></label><input id="gg-R" type="text" class="mono" maxlength="4" placeholder="auto"></div></div>
+   <div id="gg-slot"></div>
+   <div class="actions"><button class="btn" id="gg-go" data-en="Design primers and plan the assembly" data-es="Diseñar cebadores y planificar el ensamblaje"></button></div>
+  </section>
+  <div id="gg-out"></div>
+ </div>
+
+ <div id="m-ki" class="hidden">
+  <section class="panel">
+   <h2 data-en="Knock-in around a Cas9 cut" data-es="Knock-in alrededor de un corte de Cas9"></h2>
+   <div id="ki-guide"></div>
+   <div class="row">
+    <div><label data-en="Donor type" data-es="Tipo de donante"></label><select id="ki-type"><option value="ssdna" data-en="ssDNA oligo (short insertion)" data-es="Oligo de ssDNA (inserción corta)"></option><option value="plasmid" data-en="Plasmid / T-DNA donor (long insertion)" data-es="Donante plásmido / T-DNA (inserción larga)"></option></select></div>
+    <div><label data-en="Insert size (bp)" data-es="Tamaño del inserto (pb)"></label><input id="ki-ins" type="number" value="6" min="1"></div>
+    <div><label data-en="Left arm (nt)" data-es="Brazo izquierdo (nt)"></label><input id="ki-al" type="number" value="30" min="10"></div>
+    <div><label data-en="Right arm (nt)" data-es="Brazo derecho (nt)"></label><input id="ki-ar" type="number" value="30" min="10"></div>
+   </div>
+   <div class="actions"><button class="btn" id="ki-go" data-en="Plan the knock-in" data-es="Planificar el knock-in"></button></div>
+  </section>
+  <div id="ki-out"></div>
+ </div>
+
+ <div id="m-del" class="hidden">
+  <section class="panel">
+   <h2 data-en="Delete the DNA between two cuts" data-es="Eliminar el ADN entre dos cortes"></h2>
+   <p class="sub" data-en="Choose two guides from the list you designed in the Guides tab, ideally one on each side of what you want to remove." data-es="Elige dos guías de la lista que diseñaste en la pestaña Guías, idealmente una a cada lado de lo que quieres quitar."></p>
+   <div id="del-sel"></div>
+   <div class="actions"><button class="btn" id="del-go" data-en="Plan the deletion" data-es="Planificar la deleción"></button></div>
+  </section>
+  <div id="del-out"></div>
+ </div>
+</div></div>
+
+<!-- PRIMERS -->
+<div class="view" id="view-primers"><div class="wrap">
+ <div class="pagehead"><h1 data-en="Primers &amp; stock" data-es="Cebadores y stock"></h1><p data-en="Bring the list of primers you already have. guidelens checks which ones bind your sequence, pairs them, and tells you what is still missing." data-es="Trae la lista de cebadores que ya tienes. guidelens comprueba cuáles se unen a tu secuencia, los empareja y te dice qué falta."></p></div>
+ <section class="panel">
+  <h2 data-en="1. Your primer database" data-es="1. Tu base de datos de cebadores"></h2>
+  <p class="sub" data-en="Paste or open a CSV/TSV (name, sequence, anything else) or a FASTA. Export it from Benchling (oligo folder → Export → CSV), from a spreadsheet or from your lab's inventory. It is kept in this browser only." data-es="Pega o abre un CSV/TSV (nombre, secuencia, lo que quieras) o un FASTA. Expórtalo de Benchling (carpeta de oligos → Export → CSV), de una hoja de cálculo o del inventario de tu laboratorio. Se guarda solo en este navegador."></p>
+  <textarea id="inv-text" spellcheck="false" placeholder="name,sequence,box&#10;oEX001,GACCTGATCGGATACCTGAC,A3"></textarea>
+  <div class="actions">
+   <label class="btn ghost" style="margin:0;cursor:pointer"><span data-en="Open CSV / FASTA" data-es="Abrir CSV / FASTA"></span><input id="inv-file" type="file" accept=".csv,.tsv,.txt,.fa,.fasta" hidden></label>
+   <button class="btn ghost" id="inv-ex" data-en="Load a small example" data-es="Cargar un ejemplo pequeño"></button>
+   <button class="btn ghost" id="inv-clear" data-en="Clear saved list" data-es="Borrar lista guardada"></button>
+   <span class="small" id="inv-info"></span>
+  </div>
+  <details><summary data-en="Connect a live database (URL)" data-es="Conectar una base de datos en vivo (URL)"></summary>
+   <p class="small" data-en="If your lab publishes the list as a CSV link (a shared sheet 'publish to the web', an internal server), paste the URL. Many servers and viewers block this for security (CORS): if it fails, download the CSV and open it above. Benchling's API needs a personal token, so it cannot be called safely from a web page." data-es="Si tu laboratorio publica la lista como enlace CSV (una hoja compartida 'publicar en la web', un servidor interno), pega la URL. Muchos servidores y visores lo bloquean por seguridad (CORS): si falla, descarga el CSV y ábrelo arriba. La API de Benchling necesita un token personal, así que no se puede llamar de forma segura desde una página web."></p>
+   <div class="row"><input id="inv-url" type="url" placeholder="https://.../primers.csv"><div><button class="btn ghost" id="inv-fetch" data-en="Load from URL" data-es="Cargar desde URL"></button></div></div>
+  </details>
+ </section>
+ <section class="panel">
+  <h2 data-en="2. Match them to a sequence" data-es="2. Empareja con una secuencia"></h2>
+  <p class="sub" data-en="Uses the target and the guide you chose in the Guides tab. Or paste any sequence here." data-es="Usa la diana y la guía que elegiste en la pestaña Guías. O pega aquí cualquier secuencia."></p>
+  <div id="pm-source"></div>
+  <textarea id="pm-seq" spellcheck="false" placeholder="(optional) sequence to match" style="min-height:80px"></textarea>
+  <div class="row"><div><label data-en="Wanted amplicon (bp)" data-es="Amplicón deseado (pb)"></label><input id="pm-amp" type="number" value="500"></div>
+   <div><label data-en="Min. bases of margin around the cut" data-es="Margen mínimo alrededor del corte (pb)"></label><input id="pm-margin" type="number" value="100"></div></div>
+  <div class="actions"><button class="btn" id="pm-go" data-en="Find usable pairs" data-es="Buscar parejas útiles"></button></div>
+  <div id="pm-out"></div>
+ </section>
+ <section class="panel">
+  <h2 data-en="Universal sequencing primers" data-es="Cebadores universales de secuenciación"></h2>
+  <p class="sub" data-en="Common primers offered by sequencing cores. The same name can hide different sequences between sources: check yours. Paste a vector in the box above to see which ones bind it." data-es="Cebadores habituales de los servicios de secuenciación. El mismo nombre puede esconder secuencias distintas según la fuente: comprueba el tuyo. Pega un vector en el cuadro de arriba para ver cuáles se unen."></p>
+  <div id="uni"></div>
+ </section>
+</div></div>
+
+<!-- PCR -->
+<div class="view" id="view-pcr"><div class="wrap">
+ <div class="pagehead"><h1 data-en="PCR lab" data-es="Laboratorio PCR"></h1><p data-en="Annealing temperature, extension time, cycles and what to add for GC-rich targets. It also tells you how many template copies you are loading." data-es="Temperatura de anillamiento, tiempo de extensión, ciclos y qué añadir si el molde es rico en GC. También calcula cuántas copias de molde estás cargando."></p></div>
+ <section class="panel">
+  <div class="row"><div><label>Forward primer 5'→3'</label><input id="pf" type="text" class="mono" placeholder="ACGT..."></div><div><label>Reverse primer 5'→3'</label><input id="pr" type="text" class="mono" placeholder="ACGT..."></div></div>
+  <label data-en="Amplicon sequence (optional: lets it judge GC content)" data-es="Secuencia del amplicón (opcional: permite valorar el contenido en GC)"></label><textarea id="p-amp" spellcheck="false" style="min-height:70px"></textarea>
+  <div class="row">
+   <div><label data-en="Amplicon size (bp)" data-es="Tamaño del amplicón (pb)"></label><input id="pa" type="number" value="600" min="50"></div>
+   <div><label data-en="Polymerase" data-es="Polimerasa"></label><select id="pp"><option value="q5">Q5</option><option value="phusion">Phusion (NEB values)</option><option value="onetaq">OneTaq</option></select></div>
+   <div><label data-en="Template" data-es="Molde"></label><select id="pt"><option value="plasmid" data-en="plasmid / colony" data-es="plásmido / colonia"></option><option value="genomic" data-en="genomic DNA" data-es="ADN genómico"></option></select></div>
+   <div><label data-en="Template amount (ng)" data-es="Cantidad de molde (ng)"></label><input id="p-ng" type="number" value="10" min="0.001" step="any"></div>
+   <div><label data-en="Template size (bp)" data-es="Tamaño del molde (pb)"></label><input id="p-bp" type="number" value="6000" min="500"></div>
+   <div><label data-en="Non-annealing 5' nt, fwd / rev" data-es="Nt 5' que no hibridan, fwd / rev"></label><div style="display:flex;gap:6px"><input id="pft" type="number" value="0" min="0"><input id="prt" type="number" value="0" min="0"></div></div>
+  </div>
+  <div class="small" id="p-genome-hint"></div>
+  <div class="actions"><button class="btn" id="pgo" data-en="Calculate" data-es="Calcular"></button><button class="btn ghost" id="p-fromguide" data-en="Use primers from my selected guide" data-es="Usar los cebadores de mi guía elegida"></button></div>
+ </section>
+ <div id="pout"></div>
+</div></div>
+
+<!-- ROUTE -->
+<div class="view" id="view-route"><div class="wrap">
+ <div class="pagehead"><h1 data-en="My workflow" data-es="Mi ruta"></h1><p data-en="A checklist for one edit, from the first guide to the confirmed plant. It saves in this browser." data-es="Una lista para una edición, de la primera guía a la planta confirmada. Se guarda en este navegador."></p></div>
+ <section class="panel"><div class="ringwrap"><div id="ring"></div><div><div class="big" id="ring-n">0%</div><div class="small" id="ring-t"></div><div class="actions"><button class="btn ghost" id="route-reset" data-en="Start a new edit" data-es="Empezar una edición nueva"></button></div></div></div><div id="checks" style="margin-top:14px"></div></section>
+</div></div>
+
+<!-- ABOUT -->
+<div class="view" id="view-about"><div class="wrap">
+ <div class="pagehead"><h1 data-en="How it works" data-es="Cómo funciona"></h1><p data-en="No black boxes: this is what every number is based on." data-es="Sin cajas negras: esto es lo que hay detrás de cada número."></p></div>
+ <section class="panel">
+  <p><b data-en="Guides." data-es="Guías."></b> <span data-en="Every 20-nt protospacer followed by NGG on both strands. The design score is a list of transparent deductions (GC outside 30–80% −25, outside 40–70% −10, TTTT with U6/U3 −40, GGGG −15, wrong 5' base −10, hairpin −10)." data-es="Cada protoespaciador de 20 nt seguido de NGG en ambas hebras. La puntuación de diseño es una lista de penalizaciones visibles (GC fuera de 30–80% −25, fuera de 40–70% −10, TTTT con U6/U3 −40, GGGG −15, base 5' incorrecta −10, horquilla −10)."></span></p>
+  <p><b data-en="Off-targets." data-es="Off-targets."></b> <span data-en="Whole-genome scan with a pigeonhole index (exact for the mismatch limit you pick) and the position-weighted MIT score (Hsu et al. 2013). Specificity = 10000 / (100 + Σ scores)." data-es="Búsqueda en todo el genoma con un índice 'pigeonhole' (exacta para el límite de mismatches elegido) y la puntuación MIT ponderada por posición (Hsu et al. 2013). Especificidad = 10000 / (100 + Σ puntuaciones)."></span></p>
+  <p><b data-en="Digest genotyping." data-es="Genotipado por digestión."></b> <span data-en="Cas9 cuts 3 bp from the PAM. If a restriction site spans the cut, small indels usually destroy it. 25 enzymes, checked against NEB's recognition table." data-es="Cas9 corta 3 pb antes de la PAM. Si un sitio de restricción abarca el corte, las indels pequeñas suelen destruirlo. 25 enzimas, comprobadas con la tabla de reconocimiento de NEB."></span></p>
+  <p><b data-en="Primers and Tm." data-es="Cebadores y Tm."></b> <span data-en="SantaLucia 1998 nearest-neighbour Tm with salt correction (Mg²⁺ not modelled). Annealing, extension and cycles follow NEB guidelines for Q5, Phusion and OneTaq." data-es="Tm por vecinos próximos de SantaLucia 1998 con corrección de sal (Mg²⁺ no modelado). Anillamiento, extensión y ciclos siguen las guías de NEB para Q5, Phusion y OneTaq."></span></p>
+  <p><b data-en="Golden Gate." data-es="Golden Gate."></b> <span data-en="BsaI GGTCTC(1/5), BsmBI CGTCTC(1/5), BbsI GAAGAC(2/6). 75 ng of vector and inserts at 2:1 molar come from NEB's protocols; programmes are copied from NEB (the BbsI one is adapted and marked). The clone simulation cuts the slot exactly where the enzymes cut and joins the insert between the overhangs." data-es="BsaI GGTCTC(1/5), BsmBI CGTCTC(1/5), BbsI GAAGAC(2/6). Los 75 ng de vector y los insertos 2:1 molar vienen de los protocolos de NEB; los programas están copiados de NEB (el de BbsI es una adaptación y está marcado). La simulación del clon corta la ranura justo donde cortan las enzimas y une el inserto entre los extremos."></span></p>
+  <p><b data-en="Cycles from template amount." data-es="Ciclos según la cantidad de molde."></b> <span data-en="A heuristic: NEB states that about 10⁴ copies of target are needed to see a product in 25–30 cycles; each halving of the copies adds roughly one cycle at ~90% efficiency. It is clamped to NEB's 25–35 range." data-es="Una heurística: NEB indica que hacen falta unas 10⁴ copias de diana para ver producto en 25–30 ciclos; cada reducción a la mitad añade aproximadamente un ciclo con ~90% de eficiencia. Se limita al rango 25–35 de NEB."></span></p>
+  <h2 style="margin-top:20px" data-en="Limits" data-es="Límites"></h2>
+  <ul>
+   <li data-en="SpCas9 NGG only. No bulges, no NAG sites, no CFD score." data-es="Solo SpCas9 NGG. Sin bulges, sin sitios NAG, sin puntuación CFD."></li>
+   <li data-en="It cannot download genes by name (no network access from this page): paste the genomic sequence from TAIR, Ensembl Plants or NCBI." data-es="No puede descargar genes por nombre (esta página no tiene acceso a la red): pega la secuencia genómica de TAIR, Ensembl Plants o NCBI."></li>
+   <li data-en="There is no verified 'best insert size': for Golden Gate it gives amounts, and for knock-in it shows what the literature it could check reports. Plasmid donor arm lengths for Arabidopsis could not be verified." data-es="No existe un 'tamaño de inserto óptimo' verificado: para Golden Gate da cantidades, y para knock-in muestra lo que dice la bibliografía que pudo comprobar. Las longitudes de brazos para donantes plasmídicos en Arabidopsis no se pudieron verificar."></li>
+   <li data-en="The primer check looks for exact copies, not mismatched binding, and does no genome-wide in-silico PCR. Gels are simulations (log scale, illustrative marker)." data-es="La comprobación de cebadores busca copias exactas, no uniones con mismatches, y no hace PCR in silico sobre el genoma. Los geles son simulaciones (escala logarítmica, marcador ilustrativo)."></li>
+   <li data-en="Not yet validated at the bench on a real target, nor benchmarked against CRISPOR or CHOPCHOP. Compare shortlisted guides with an independent tool before ordering." data-es="Aún no validado en el laboratorio con una diana real, ni comparado con CRISPOR o CHOPCHOP. Compara las guías preseleccionadas con una herramienta independiente antes de pedir."></li>
+   <li data-en="Technical warnings produced by the engine are in English." data-es="Los avisos técnicos que genera el motor están en inglés."></li>
+  </ul>
+  <p class="small">Python CLI + this page share the same logic (line-by-line port, tested for identical results). MIT licence · research and educational use.</p>
+ </section>
+</div></div>
+</main>
+<footer><div class="wrap">guidelens v__VERSION__ · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
+<div class="toast" id="toast"></div>

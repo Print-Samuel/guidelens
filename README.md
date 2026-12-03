@@ -1,0 +1,203 @@
+# guidelens
+
+Transparent CRISPR/Cas9 guide-RNA design for plant genomes. Give it a gene region (or a sequence) and a
+genome FASTA, and it lists every SpCas9 guide (20 nt + NGG, both strands), scores how easy each one is
+to use, searches the whole genome for off-target sites, and ranks the guides into three tiers with the
+reasons written next to each one. Standard library only, no dependencies.
+
+It is an educational and portfolio project. It is not a replacement for established tools such as CRISPOR
+or CHOPCHOP: check any shortlisted guide with one of them before ordering oligos.
+
+## Use it in the browser (no terminal)
+
+`docs/index.html` is a single self-contained page: paste a sequence, optionally load a genome, and get the ranked guides,
+the oligos for your vector, the digest-genotyping assay with a simulated gel, and the PCR programme. Nothing is uploaded; it runs
+in your browser. Open the file directly, or host the `docs/` folder with GitHub Pages (Settings, Pages, branch `main`, folder `/docs`).
+
+The page runs `web/guidelens_core.js`, a line-by-line port of this package. A test (`tests/test_web_parity.py`, needs Node) checks that it gives
+the same guides, scores, specificities, enzymes, primers, PCR programmes and vector overhangs as the Python code on the example data.
+After editing the JavaScript or the template, rebuild the page with `python web/build.py`.
+
+Limits of the browser version: a whole plant genome (about 120 MB for Arabidopsis) is held in memory and the scan runs on the page's main thread,
+so large genomes will be slow and have not been timed; the Python command line is the better choice for that.
+
+## Install and try it
+
+Python 3.9 or newer.
+
+```bash
+git clone https://github.com/Print-Samuel/guidelens.git
+cd guidelens
+pip install -e ".[dev]"
+pytest -q
+guidelens --genome data/example_genome.fa --region chr1:1000-1226 --out guides.html --tsv guides.tsv
+```
+
+The example genome is synthetic (random sequence with a few planted near-copies of a guide), so you can
+see what the off-target search finds. Open `guides.html` in a browser.
+
+## Use it on a real genome
+
+```bash
+# a gene region, with an off-target search over the whole genome
+guidelens --genome Arabidopsis_thaliana.TAIR10.dna.toplevel.fa.gz --region 5:24800000-24805000 --out ful.html
+
+# a sequence you already have (assumed to be part of the genome)
+guidelens --genome genome.fa.gz --target my_gene.fa --out guides.html --tsv guides.tsv
+
+# design rules only, no genome needed
+guidelens --target my_gene.fa --out guides.html
+```
+
+Sequence names must match the first word of the FASTA header (for example `Chr1` in TAIR files,
+`1` in Ensembl Plants files). Gene coordinates come from TAIR, Araport or Ensembl Plants.
+
+Options: `--max-mismatches 0-5` (default 3), `--promoter u6|u3|none` (default `u6`), `--max-scan N` (search
+the genome for the N best-designed guides, default 500), `--top N`, `--target-not-in-genome`.
+
+## From guide to bench: oligos and PCR conditions
+
+```
+guidelens oligos --from-tsv guides.tsv --top 3 --vector phee401e --tsv order_sheet.tsv
+guidelens pcr --fwd ATGCC... --rev CCTTG... --amplicon-bp 900 --polymerase q5 --template plasmid
+```
+
+`oligos` writes the forward and reverse oligo to order for each recommended guide. The only vector
+preset is **pHEE401E** (BsaI, Golden Gate): forward `ATT`+G+N19, reverse `AAAC`+reverse complement of the 19 nt,
+with the first protospacer base changed to G as in Bio-protocol prep2280 (Wang et al. 2015). When that
+change creates a mismatch with the genome at position 1, the tool says so. Other vectors: `--vector custom
+--fwd-tail ... --rev-tail ...`; the output is then marked as unverified, because guidelens does not guess overhangs.
+
+`pcr` takes a primer pair and returns Tm (SantaLucia 1998 nearest-neighbour), annealing temperature,
+extension time and cycle number for **Q5**, **Phusion** (NEB guideline values) or **OneTaq**, following
+NEB's published PCR guidelines (Tm 50-72 C, pair within 5 C, 20-40 nt, 40-60% GC; Q5/Phusion annealing =
+lowest Tm + 3 C; 15 s/kb for simple and 30 s/kb for complex templates; OneTaq 1 min/kb). Use `--fwd-tail N`
+for 5' nucleotides that do not anneal (enzyme sites), which are left out of the Tm. This also covers building
+a second guide by PCR with BsaI-site primers.
+
+Limits: Mg2+ and dNTPs are not in the Tm model, so values can differ by a few degrees from the NEB Tm calculator;
+cycle number is chosen by template type, not optimised; final extension is not set; the Golden Gate cycling
+programme and oligo annealing programme are not given because they were not verified; pDe-CAS9/pEn-Chimera
+overhangs are not included for the same reason. These are starting points for a lab, not validated protocols.
+
+## Genotype the edit with a digest (the part other guide tools leave to you)
+
+Cas9 cuts 3 bp from the PAM, and the repair usually adds or removes a few bases. If a restriction site lies
+across that cut, the edited allele loses it, so PCR + digestion tells wild type, heterozygous and edited plants
+apart on a gel, with no sequencing and no T7E1 assay. guidelens uses this in three places:
+
+```
+guidelens --genome TAIR10.fa --region Chr1:1000-3000 --tsv guides.tsv      # new column: digest_enzymes
+guidelens --genome TAIR10.fa --region Chr1:1000-3000 --require-rflp ...    # only guides you can genotype by digest
+guidelens genotype --genome TAIR10.fa --from-tsv guides.tsv --top 3 --out genotyping.html --tsv primers.tsv
+```
+
+`genotype` writes one card per guide: flanking primers (Tm 60 +/- 3 C, 20-24 nt, 40-60% GC, checked for exact copies
+of the primer and of its 3' 16-mer in the genome), the best enzyme (fewest sites in the amplicon, no tiny or
+merging fragments), expected fragment sizes for wild type and edited alleles, a **simulated gel** (wild type, het,
+edited) and the PCR programme from `guidelens pcr`. The enzyme list has 25 palindromic enzymes whose recognition
+sites were checked against NEB's published table.
+
+Limits: the gel is a simulation (log scale, illustrative marker); indels that keep or recreate the site, and large
+deletions that remove a primer, give other patterns; the primer check finds exact copies only, not mismatched
+binding sites, and does not run an in-silico PCR over the genome; the screen does not replace sequencing of
+the plants you keep. Not tested yet on a real *Arabidopsis* gene or at the bench.
+
+## Use your own vector: read the cloning slot from its sequence
+
+Export your vector as FASTA (for example from Benchling) and let guidelens read it, instead of trusting a preset:
+
+```
+guidelens vector --fasta my_vector.fa --enzyme BsaI
+guidelens oligos --guide GACCTGATCGGATACCTGAC --vector-fasta my_vector.fa
+guidelens ispcr  --fasta my_vector.fa --fwd PRIMER --rev PRIMER
+```
+
+`vector` finds the BsaI (GGTCTC), BsmBI (CGTCTC) or BbsI (GAAGAC) sites (cut patterns as published by NEB: 1/5, 1/5 and 2/6),
+reads the two 4-nt overhangs they leave, and warns if the enzyme cuts anywhere else in the plasmid (extra sites would cut
+the vector during Golden Gate) or if the sites do not point outward from one slot. It also tells you when a plasmid has
+no sites left, which is what a successful Golden Gate product should look like. `oligos --vector-fasta` builds the oligo
+tails from those overhangs. On a pHEE401E-type vector it reproduces the published `ATTG` / `AAAC` oligo design.
+`ispcr` predicts the product size of a primer pair on circular plasmids (a 3' end of 18 nt must match exactly; 5' tails
+are allowed), so you can compare the colony-PCR band of the right clone with the band of the empty vector before you plate.
+
+Limits: it reads overhangs, it does not design multi-guide arrays; `ispcr` models exact 3' matches only.
+
+## How guides are ranked
+
+**Design score (0-100).** Start at 100 and deduct for each problem. Every deduction is listed in the report.
+
+| Rule | Deduction |
+|---|---|
+| GC content outside 30-80% | -25 |
+| GC content outside 40-70% | -10 |
+| `TTTT` in the guide (stops U6/U3 transcription), promoter `u6` or `u3` | -40 |
+| `GGGG` run | -15 |
+| No 5' G for `u6` (no 5' A for `u3`) | -10 |
+| Can fold back on itself (5-bp stem) | -10 |
+
+These are hand-written heuristics, not a trained model.
+
+**Specificity (0-100).** Every NGG site in the genome within the mismatch limit is scored with the
+position-weighted MIT score of Hsu et al. (2013), `100 * prod(1 - w[p]) / (((19 - d) / 19) * 4 + 1) / n^2`
+(`w` the published mismatch weights, `n` the number of mismatches, `d` the mean distance between them).
+The guide's specificity is `10000 / (100 + sum of off-target scores)`; 100 means no off-target found.
+The search is exact for the chosen limit: candidates are found by splitting each guide into `k + 1`
+blocks (a site with at most `k` mismatches must match one block exactly) and compared base by base.
+
+**Tiers.**
+
+| Tier | Needs |
+|---|---|
+| Recommended | design >= 80 and specificity >= 80 |
+| Usable | passes the minimums but not both targets |
+| Avoid | `TTTT` with a U6/U3 promoter, design < 60, specificity < 50, or another perfect match elsewhere |
+
+## Checked how
+
+- 25 automated tests, run on every push with GitHub Actions.
+- The off-target search is compared with an independent brute-force search (every 23-mer, both strands)
+  on random genomes with planted sites, at 2, 3 and 4 mismatches.
+- The mismatch weights match the published vector (as given in the CRISPRseek documentation), and the
+  score formula is pinned by tests with hand-computed values.
+- Speed, measured on a 25 Mb synthetic genome with 200 guides: 10 s at 3 mismatches, 23 s at 4, about
+  120 MB of memory. A 120 Mb genome should take a few minutes; that figure is an estimate, not a measurement
+  on a real genome, where repeats add candidate sites.
+
+## What it does not do
+
+- SpCas9 with NGG only. No Cas12a, no NAG or other non-canonical PAMs in the off-target search.
+- The design score has not been validated against measured cutting efficiency, and there is no trained model.
+- Off-targets are substitutions only: no insertions or deletions (bulges).
+- No gene annotation: it does not know where exons, start codons or domains are. Give it the region you want.
+- Specificity uses the MIT score, not the newer CFD score.
+- It has not yet been compared with CRISPOR or CHOPCHOP on real plant genes.
+
+## Roadmap
+
+- [x] Oligos with vector overhangs (pHEE401E) and PCR conditions (Q5, Phusion, OneTaq)
+- [x] Digest-based genotyping: enzymes across the cut, primers, simulated gel
+- [ ] Validate the genotyping assay at the bench on a real Arabidopsis target
+- [ ] Compare against CRISPOR and CHOPCHOP on real Arabidopsis genes (agreement on guides and off-target counts)
+- [ ] Evaluate the design rules against a published plant guide-efficiency dataset (rank correlation)
+- [ ] CFD score and a comparison of rules against a trained model
+- [ ] Read a GFF to target exons and report the amino-acid position of the cut
+- [ ] Landing page with a live demo, as for [varlens](https://github.com/Print-Samuel/varlens)
+
+## Licence
+
+MIT. Built by Samuel Ubiedo Cerqueira.
+
+## What the web page adds in v0.4
+
+The page (`docs/index.html`, one file, no install) now has seven tabs: guides with a locus map, **Insert & cloning**
+(Golden Gate primers with BsaI/BsmBI/BbsI tails, NEB amounts and programmes, a simulated clone with colony-PCR bands and a diagnostic
+digest, knock-in and two-guide deletion planning), **Primers & stock** (import your own primer list as CSV/TSV/FASTA, match it to a sequence,
+list what is missing, universal sequencing primers), **PCR lab** (annealing, extension, cycles from template copies, GC advice, thermal profile)
+and a workflow checklist.
+
+Every recommendation is tagged by origin: copied from an NEB protocol, from a paper, a rule of thumb, or not verified.
+Not verified, and therefore not given as a number: plasmid-donor arm lengths for Arabidopsis knock-in, a universal "best insert size",
+and the BbsI Golden Gate programme (adapted from NEB's BsaI/BsmBI ones). The cycle estimate from template amount is a heuristic anchored on
+NEB's statement that about 10^4 copies are visible after 25-30 cycles. Genes cannot be fetched by name from the page (no network access):
+paste the genomic sequence. Checks for the new functions: `web/lab_check.js` (run by `tests/test_web_lab.py`).

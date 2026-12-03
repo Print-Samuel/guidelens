@@ -1,0 +1,745 @@
+/* guidelens core: a line-by-line port of the Python package so the web page gives the same results.
+   Pure functions, no DOM. Works in the browser (window.GL) and in Node (module.exports). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.GL = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const VERSION = '0.4.0';
+  const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
+  function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
+  function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
+
+  /* ---------- FASTA ---------- */
+  function parseFasta(text) {
+    const recs = []; let name = null, chunks = [];
+    const push = () => { if (name !== null) recs.push({ name, seq: chunks.join('').toUpperCase().replace(/[^ACGT]/g, 'N') }); };
+    for (let line of text.split(/\r?\n/)) {
+      line = line.trim(); if (!line) continue;
+      if (line[0] === '>') { push(); const h = line.slice(1).trim(); name = h ? h.split(/\s+/)[0] : ''; chunks = []; }
+      else if (name !== null) chunks.push(line);
+    }
+    push();
+    return recs;
+  }
+  function cleanSequence(text) { // plain pasted sequence or FASTA -> [{name, seq}]
+    if (text.includes('>')) return parseFasta(text);
+    const seq = text.replace(/[^A-Za-z]/g, '').toUpperCase().replace(/[^ACGT]/g, 'N');
+    return seq ? [{ name: 'target', seq }] : [];
+  }
+
+  /* ---------- design score ---------- */
+  function hasHairpin(seq, k = 5, minLoop = 3) {
+    for (let i = 0; i + k <= seq.length; i++) {
+      const rc = revcomp(seq.slice(i, i + k));
+      if (seq.slice(i + k + minLoop).includes(rc)) return true;
+    }
+    return false;
+  }
+  function designScore(seq, promoter = 'u6') {
+    let score = 100; const reasons = [], flags = [];
+    const gc = gcFraction(seq), pct = Math.round(100 * gc).toString() + '%';
+    const pctPy = (100 * gc).toFixed(0) + '%';
+    if (gc < 0.30 || gc > 0.80) { score -= 25; reasons.push(`GC content ${pctPy} is outside 30-80% (-25)`); flags.push('gc_extreme'); }
+    else if (gc < 0.40 || gc > 0.70) { score -= 10; reasons.push(`GC content ${pctPy} is outside the 40-70% sweet spot (-10)`); }
+    if ((promoter === 'u6' || promoter === 'u3') && seq.includes('TTTT')) {
+      score -= 40; reasons.push('contains TTTT, which terminates transcription from U6/U3 (RNA polymerase III) promoters (-40)'); flags.push('pol3_terminator');
+    }
+    if (seq.includes('GGGG')) { score -= 15; reasons.push('contains a GGGG run (-15)'); }
+    if (promoter === 'u6' && seq[0] !== 'G') { score -= 10; reasons.push('does not start with G, which U6 transcription prefers; add a G (-10)'); }
+    else if (promoter === 'u3' && seq[0] !== 'A') { score -= 10; reasons.push('does not start with A, which U3 transcription prefers; add an A (-10)'); }
+    if (hasHairpin(seq)) { score -= 10; reasons.push('can fold back on itself (a 5-bp stem) (-10)'); }
+    return { score: Math.max(score, 0), reasons, flags };
+  }
+
+  /* ---------- guides ---------- */
+  function findGuides(chrom, seq, offset = 0, inGenome = true) {
+    const found = []; let re = /(?=([ACGT]{20})([ACGT]GG))/g, m;
+    while ((m = re.exec(seq))) { const i = m.index; found.push({ seq: m[1], pam: m[2], chrom, start: offset + i + 1, end: offset + i + 23, strand: '+', inGenome }); re.lastIndex = i + 1; }
+    re = /(?=(CC[ACGT])([ACGT]{20}))/g;
+    while ((m = re.exec(seq))) { const i = m.index; found.push({ seq: revcomp(m[2]), pam: revcomp(m[1]), chrom, start: offset + i + 1, end: offset + i + 23, strand: '-', inGenome }); re.lastIndex = i + 1; }
+    found.sort((a, b) => a.start - b.start || (a.strand < b.strand ? -1 : a.strand > b.strand ? 1 : 0));
+    found.forEach((g, n) => { g.id = 'g' + String(n + 1).padStart(3, '0'); });
+    return found;
+  }
+  const locus = g => `${g.chrom}:${g.start}-${g.end}(${g.strand})`;
+
+  /* ---------- off-targets (MIT score, pigeonhole scan) ---------- */
+  const WEIGHTS = [0.0, 0.0, 0.014, 0.0, 0.0, 0.395, 0.317, 0.0, 0.389, 0.079, 0.445, 0.508, 0.613, 0.851, 0.732, 0.828, 0.615, 0.804, 0.685, 0.583];
+  function mitSiteScore(mm) {
+    const n = mm.length; if (n === 0) return 100.0;
+    let s1 = 1.0; for (const p of mm) s1 *= 1.0 - WEIGHTS[p];
+    let s2 = 1.0;
+    if (n > 1) { const d = (mm[n - 1] - mm[0]) / (n - 1); s2 = 1.0 / (((19 - d) / 19) * 4 + 1); }
+    return 100.0 * s1 * s2 / (n * n);
+  }
+  const specificity = scores => { let t = 0; for (const s of scores) t += s; return 10000.0 / (100.0 + t); };
+  function makeBlocks(nb) {
+    const size = Math.floor(20 / nb), extra = 20 % nb, out = []; let start = 0;
+    for (let b = 0; b < nb; b++) { const end = start + size + (b < extra ? 1 : 0); out.push([start, end]); start = end; }
+    return out;
+  }
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  async function scanGenome(chroms, guides, maxMm = 3, onProgress) {
+    const blocks = makeBlocks(maxMm + 1);
+    const tables = blocks.map(() => new Map());
+    guides.forEach((g, gi) => blocks.forEach(([s, e], b) => { const k = g.seq.slice(s, e); const t = tables[b]; if (!t.has(k)) t.set(k, []); t.get(k).push(gi); }));
+    const gseqs = guides.map(g => g.seq), hits = [];
+    const total = chroms.reduce((a, c) => a + c.seq.length, 0); let done = 0, lastYield = Date.now();
+    const W = 1 << 21;
+    for (const { name, seq } of chroms) {
+      for (let pos = 0; pos < seq.length; pos += W) {
+        const sub = seq.slice(pos, pos + W + 22);
+        for (const strand of ['+', '-']) {
+          const re = strand === '+' ? /(?=([ACGT]{20})[ACGT]GG)/g : /(?=CC[ACGT]([ACGT]{20}))/g; let m;
+          while ((m = re.exec(sub))) {
+            const j = m.index; re.lastIndex = j + 1;
+            if (j >= W) break;
+            const proto = strand === '+' ? m[1] : revcomp(m[1]);
+            let tried = null;
+            for (let b = 0; b < blocks.length; b++) {
+              const cands = tables[b].get(proto.slice(blocks[b][0], blocks[b][1])); if (!cands) continue;
+              for (const gi of cands) {
+                if (tried === null) tried = new Set(); else if (tried.has(gi)) continue;
+                tried.add(gi);
+                const gs = gseqs[gi], mm = [];
+                for (let k = 0; k < 20; k++) if (gs[k] !== proto[k]) mm.push(k);
+                if (mm.length <= maxMm) hits.push({ gi, chrom: name, start: pos + j + 1, strand, mm, site: proto, score: mitSiteScore(mm) });
+              }
+            }
+          }
+        }
+        done += Math.min(W, seq.length - pos);
+        if (onProgress && Date.now() - lastYield > 80) { onProgress(done / total); await tick(); lastYield = Date.now(); }
+      }
+    }
+    if (onProgress) onProgress(1);
+    return hits;
+  }
+  function summarise(guides, hits, maxMm, keep = 3, targetInGenome = true) {
+    const per = guides.map(() => []); hits.forEach(h => per[h.gi].push(h));
+    return guides.map((g, i) => {
+      const gh = per[i].slice().sort((a, b) => (b.score - a.score) || (a.chrom < b.chrom ? -1 : a.chrom > b.chrom ? 1 : 0) || (a.start - b.start));
+      const perfect = gh.filter(h => h.mm.length === 0); let skip = null;
+      if (g.inGenome) skip = perfect.find(h => h.chrom === g.chrom && h.start === g.start && h.strand === g.strand) || null;
+      else if (perfect.length && targetInGenome) skip = perfect[0];
+      const others = gh.filter(h => h !== skip), counts = {};
+      for (let k = 0; k <= maxMm; k++) counts[k] = 0;
+      others.forEach(h => { counts[h.mm.length]++; });
+      return { counts, specificity: specificity(others.map(h => h.score)), best: others.slice(0, keep), extraPerfect: counts[0] };
+    });
+  }
+
+  /* ---------- ranking ---------- */
+  const TH = { designGood: 80, designMin: 60, specGood: 80, specMin: 50 };
+  function classify(g, s) {
+    if (g.flags.includes('pol3_terminator') || g.designScore < TH.designMin) return 'avoid';
+    if (s) {
+      if (s.extraPerfect > 0 || s.specificity < TH.specMin) return 'avoid';
+      if (g.designScore >= TH.designGood && s.specificity >= TH.specGood) return 'recommended';
+      return 'usable';
+    }
+    return g.designScore >= TH.designGood ? 'recommended' : 'usable';
+  }
+  function explain(g, s) {
+    const out = g.reasons.slice();
+    if (s) {
+      if (s.extraPerfect) out.push(`${s.extraPerfect} other perfect match(es) in the genome (multi-copy target)`);
+      if (s.specificity < TH.specMin) out.push(`specificity ${s.specificity.toFixed(0)} is below ${TH.specMin.toFixed(0)}`);
+      else if (s.specificity < TH.specGood) out.push(`specificity ${s.specificity.toFixed(0)} is below ${TH.specGood.toFixed(0)}`);
+    }
+    return out;
+  }
+  const TIER_ORDER = { recommended: 0, usable: 1, avoid: 2 };
+  const sortKey = (g, s, tier) => [TIER_ORDER[tier], -(s ? s.specificity : 0), -g.designScore, g.start];
+  function cmpArr(a, b) { for (let i = 0; i < a.length; i++) { if (a[i] < b[i]) return -1; if (a[i] > b[i]) return 1; } return 0; }
+
+  /* ---------- restriction enzymes ---------- */
+  const IUPAC = { A: 'A', C: 'C', G: 'G', T: 'T', W: '[AT]', N: '[ACGT]' };
+  const ENZ_TABLE = {
+    AluI: 'AG/CT', BamHI: 'G/GATCC', BfaI: 'C/TAG', BglII: 'A/GATCT', BstNI: 'CC/WGG', ClaI: 'AT/CGAT', DdeI: 'C/TNAG', EcoRI: 'G/AATTC',
+    EcoRV: 'GAT/ATC', HaeIII: 'GG/CC', HhaI: 'GCG/C', HindIII: 'A/AGCTT', HinfI: 'G/ANTC', MspI: 'C/CGG', PstI: 'CTGCA/G', SacI: 'GAGCT/C',
+    ScaI: 'AGT/ACT', SphI: 'GCATG/C', SspI: 'AAT/ATT', StuI: 'AGG/CCT', XhoI: 'C/TCGAG', AvaII: 'G/GWCC', Sau96I: 'G/GNCC', ApaLI: 'G/TGCAC', HinP1I: 'G/CGC'
+  };
+  const ENZYMES = {};
+  for (const [name, spec] of Object.entries(ENZ_TABLE)) {
+    const cut = spec.indexOf('/'), site = spec.replace('/', '');
+    ENZYMES[name] = { name, site, cut, length: site.length, src: [...site].map(c => IUPAC[c]).join('') };
+  }
+  function findSites(seq, e) {
+    const re = new RegExp('(?=' + e.src + ')', 'g'), out = []; let m;
+    while ((m = re.exec(seq))) { out.push(m.index); re.lastIndex = m.index + 1; }
+    return out;
+  }
+  function fragments(len, cuts) {
+    const pts = [0, ...cuts.filter(c => c > 0 && c < len).sort((a, b) => a - b), len];
+    const out = []; for (let i = 1; i < pts.length; i++) out.push(pts[i] - pts[i - 1]); return out;
+  }
+  function spanningEnzymes(seq, cutBefore) {
+    const out = [];
+    for (const e of Object.values(ENZYMES)) if (findSites(seq, e).some(s => s < cutBefore && cutBefore < s + e.length)) out.push(e);
+    return out;
+  }
+  const cutAfter = (start, strand) => strand === '+' ? start + 16 : start + 5;
+  const cutIndex = (site0, strand) => strand === '+' ? site0 + 17 : site0 + 6;
+
+  /* ---------- cloning: oligos and vector reading ---------- */
+  const PRESETS = {
+    phee401e: { name: 'pHEE401E', enzyme: 'BsaI (Golden Gate)', fwdTail: 'ATT', revTail: 'AAAC', revSkipsFirst: true, gMode: 'replace', verified: true,
+      source: 'Bio-protocol prep2280 (forward ATTG-N19 with the first protospacer nt changed to G; reverse AAAC + reverse complement of the 19 nt); Wang et al. 2015, Genome Biol 16:144' }
+  };
+  function designOligos(proto, vec, guideId = 'guide') {
+    const seq = proto.toUpperCase();
+    if (seq.length !== 20 || /[^ACGT]/.test(seq)) throw new Error('protospacer must be 20 nt of A/C/G/T');
+    const notes = []; let inserted;
+    if (vec.gMode === 'replace') { inserted = 'G' + seq.slice(1); if (seq[0] !== 'G') notes.push(`first nucleotide changed ${seq[0]}->G for U6 transcription; it will mismatch the genome at position 1 (PAM-distal end; weight 0 in the MIT specificity matrix used by guidelens)`); }
+    else if (vec.gMode === 'add') { inserted = seq[0] === 'G' ? seq : 'G' + seq; if (seq[0] !== 'G') notes.push('extra 5\' G added before the protospacer (21-nt guide, first G does not match the genome)'); }
+    else { inserted = seq; if (seq[0] !== 'G') notes.push('guide does not start with G; check that your promoter does not need it'); }
+    const forward = vec.fwdTail + inserted;
+    const reverse = vec.revTail + revcomp(vec.revSkipsFirst ? inserted.slice(1) : inserted);
+    if ((seq.includes('GGTCTC') || seq.includes('GAGACC')) && vec.enzyme.includes('BsaI')) notes.push('protospacer contains a BsaI site (GGTCTC): it would be cut during Golden Gate, choose another guide');
+    if (!vec.verified) notes.push(vec.source.startsWith('overhangs read') ? 'overhangs were read from your vector sequence: check them against your protocol before ordering' : 'vector overhangs were supplied by the user and not verified by guidelens');
+    return { guideId, protospacer: seq, inserted, forward, reverse, notes };
+  }
+  const TYPE_IIS = { BsaI: ['GGTCTC', 1, 5], BsmBI: ['CGTCTC', 1, 5], BbsI: ['GAAGAC', 2, 6] };
+  function circSites(seq, motif) {
+    const n = seq.length, ext = seq + seq.slice(0, motif.length - 1), out = []; let i = ext.indexOf(motif);
+    while (i !== -1 && i < n) { out.push(i); i = ext.indexOf(motif, i + 1); }
+    return out;
+  }
+  function scanSlot(seq, enzyme = 'BsaI') {
+    seq = seq.toUpperCase(); const [motif, c1, c2] = TYPE_IIS[enzyme], n = seq.length;
+    const fwd = circSites(seq, motif), rev = circSites(seq, revcomp(motif));
+    const rep = { enzyme, length: n, forwardSites: fwd, reverseSites: rev, leftOverhang: '', rightOverhang: '', removedBp: 0, problems: [] };
+    if (!fwd.length && !rev.length) { rep.problems.push(`no ${enzyme} site found: either the slot is already used (a finished clone, as expected after a successful Golden Gate) or this is not a vector for that enzyme`); return rep; }
+    if (fwd.length + rev.length !== 2 || fwd.length !== 1) {
+      const where = [...fwd.map(p => `${p + 1}(+)`), ...rev.map(p => `${p + 1}(-)`)].join(', ') || 'none';
+      rep.problems.push(`expected exactly one ${enzyme} site on each strand (two in total); found ${fwd.length + rev.length}: ${where}. Extra sites would cut the vector elsewhere during Golden Gate.`);
+      if (!(fwd.length && rev.length)) return rep;
+    }
+    const s = fwd[0], t = rev[0], ext = seq + seq, ml = motif.length;
+    rep.rightOverhang = ext.slice(s + ml + c1, s + ml + c2);
+    const lo = ((t - c2) % n + n) % n; rep.leftOverhang = ext.slice(lo, lo + (c2 - c1));
+    if (t < s) rep.removedBp = s + ml + c1 - lo;
+    else rep.problems.push('the two sites do not point outward from a single slot (the sites would stay in the backbone and be recut); this vector does not look like a guide-insertion slot');
+    return rep;
+  }
+  const slotOk = r => !!(r.leftOverhang && r.rightOverhang) && r.problems.length === 0;
+  function vectorFromSequence(seq, enzyme = 'BsaI', name = 'from-sequence') {
+    const rep = scanSlot(seq, enzyme);
+    if (!slotOk(rep)) throw new Error(rep.problems.join('; ') || 'no cloning slot found');
+    const L = rep.leftOverhang, R = rep.rightOverhang, [m, c1, c2] = TYPE_IIS[enzyme];
+    const g = L.endsWith('G');
+    return { vec: { name, enzyme: `${enzyme} (Golden Gate)`, fwdTail: g ? L.slice(0, -1) : L, revTail: revcomp(R), revSkipsFirst: g, gMode: g ? 'replace' : 'none', verified: false,
+      source: `overhangs read from your vector sequence (${enzyme} ${m}(${c1}/${c2}), NEB); left ${L}, right ${R}` }, rep };
+  }
+
+  /* ---------- Tm and PCR ---------- */
+  const NN = { AA: [-7.9, -22.2], TT: [-7.9, -22.2], AT: [-7.2, -20.4], TA: [-7.2, -21.3], CA: [-8.5, -22.7], TG: [-8.5, -22.7], GT: [-8.4, -22.4], AC: [-8.4, -22.4],
+    CT: [-7.8, -21.0], AG: [-7.8, -21.0], GA: [-8.2, -22.2], TC: [-8.2, -22.2], CG: [-10.6, -27.2], GC: [-9.8, -24.4], GG: [-8.0, -19.9], CC: [-8.0, -19.9] };
+  function tmNN(seq, naMM = 50.0, primerNM = 500.0) {
+    seq = seq.toUpperCase();
+    if (seq.length < 8 || /[^ACGT]/.test(seq)) throw new Error('primer must be at least 8 nt of A/C/G/T');
+    let dh = 0, ds = 0;
+    for (let i = 0; i + 1 < seq.length; i++) { const [h, s] = NN[seq[i] + seq[i + 1]]; dh += h; ds += s; }
+    for (const end of [seq[0], seq[seq.length - 1]]) { const [h, s] = (end === 'G' || end === 'C') ? [0.1, -2.8] : [2.3, 4.1]; dh += h; ds += s; }
+    const self = seq === revcomp(seq); if (self) ds += -1.4;
+    ds += 0.368 * (seq.length - 1) * Math.log(naMM / 1000.0);
+    const c = primerNM * 1e-9 / (self ? 1 : 4);
+    return dh * 1000.0 / (ds + 1.987 * Math.log(c)) - 273.15;
+  }
+  const POLYMERASES = {
+    q5: { key: 'q5', label: 'Q5 High-Fidelity (NEB)', taOffset: 3.0, denatureC: 98, initDenatureS: 30, cycleDenatureS: 10, annealS: 20, extendC: 72, sPerKbSimple: 15, sPerKbComplex: 30,
+      mgNote: 'Q5 master mix is supplied with Mg2+ in the buffer; for single reagents NEB gives 0.5-1.0 mM Mg2+ above the total dNTP concentration.', primerNote: '0.5 uM each primer; 20-40 nt; 40-60% GC.',
+      notes: ['Annealing = lower primer Tm + 3 C, using the NEB Tm calculator (NEB Q5 protocol). Guidelines page: 0-3 C above.'] },
+    phusion: { key: 'phusion', label: 'Phusion (NEB guideline values)', taOffset: 3.0, denatureC: 98, initDenatureS: 30, cycleDenatureS: 10, annealS: 20, extendC: 72, sPerKbSimple: 15, sPerKbComplex: 30,
+      mgNote: "NEB guideline: 0.5-1.0 mM Mg2+ above the total dNTP concentration. Thermo's own Phusion manual may give different values: check it.", primerNote: '0.05-1.0 uM each primer.',
+      notes: ["Values here are NEB's general guideline for Q5/Phusion, not the Thermo manual."] },
+    onetaq: { key: 'onetaq', label: 'OneTaq (NEB)', taOffset: -1.0, denatureC: 94, initDenatureS: 30, cycleDenatureS: 15, annealS: 30, extendC: 68, sPerKbSimple: 60, sPerKbComplex: 60,
+      mgNote: 'NEB guideline: 1.5-2.0 mM Mg2+ is typically optimal for OneTaq.', primerNote: '0.05-1.0 uM each primer.',
+      notes: ['Annealing 0-2 C below the lowest primer Tm (taken as -1 C here); NEB says it often falls at 50-60 C.', 'Extension at 68-72 C per NEB guidelines (68 C chosen); 1 min per kb. Recommended by NEB for colony PCR.'] }
+  };
+  const TEMPLATE_NOTE = { plasmid: 'template 1 pg-10 ng of plasmid per 50 uL reaction (NEB Q5 protocol)', genomic: 'template 1 ng-1 ug of genomic DNA per 50 uL reaction (NEB Q5 protocol)' };
+  function analysePrimer(name, seq, tail = 0, naMM = 50, primerNM = 500) {
+    seq = seq.toUpperCase();
+    if (/[^ACGT]/.test(seq)) throw new Error(`primer ${name} has characters other than A, C, G, T`);
+    if (!(tail >= 0 && tail <= seq.length - 8)) throw new Error(`primer ${name}: tail must leave at least 8 annealing nucleotides`);
+    const part = seq.slice(tail), tm = tmNN(part, naMM, primerNM), gc = gcFraction(part), w = [];
+    if (!(tm >= 50 && tm <= 72)) w.push(`Tm ${tm.toFixed(1)} C is outside NEB's 50-72 C`);
+    if (!(seq.length >= 20 && seq.length <= 40)) w.push(`length ${seq.length} nt is outside NEB's 20-40 nt`);
+    if (!(gc >= 0.40 && gc <= 0.60)) w.push(`GC ${(100 * gc).toFixed(0)}% is outside 40-60%`);
+    if (part.length >= 10 && hasHairpin(part, 4, 3)) w.push('possible hairpin (4-bp stem) in the annealing part (heuristic)');
+    return { name, seq, annealingPart: part, tm, gc, warnings: w };
+  }
+  function dimerWarning(a, b) {
+    for (const [x, y] of [[a, b], [b, a]]) { const end = x.seq.slice(-4); if (y.seq.includes(revcomp(end))) return `3' end of ${x.name} (${end}) can pair with ${y.name}: possible primer-dimer (heuristic)`; }
+    return '';
+  }
+  function planPcr(fwd, rev, ampliconBp, polymerase = 'q5', template = 'plasmid', fwdTail = 0, revTail = 0, naMM = 50, primerNM = 500) {
+    const pol = POLYMERASES[polymerase]; if (!pol) throw new Error('unknown polymerase');
+    if (!(template in TEMPLATE_NOTE)) throw new Error('template must be plasmid or genomic');
+    if (!(ampliconBp >= 50)) throw new Error('amplicon size must be at least 50 bp');
+    const f = analysePrimer('fwd', fwd, fwdTail, naMM, primerNM), r = analysePrimer('rev', rev, revTail, naMM, primerNM);
+    const warnings = [...f.warnings.map(x => 'fwd: ' + x), ...r.warnings.map(x => 'rev: ' + x)];
+    if (Math.abs(f.tm - r.tm) > 5) warnings.push(`primer Tms differ by ${Math.abs(f.tm - r.tm).toFixed(1)} C (NEB: within 5 C)`);
+    const d = dimerWarning(f, r); if (d) warnings.push(d);
+    let anneal = Math.min(f.tm, r.tm) + pol.taOffset;
+    if (anneal > pol.extendC) { anneal = pol.extendC; warnings.push(`annealing capped at the extension temperature (${pol.extendC} C): consider a two-step programme`); }
+    const perKb = template === 'genomic' ? pol.sPerKbComplex : pol.sPerKbSimple;
+    const extend = Math.max(10, Math.ceil(perKb * ampliconBp / 1000.0)), cycles = template === 'genomic' ? 30 : 25;
+    const steps = [`Initial denaturation: ${pol.denatureC} C, ${pol.initDenatureS} s`, `${cycles} cycles of:`, `   denature ${pol.denatureC} C, ${pol.cycleDenatureS} s`,
+      `   anneal   ${Math.round(anneal)} C, ${pol.annealS} s`, `   extend   ${pol.extendC} C, ${extend} s`, 'Final extension and hold: follow your polymerase manual (not set by guidelens)'];
+    const notes = [...pol.notes, pol.mgNote, pol.primerNote, TEMPLATE_NOTE[template],
+      `Extension time = ${perKb} s per kb x ${ampliconBp} bp (${template === 'genomic' ? 'complex/genomic' : 'simple/plasmid'} template, NEB guideline).`,
+      `Cycle number ${cycles} is inside the 25-35 range of NEB's Q5 protocol; chosen by template type, not optimised.`,
+      `Tm computed with SantaLucia 1998 at ${naMM} mM Na+ and ${primerNM} nM primer; Mg2+ not modelled. Check with the NEB Tm calculator and, if in doubt, run a temperature gradient.`];
+    return { pol, template, ampliconBp, fwd: f, rev: r, annealC: anneal, extendS: extend, cycles, warnings, steps, notes };
+  }
+
+  /* ---------- genotyping assay ---------- */
+  function basicOk(seq) {
+    if (seq.includes('N') || /(A{5}|C{5}|G{4}|T{5})/.test(seq)) return false;
+    const gc = gcFraction(seq); if (!(gc >= 0.40 && gc <= 0.60)) return false;
+    let clamp = 0; for (const b of seq.slice(-5)) if (b === 'G' || b === 'C') clamp++;
+    if (clamp > 3) return false;
+    return !hasHairpin(seq, 4, 3);
+  }
+  function candidates(ctx, lo, hi, forward, targetTm) {
+    const out = [];
+    for (let start = Math.max(lo, 0); start < Math.min(hi, ctx.length); start++) {
+      for (const L of [20, 22, 24]) {
+        const end = start + L; if (end > ctx.length) continue;
+        const seq = forward ? ctx.slice(start, end) : revcomp(ctx.slice(start, end));
+        if (!basicOk(seq)) continue;
+        const tm = tmNN(seq); if (Math.abs(tm - targetTm) > 3) continue;
+        const gc = gcFraction(seq);
+        out.push({ seq, start, end, tm, gc, score: Math.abs(tm - targetTm) + Math.abs(gc - 0.5) * 4, genomeHits: -1, end3Hits: -1 });
+      }
+    }
+    out.sort((a, b) => a.score - b.score);
+    return out.slice(0, 25);
+  }
+  function occurrences(chroms, kmer) {
+    let total = 0;
+    for (const pat of new Set([kmer, revcomp(kmer)])) for (const { seq } of chroms) { let i = seq.indexOf(pat); while (i !== -1) { total++; i = seq.indexOf(pat, i + 1); } }
+    return total;
+  }
+  function designPrimersAround(ctx, lo, hi, chroms = null, targetAmplicon = 500, margin = [130, 380], targetTm = 60.0, top = 3) {
+    // lo/hi: positions (cut-before indices) that the amplicon must span; lo === hi for a single cut
+    const fwd = candidates(ctx, lo - margin[1], lo - margin[0], true, targetTm);
+    const rev = candidates(ctx, hi + margin[0], hi + margin[1], false, targetTm);
+    const pairs = [];
+    for (const f of fwd) for (const r of rev) {
+      if (Math.abs(f.tm - r.tm) > 2) continue;
+      const size = r.end - f.start;
+      pairs.push({ fwd: f, rev: r, amplicon: [f.start, r.end], score: f.score + r.score + Math.abs(size - targetAmplicon) / 100, warnings: [] });
+    }
+    pairs.sort((a, b) => a.score - b.score);
+    let chosen = pairs.slice(0, chroms ? 12 : top);
+    if (chroms) {
+      const cache = new Map();
+      for (const p of chosen) {
+        for (const [c, isF] of [[p.fwd, true], [p.rev, false]]) {
+          if (!cache.has(c.seq)) { const ref = ctx.slice(c.start, c.end); cache.set(c.seq, [occurrences(chroms, ref), occurrences(chroms, isF ? ref.slice(-16) : ref.slice(0, 16))]); }
+          [c.genomeHits, c.end3Hits] = cache.get(c.seq);
+        }
+        for (const [name, c] of [['fwd', p.fwd], ['rev', p.rev]]) {
+          if (c.genomeHits > 1) { p.score += 3 * (c.genomeHits - 1); p.warnings.push(`${name}: whole primer found ${c.genomeHits} times in the genome`); }
+          else if (c.end3Hits > 1) { p.score += 1.5 * (c.end3Hits - 1); p.warnings.push(`${name}: its 3' 16-mer is found ${c.end3Hits} times in the genome`); }
+        }
+      }
+      chosen.sort((a, b) => a.score - b.score); chosen = chosen.slice(0, top);
+    }
+    return chosen;
+  }
+  const designPrimers = (ctx, cutBefore, chroms = null, targetAmplicon = 500, margin = [130, 380], targetTm = 60.0, top = 3) =>
+    designPrimersAround(ctx, cutBefore, cutBefore, chroms, targetAmplicon, margin, targetTm, top);
+  function digestOptions(amp, cutLocal) {
+    const n = amp.length, opts = [];
+    for (const e of spanningEnzymes(amp, cutLocal)) {
+      const sites = findSites(amp, e), cuts = sites.map(s => s + e.cut);
+      const lost = sites.filter(s => s < cutLocal && cutLocal < s + e.length).map(s => s + e.cut);
+      const wt = fragments(n, cuts), edited = fragments(n, cuts.filter(c => !lost.includes(c)));
+      const small = Math.min(...wt); let score = 3 * (sites.length - 1);
+      if (small < 60) score += 4;
+      const sizes = wt.slice().sort((a, b) => a - b);
+      for (let i = 1; i < sizes.length; i++) if (sizes[i] < sizes[i - 1] * 1.12) score += 2;
+      if (wt.length === edited.length) score += 50;
+      const note = [];
+      if (sites.length > 1) note.push(`${sites.length} sites in the amplicon`);
+      if (small < 60) note.push(`smallest fragment ${small} bp`);
+      if (JSON.stringify(wt.slice().sort((a, b) => a - b)) === JSON.stringify(edited.slice().sort((a, b) => a - b))) note.push('no visible difference');
+      opts.push({ enzyme: e, sitesInAmplicon: sites.length, wt, edited, score, note: note.join('; ') });
+    }
+    opts.sort((a, b) => (a.score - b.score) || (a.enzyme.name < b.enzyme.name ? -1 : 1));
+    return opts;
+  }
+  function gelSvg(ampBp, opt, dark = true) {
+    const W = 430, H = 300, top = 36, bot = 270, lo = Math.log10(40), hi = Math.log10(Math.max(1200, ampBp * 1.2));
+    const y = bp => top + (hi - Math.log10(Math.max(bp, 40))) / (hi - lo) * (bot - top);
+    const name = opt.enzyme.name, uniq = Array.from(new Set([...opt.wt, ...opt.edited])).sort((a, b) => b - a);
+    const lanes = [['M', [100, 200, 300, 500, 750, 1000], ''], ['WT\nuncut', [ampBp], ''], ['WT\n+' + name, opt.wt, ''], ['het\n+' + name, uniq, 'het'], ['edited\n+' + name, opt.edited, '']];
+    let p = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Simulated agarose gel for ${name}"><rect width="${W}" height="${H}" rx="8" fill="#15181d"/>`;
+    lanes.forEach(([label, bands, kind], k) => {
+      const x = 30 + k * 76;
+      p += `<rect x="${x}" y="${top - 8}" width="56" height="${bot - top + 16}" rx="3" fill="#1d2127"/>`;
+      label.split('\n').forEach((line, ln) => { p += `<text x="${x + 28}" y="${16 + 11 * ln}" text-anchor="middle" font-size="9.5" fill="#aab4c0" font-family="system-ui,sans-serif">${line}</text>`; });
+      for (const bp of bands) {
+        let op = k === 0 ? 0.9 : Math.min(1.0, 0.35 + bp / Math.max(ampBp, 1) * 0.65);
+        if (kind === 'het' && (opt.wt.includes(bp)) !== (opt.edited.includes(bp))) op = Math.min(op, 0.6);
+        p += `<rect x="${x + 4}" y="${(y(bp) - 1.8).toFixed(1)}" width="48" height="3.6" rx="1.5" fill="#d7e3f4" opacity="${op.toFixed(2)}"/>`;
+        if (k === 0) p += `<text x="${x - 3}" y="${(y(bp) + 3).toFixed(1)}" text-anchor="end" font-size="8" fill="#7d8896" font-family="system-ui,sans-serif">${bp}</text>`;
+        else if (k === 1 || k === 2 || k === 4) p += `<text x="${x + 53}" y="${(y(bp) + 3).toFixed(1)}" text-anchor="start" font-size="7.5" fill="#8fa0b3" font-family="system-ui,sans-serif">${bp}</text>`;
+      }
+    });
+    return p + '</svg>';
+  }
+  function buildAssay(guide, ctx, ctxStart1, chroms, polymerase = 'onetaq') {
+    const cutLocal = cutAfter(guide.start, guide.strand) - ctxStart1 + 1;
+    const pairs = designPrimers(ctx, cutLocal, chroms);
+    if (!pairs.length) throw new Error(`${guide.id}: no primer pair found around the cut (the sequence needs about 400 bp on each side of the cut, and not too repetitive)`);
+    const pair = pairs[0], [a0, a1] = pair.amplicon, amp = ctx.slice(a0, a1), opts = digestOptions(amp, cutLocal - a0);
+    const chosen = opts.length && opts[0].score < 50 ? opts[0] : null;
+    return { guide, pair, ampliconSeq: amp, ampliconStart1: ctxStart1 + a0, options: opts, chosen, pcr: planPcr(pair.fwd.seq, pair.rev.seq, amp.length, polymerase, 'genomic') };
+  }
+
+  /* ---------- whole pipeline on a target ---------- */
+  function collectGuides(records, promoter, region) {
+    let guides = [];
+    for (const r of records) guides = guides.concat(findGuides(r.name, r.seq, region && region.chrom === r.name ? region.offset : 0, !!region));
+    if (!region) guides.forEach((g, n) => { g.id = 'g' + String(n + 1).padStart(3, '0'); });
+    for (const g of guides) {
+      const d = designScore(g.seq, promoter); g.gc = gcFraction(g.seq); g.designScore = d.score; g.reasons = d.reasons; g.flags = d.flags;
+      const rec = records.find(r => r.name === g.chrom), off = region && region.chrom === g.chrom ? region.offset : 0;
+      g.rflp = spanningEnzymes(rec.seq, cutIndex(g.start - 1 - off, g.strand)).map(e => e.name).sort();
+    }
+    return guides;
+  }
+  function rankRows(guides, summaries) {
+    const rows = guides.map((g, i) => ({ g, s: summaries ? summaries[i] : null }));
+    rows.forEach(r => { r.tier = classify(r.g, r.s); r.notes = explain(r.g, r.s); });
+    rows.sort((a, b) => cmpArr(sortKey(a.g, a.s, a.tier), sortKey(b.g, b.s, b.tier)));
+    return rows;
+  }
+
+  /* ---------- lab workflow: insert design, Golden Gate, inventory, PCR lab (v0.4) ---------- */
+  const GG = {
+    BsaI: { motif: 'GGTCTC', c1: 1, c2: 5, tDigest: 37, kit: 'BsaI-HFv2' },
+    BsmBI: { motif: 'CGTCTC', c1: 1, c2: 5, tDigest: 42, kit: 'BsmBI-v2' },
+    BbsI: { motif: 'GAAGAC', c1: 2, c2: 6, tDigest: 37, kit: 'BbsI' }
+  };
+  // NEB Golden Gate programmes. 'verified' = copied from an NEB protocol page; others are adapted and said so.
+  function ggProgram(enzyme, nInserts = 1) {
+    const e = GG[enzyme]; if (!e) throw new Error('enzyme must be BsaI, BsmBI or BbsI');
+    const d = e.tDigest;
+    if (enzyme === 'BsmBI' && nInserts === 1) return { steps: ['42 °C, 5 min', '60 °C, 5 min (enzyme inactivation)'], verified: true, source: 'NEB E1602 protocol (BsmBI-v2), 1 insert' };
+    if (nInserts >= 2 && nInserts <= 10 && enzyme === 'BsmBI') return { steps: ['(42 °C, 1 min → 16 °C, 1 min) × 30', '60 °C, 5 min'], verified: true, source: 'NEB E1602 protocol (BsmBI-v2), 2–10 inserts' };
+    if (enzyme === 'BsaI') return { steps: ['(37 °C, 5 min → 16 °C, 5 min) × 30', '60 °C, 5 min (enzyme inactivation)'], verified: true,
+      source: 'NEB BsaI-HFv2 protocol (E1601 / R3733), cycling programme for complex assemblies; it also works for a single insert, only slower than a short single-step programme' };
+    return { steps: [`(${d} °C, 5 min → 16 °C, 5 min) × 30`, '60 °C, 5 min'], verified: false,
+      source: `adapted from the NEB BsaI/BsmBI cycling programmes (NEB gives no kit programme for ${enzyme} here): check your enzyme's manual` };
+  }
+  // NEB: pmol = ng x 1000 / (bp x 650)
+  const pmolOf = (ng, bp) => ng * 1000 / (bp * 650);
+  const ngOf = (pmol, bp) => pmol * bp * 650 / 1000;
+  function ggCalc(vectorBp, insertBp, vecNg = 75, ratio = 2, nInserts = 1) {
+    if (!(vectorBp > 100 && insertBp > 0 && vecNg > 0 && ratio > 0)) throw new Error('sizes and amounts must be positive');
+    const vecPmol = pmolOf(vecNg, vectorBp), insPmol = vecPmol * ratio, insNg = ngOf(insPmol, insertBp);
+    const w = [];
+    if (insertBp < 100) w.push('very short insert: weigh nothing, work in molar terms (e.g. annealed oligos at about 2x the vector in fmol) and check your own protocol');
+    return { vecNg, vecFmol: vecPmol * 1000, insFmol: insPmol * 1000, insNg, ratio, warnings: w,
+      note: 'NEB: 75 ng of destination plasmid and inserts at a 2:1 molar ratio (insert:vector), 20 µL, 1–2 µL NEB enzyme mix; conversion pmol = ng × 1000 / (bp × 650).' };
+  }
+
+  function internalSites(seq, enzyme) {
+    const e = GG[enzyme], s = seq.toUpperCase(), out = [];
+    for (const [m, strand] of [[e.motif, '+'], [revcomp(e.motif), '-']]) { let i = s.indexOf(m); while (i !== -1) { out.push({ pos: i + 1, strand }); i = s.indexOf(m, i + 1); } }
+    return out.sort((a, b) => a.pos - b.pos);
+  }
+  const PAD = 'TTCATC';
+  function annealingPart(seq, forward, targetTm = 60, minLen = 18, maxLen = 32) {
+    const s = forward ? seq : revcomp(seq); // for the reverse primer take the 3' end of the insert, reverse-complemented
+    let best = null;
+    for (let L = minLen; L <= Math.min(maxLen, s.length); L++) {
+      const p = s.slice(0, L); if (/[^ACGT]/.test(p)) continue; const tm = tmNN(p), gc = gcFraction(p);
+      const pen = Math.abs(tm - targetTm) + (gc < 0.4 || gc > 0.6 ? 3 : 0) + (/G$|C$/.test(p) ? 0 : 0.3);
+      if (!best || pen < best.pen) best = { p, tm, gc, pen };
+    }
+    return best;
+  }
+  // Primers that add Golden Gate ends to an insert: pad + site + 1 nt + 4-nt overhang + annealing part
+  function ggPrimers(insert, left, right, enzyme = 'BsaI', pad = PAD, targetTm = 60) {
+    const e = GG[enzyme]; if (!e) throw new Error('enzyme must be BsaI, BsmBI or BbsI');
+    insert = insert.toUpperCase().replace(/[^ACGTN]/g, '');
+    left = left.toUpperCase(); right = right.toUpperCase();
+    if (insert.length < 40) throw new Error('the insert (or the region to amplify) must be at least 40 nt');
+    if (/[^ACGT]/.test(insert)) throw new Error('the insert has ambiguous bases (N): resolve them first');
+    if (left.length !== 4 || right.length !== 4 || /[^ACGT]/.test(left + right)) throw new Error('give the two 4-nt overhangs as A/C/G/T');
+    const w = [], spacer = 'A', nSp = enzyme === 'BbsI' ? 2 : 1;
+    const sp = 'A'.repeat(nSp);
+    const f = annealingPart(insert, true, targetTm), r = annealingPart(insert.slice(-40), false, targetTm);
+    if (!f || !r) throw new Error('could not find annealing parts: the ends of the insert contain ambiguous bases');
+    const ft = pad + e.motif + sp + left, rt = pad + e.motif + sp + revcomp(right);
+    const fwd = ft + f.p, rev = rt + r.p;
+    const sites = {}; for (const k of Object.keys(GG)) sites[k] = internalSites(insert, k);
+    if (sites[enzyme].length) w.push(`the insert contains ${sites[enzyme].length} ${enzyme} site(s) at ${sites[enzyme].map(x => x.pos + x.strand).join(', ')}: it would be cut during assembly. Change the enzyme or mutate the site silently.`);
+    const pal = x => x === revcomp(x);
+    if (pal(left) || pal(right)) w.push('an overhang is palindromic: it can ligate to itself (NEB overhang-fidelity tools help to pick better ones)');
+    if (left === right) w.push('both overhangs are identical');
+    const fa = analysePrimer('fwd', fwd, ft.length), ra = analysePrimer('rev', rev, rt.length);
+    w.push(...fa.warnings.map(x => 'fwd: ' + x).filter(x => !/length/.test(x)), ...ra.warnings.map(x => 'rev: ' + x).filter(x => !/length/.test(x)));
+    const d = Math.abs(fa.tm - ra.tm); if (d > 3) w.push(`annealing Tm differ by ${d.toFixed(1)} °C`);
+    return { enzyme, fwd, rev, fwdTail: ft, revTail: rt, fwdTm: fa.tm, revTm: ra.tm, fwdGc: fa.gc, revGc: ra.gc, insertBp: insert.length, ampliconBp: insert.length + ft.length + rt.length,
+      sites, warnings: w, note: `Tails: ${pad} (pad, so the enzyme can cut near the end) + ${e.motif} + ${sp} (spacer) + overhang. The annealing Tm is computed on the part that binds the template only. Pad and spacer are conventional choices, not from a source.` };
+  }
+
+  // Simulate the product of a Golden Gate into a vector slot (circular), top strand
+  function slotGeometry(vec, enzyme) {
+    vec = vec.toUpperCase(); const [m, c1, c2] = TYPE_IIS[enzyme], n = vec.length, rep = scanSlot(vec, enzyme);
+    if (!slotOk(rep)) throw new Error(rep.problems.join('; ') || 'no cloning slot found');
+    const s = rep.forwardSites[0], t = rep.reverseSites[0], lo = ((t - c2) % n + n) % n, rightTop = (s + m.length + c1) % n;
+    return { vec, n, rep, lo, rightTop, L: rep.leftOverhang, R: rep.rightOverhang };
+  }
+  function simulateGG(vec, enzyme, insertBody) {
+    const g = slotGeometry(vec, enzyme), ext = g.vec + g.vec;
+    const removed = ((g.rightTop - g.lo) % g.n + g.n) % g.n, keep = g.n - removed;
+    const backbone = ext.slice(g.rightTop, g.rightTop + keep);
+    const product = backbone + g.L + insertBody.toUpperCase();
+    return { product, backbone, left: g.L, right: g.R, removedBp: removed, emptyBp: g.n, productBp: product.length };
+  }
+  function pcrProducts(template, fwd, rev, circular = true, minMatch = 18, maxSize = 20000) {
+    template = template.toUpperCase(); const n = template.length, ext = circular ? template + template.slice(0, Math.min(n, maxSize)) : template;
+    const hits = (primer, rc) => { const p = rc ? revcomp(primer) : primer, k = Math.min(minMatch, p.length), key = rc ? p.slice(0, k) : p.slice(-k), out = []; let i = ext.indexOf(key);
+      while (i !== -1) { if (i < n || !circular) out.push(rc ? i : i + k); i = ext.indexOf(key, i + 1); } return out; };
+    // forward 3' end at hits (end index); reverse: its 3' end revcomp starts at hit (start index)
+    const fEnds = hits(fwd, false), rStarts = hits(rev, true), prods = [];
+    for (const fe of fEnds) {
+      const k = Math.min(minMatch, fwd.length), fs = fe - k;   // start of the matched 3' part of fwd
+      // extend 5' as far as the primer matches exactly
+      let ext5 = 0; while (ext5 < fwd.length - k && fs - ext5 - 1 >= 0 && ext[fs - ext5 - 1] === fwd[fwd.length - k - ext5 - 1]) ext5++;
+      for (const rs of rStarts) { const kr = Math.min(minMatch, rev.length); const rEnd = rs + kr; // end of the rc 3' part
+        let size = rEnd - (fs - ext5); if (size <= 0 && circular) size += n; if (size > 0 && size <= maxSize) prods.push({ size: size + (fwd.length - k - ext5) + (rev.length - kr), fwdEnd: fe, revStart: rs }); }
+    }
+    return prods;
+  }
+
+  // Which bands will a colony PCR give with an empty vector and with the correct clone?
+  function colonyPcr(vec, enzyme, insertBody, fwdPrimer, revPrimer) {
+    const sim = simulateGG(vec, enzyme, insertBody);
+    const keep = x => x.map(p => p.size).filter(z => z <= 6000).sort((a, b) => a - b);
+    return { empty: keep(pcrProducts(vec, fwdPrimer, revPrimer)), clone: keep(pcrProducts(sim.product, fwdPrimer, revPrimer)), sim };
+  }
+  function digestSizes(seq, enzymeName, circular = true) {
+    const e = ENZYMES[enzymeName]; if (!e) throw new Error('unknown enzyme ' + enzymeName);
+    seq = seq.toUpperCase(); const n = seq.length, cuts = findSites(seq, e).map(s => s + e.cut).sort((a, b) => a - b);
+    if (!cuts.length) return [n];
+    if (!circular) return fragments(n, cuts).sort((a, b) => b - a);
+    const out = []; for (let i = 0; i < cuts.length; i++) out.push(i + 1 < cuts.length ? cuts[i + 1] - cuts[i] : cuts[0] + n - cuts[i]);
+    return out.sort((a, b) => b - a);
+  }
+
+  /* ---------- insert-size and knock-in advice ---------- */
+  function deletionPlan(ctx, cutA, cutB, chroms = null) {
+    if (cutA > cutB) [cutA, cutB] = [cutB, cutA];
+    const del = cutB - cutA, w = [];
+    if (del < 20) w.push('the two cuts are very close: the deleted piece is tiny and a normal gel will not show it. Use guides farther apart or sequence the amplicon.');
+    if (del > 3000) w.push('deletions above about 3 kb will not amplify the wild-type allele with a short extension: use two PCRs (one flanking pair, one with an inside primer).');
+    const pairs = designPrimersAround(ctx, cutA, cutB, chroms, Math.min(del + 600, 2500), [130, 400]);
+    const out = pairs.map(p => { const wt = p.amplicon[1] - p.amplicon[0]; return { pair: p, wtBp: wt, deletedBp: wt - del }; });
+    return { deletionBp: del, options: out, warnings: w, note: 'Cas9 cuts can be repaired with small indels at each junction, so the deletion is usually the cut-to-cut distance ± a few bp. The deleted band is an estimate.' };
+  }
+  const ADVICE = {
+    goldengate: { level: 'practical', text: 'Golden Gate inserts: NEB uses amplicons or precloned fragments at 2:1 molar insert:vector. The tool cannot give a verified "optimal" length: use the primer builder for the exact fragment and the calculator for the amounts.' },
+    ssdna: { level: 'literature', text: 'Short ssDNA donors: in a potato RNP study (Plant Biotechnol J / PMC12491282) arms of 30, 50 and 97 nt were compared with a 6-bp insertion (BamHI site); the highest targeted insertion frequency came from the ssDNA donor with 30-nt arms (24.9% of reads). One plant, one locus and a very small insertion: use it as a starting point, not as a rule.' },
+    plasmid: { level: 'unverified', text: 'Plasmid / T-DNA donors in Arabidopsis: published gene-targeting work exists (Miki et al. 2018; Li et al. 2024, BMC Biol 22:6). guidelens could not verify a recommended arm length in the sources it reached, so it does not give a number. Check those papers for the arm lengths they used.' }
+  };
+  function knockinPlan(ctx, cut, insertBp, armLeft, armRight, chroms = null) {
+    const pairs = designPrimersAround(ctx, cut, cut, chroms, 500, [130, 380]);
+    const donor = armLeft + insertBp + armRight;
+    const out = pairs.map(p => { const wt = p.amplicon[1] - p.amplicon[0]; return { pair: p, wtBp: wt, editedBp: wt + insertBp }; });
+    const w = []; if (armLeft < 20 || armRight < 20) w.push('arms below 20 nt are unlikely to work');
+    return { donorBp: donor, options: out, warnings: w, advice: [ADVICE.ssdna, ADVICE.plasmid] };
+  }
+  function cdsInfo(cutBefore, cdsStart, cdsEnd, strand = '+') {
+    // positions are 0-based indices in the same sequence; cutBefore is the index of the base after the cut
+    if (!(cdsEnd > cdsStart) || (cdsEnd - cdsStart) % 3 !== 0) return { inside: false, note: 'the CDS must span a multiple of 3 nt' };
+    if (cutBefore <= cdsStart || cutBefore >= cdsEnd) return { inside: false, note: 'the cut is outside the CDS you gave' };
+    const len = cdsEnd - cdsStart, off = strand === '+' ? cutBefore - cdsStart : cdsEnd - cutBefore, codon = Math.floor(off / 3) + 1, phase = off % 3;
+    return { inside: true, nt: off, codon, phase, fractionPct: 100 * off / len, cdsLen: len,
+      where: phase === 0 ? `between codon ${codon - 1 || 'start'} and ${codon}` : `inside codon ${codon} (after nt ${phase})`,
+      note: 'An indel that is not a multiple of 3 shifts the frame. A cut in the first half of the CDS, upstream of important domains, is usually preferred for knockouts (general heuristic, not a measured rule).' };
+  }
+
+  /* ---------- primer inventory ---------- */
+  function parseInventory(text) {
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean), out = [], skipped = [];
+    if (lines[0] && lines[0][0] === '>') { for (const r of parseFasta(text)) out.push({ name: r.name, seq: r.seq.toUpperCase(), info: '' }); return { primers: out, skipped }; }
+    for (const l of lines) {
+      const delim = ['\t', ';', ','].map(d => [d, l.split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
+      const cells = l.split(delim).map(c => c.trim().replace(/^"|"$/g, ''));
+      const si = cells.findIndex(c => /^[ACGTUNRYKMSWBDHVacgtunrykmswbdhv\s-]{12,}$/.test(c) && /^[ACGTacgt\s-]+$/.test(c));
+      if (si < 0) { if (!/^(name|id|primer)/i.test(l)) skipped.push(l.slice(0, 60)); continue; }
+      const seq = cells[si].toUpperCase().replace(/[\s-]/g, ''), name = cells.find((c, i) => i !== si && c) || 'primer' + (out.length + 1);
+      out.push({ name, seq, info: cells.filter((c, i) => i !== si && c !== name).join(' · ') });
+    }
+    return { primers: out, skipped };
+  }
+  function bindingSites(template, primer, minMatch = 18) {
+    template = template.toUpperCase(); const out = [], k = Math.min(minMatch, primer.length);
+    for (const [strand, p] of [['+', primer], ['-', revcomp(primer)]]) {
+      const key = strand === '+' ? p.slice(-k) : p.slice(0, k); let i = template.indexOf(key);
+      while (i !== -1) {
+        let start, end;
+        if (strand === '+') { end = i + k; start = end - k; let j = 0; while (j < p.length - k && start - j - 1 >= 0 && template[start - j - 1] === p[p.length - k - j - 1]) j++; start -= j; }
+        else { start = i; end = i + k; let j = 0; while (j < p.length - k && end + j < template.length && template[end + j] === p[k + j]) j++; end += j; }
+        out.push({ strand, start, end, annealing: end - start }); i = template.indexOf(key, i + 1);
+      }
+    }
+    return out;
+  }
+  function matchInventory(template, primers, span = null, targetAmplicon = 500, minMargin = 100, maxAmplicon = 2000, minMatch = 18) {
+    const fw = [], rv = [];
+    for (const pr of primers) { if (/[^ACGT]/.test(pr.seq) || pr.seq.length < 15) continue;
+      for (const b of bindingSites(template, pr.seq, minMatch)) { const part = template.slice(b.start, b.end), tm = part.length >= 8 ? tmNN(b.strand === '+' ? part : part) : 0;
+        (b.strand === '+' ? fw : rv).push({ primer: pr, ...b, tm, tails: pr.seq.length - b.annealing }); } }
+    const pairs = [];
+    for (const f of fw) for (const r of rv) {
+      const size = r.end - f.start; if (size < 80 || size > maxAmplicon) continue;
+      if (span && !(f.end <= span[0] - minMargin && r.start >= span[1] + minMargin)) continue;
+      pairs.push({ fwd: f, rev: r, amplicon: size, dTm: Math.abs(f.tm - r.tm), score: Math.abs(size - targetAmplicon) / 100 + Math.abs(f.tm - r.tm) / 2 + (f.tails + r.tails > 0 ? 0.3 : 0) });
+    }
+    pairs.sort((a, b) => a.score - b.score);
+    return { forward: fw.length, reverse: rv.length, pairs: pairs.slice(0, 10) };
+  }
+  // Sequencing primers from sequencing-core pages (sequences differ between sources: check yours against your vector)
+  const UNIVERSAL = [
+    { name: 'M13F(-21)', seq: 'GTAAAACGACGGCCAGT', use: 'pUC / pGEM / TOPO-type vectors', source: 'UC Davis DNA Sequencing; Univ. of Utah core' },
+    { name: 'M13R', seq: 'CAGGAAACAGCTATGAC', use: 'pUC / pGEM / TOPO-type vectors', source: 'UC Davis DNA Sequencing; Univ. of Utah core' },
+    { name: 'T7 promoter', seq: 'TAATACGACTCACTATAGGG', use: 'T7-driven vectors (pET, pGEM...)', source: 'UC Davis; Univ. of Guelph; Western (UWO)' },
+    { name: 'T7 terminator', seq: 'GCTAGTTATTGCTCAGCGG', use: 'pET-type vectors', source: 'UC Davis; Univ. of Guelph; Western (UWO)' },
+    { name: 'T3', seq: 'ATTAACCCTCACTAAAGGGA', use: 'pBluescript-type vectors', source: 'Univ. of Guelph; Western (UWO); Yale Keck' },
+    { name: 'SP6', seq: 'GATTTAGGTGACACTATAG', use: 'pGEM-type vectors', source: 'UC Davis (the Guelph list gives it without the first G)' },
+    { name: 'CMV-F', seq: 'CGCAAATGGGCGGTAGGCGTG', use: 'CMV-promoter vectors', source: 'UC Davis' },
+    { name: 'BGH-R', seq: 'TAGAAGGCACAGTCGAGG', use: 'pcDNA3-type vectors', source: 'UC Davis; Univ. of Guelph' },
+    { name: 'DsRed1-C', seq: 'AGCTGGACATCACCTCCCACAACG', use: 'DsRed fusions', source: 'Western (UWO) core' }
+  ];
+
+  /* ---------- PCR laboratory ---------- */
+  const AVOGADRO = 6.022e23;
+  const copiesOf = (ng, bp) => ng * 1e-9 * AVOGADRO / (bp * 650);
+  function cycleAdvice(copies, polymerase = 'q5', template = 'plasmid') {
+    // Anchor: NEB states that about 10^4 target copies are needed to see a product in 25-30 cycles.
+    // Each extra 2x fewer copies costs about one cycle at ~90% efficiency (heuristic, labelled as such).
+    const effGain = Math.log(1.9);
+    let c = 28 + Math.log(1e4 / copies) / effGain; c = Math.round(c);
+    const lo = 25, hi = 35, w = [];
+    let cycles = Math.min(hi, Math.max(lo, c));
+    if (c > hi) w.push(`with only ${copies < 1 ? copies.toExponential(1) : Math.round(copies).toLocaleString('en')} template copies even ${hi} cycles may not be enough: use more template, or a nested / second round PCR`);
+    if (c < lo && template === 'genomic') cycles = 30;
+    if (template === 'genomic' && cycles < 30) cycles = 30;
+    return { cycles, rawEstimate: c, copies, warnings: w, note: 'Heuristic: anchored on NEB (about 10^4 copies visible after 25–30 cycles) and ~90% efficiency per cycle. NEB range for Q5: 25–35 cycles, 30–35 for genomic amplicons. Too many cycles raise errors and background.' };
+  }
+  function gcAdvice(amplicon, polymerase) {
+    const gc = 100 * gcFraction(amplicon.toUpperCase()), out = [];
+    if (polymerase === 'q5' || polymerase === 'phusion') {
+      if (gc > 65) out.push(`GC ${gc.toFixed(0)}%: NEB advises adding Q5 High GC Enhancer (1x) above about 65% GC (works up to ~80%); up to 2% DMSO may also help.`);
+      else if (gc < 35) out.push(`GC ${gc.toFixed(0)}%: AT-rich target. Do not add the Q5 High GC Enhancer (NEB: it can be inhibitory on AT-rich templates).`);
+      else out.push(`GC ${gc.toFixed(0)}%: the standard Q5 buffer is reliable up to about 65% GC (NEB).`);
+    } else {
+      if (gc > 65) out.push(`GC ${gc.toFixed(0)}%: for OneTaq NEB suggests its GC buffer (up to ~65% GC) and the High GC Enhancer beyond that.`);
+      else out.push(`GC ${gc.toFixed(0)}%: standard OneTaq buffer.`);
+    }
+    return { gc, advice: out };
+  }
+  function gradientRange(annealC, step = 2, n = 6) { // heuristic: centred on the computed temperature
+    const start = annealC - step * (n - 1) / 2; return Array.from({ length: n }, (_, i) => Math.round((start + i * step) * 10) / 10);
+  }
+  function pcrLab(fwd, rev, amplicon, opts = {}) {
+    const o = Object.assign({ polymerase: 'q5', template: 'plasmid', templateNg: 10, templateBp: 5000, fwdTail: 0, revTail: 0 }, opts);
+    const ampBp = typeof amplicon === 'string' ? amplicon.length : amplicon;
+    const plan = planPcr(fwd, rev, ampBp, o.polymerase, o.template, o.fwdTail, o.revTail);
+    const copies = copiesOf(o.templateNg, o.templateBp), cy = cycleAdvice(copies, o.polymerase, o.template);
+    const gc = typeof amplicon === 'string' ? gcAdvice(amplicon, o.polymerase) : null;
+    const twoStep = plan.annealC >= 72 && plan.pol.key !== 'onetaq';
+    const cyc = plan.pol.cycleDenatureS + plan.pol.annealS + plan.extendS, total = plan.pol.initDenatureS + cy.cycles * (twoStep ? plan.pol.cycleDenatureS + plan.extendS : cyc);
+    const warnings = [...plan.warnings, ...cy.warnings];
+    return { plan, copies, cycles: cy.cycles, cycleNote: cy.note, rawCycles: cy.rawEstimate, gc, twoStep, gradient: gradientRange(plan.annealC), totalMin: total / 60, warnings };
+  }
+  function thermalSvg(lab, dark = false) {
+    const p = lab.plan, pol = p.pol, W = 640, H = 230, x0 = 46, y0 = 18, pw = W - x0 - 14, ph = H - y0 - 40;
+    const cyc = lab.twoStep ? [[pol.denatureC, pol.cycleDenatureS], [pol.extendC, p.extendS]] : [[pol.denatureC, pol.cycleDenatureS], [Math.round(p.annealC), pol.annealS], [pol.extendC, p.extendS]];
+    const pts = [[pol.denatureC, pol.initDenatureS]]; const show = 3;
+    for (let i = 0; i < show; i++) pts.push(...cyc); pts.push(['gap', 0]); pts.push(...cyc); pts.push([pol.extendC, 120], [4, 60]);
+    // time scaling: compress long steps with a sqrt so short ones stay visible
+    const dur = s => Math.sqrt(s) + 3, tot = pts.reduce((a, q) => a + (q[0] === 'gap' ? 10 : dur(q[1])), 0);
+    const ys = c => y0 + ph * (1 - (c - 0) / 100);
+    let x = x0, d = '', labels = '';
+    for (const [c, s] of pts) {
+      if (c === 'gap') { x += pw * 10 / tot; d += ' M' + x.toFixed(1) + ',' + ys(pts[1][0]).toFixed(1); labels += `<text x="${(x - pw * 5 / tot).toFixed(1)}" y="${y0 + ph / 2}" text-anchor="middle" font-size="20" fill="var(--muted)">…</text>`; continue; }
+      const w = pw * dur(s) / tot, y = ys(c).toFixed(1); d += (d ? 'L' : 'M') + x.toFixed(1) + ',' + y + ' L' + (x + w).toFixed(1) + ',' + y + ' ';
+      if (w > 22) labels += `<text x="${(x + w / 2).toFixed(1)}" y="${(+y - 6).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="var(--ink)">${Math.round(c)}°</text>`;
+      x += w;
+    }
+    let grid = ''; for (const c of [0, 25, 50, 75, 100]) grid += `<line x1="${x0}" x2="${W - 14}" y1="${ys(c)}" y2="${ys(c)}" stroke="var(--line)"/><text x="${x0 - 6}" y="${ys(c) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${c}</text>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="thermal" role="img" aria-label="PCR thermal profile">${grid}<path class="trace" d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" pathLength="1"/>${labels}` +
+      `<text x="${x0}" y="${H - 18}" font-size="11" fill="var(--muted)">denature · ${lab.twoStep ? 'anneal+extend (2-step)' : 'anneal · extend'} ×${lab.cycles} cycles · final extension · hold (time axis compressed)</text><text x="12" y="${y0 + ph / 2}" font-size="11" fill="var(--muted)" transform="rotate(-90 12 ${y0 + ph / 2})">°C</text></svg>`;
+  }
+
+
+  function typeIISDigest(seq, enzyme) {
+    const [m, c1, c2] = TYPE_IIS[enzyme]; seq = seq.toUpperCase(); const n = seq.length, cuts = [];
+    for (const p of circSites(seq, m)) cuts.push((p + m.length + c1) % n);
+    for (const p of circSites(seq, revcomp(m))) cuts.push(((p - c2) % n + n) % n);
+    cuts.sort((a, b) => a - b);
+    if (!cuts.length) return { sites: 0, fragments: [n] };
+    const fr = cuts.map((c, i) => (i + 1 < cuts.length ? cuts[i + 1] - c : cuts[0] + n - c));
+    return { sites: cuts.length, fragments: fr.sort((a, b) => b - a) };
+  }
+  const LADDER = [3000, 2000, 1500, 1000, 750, 500, 250, 100];
+  function gelLanesSvg(lanes, opts = {}) {
+    // lanes: [{label, sizes:[bp...], note}] ; log scale; the marker is illustrative (not a specific commercial ladder)
+    const all = lanes.flatMap(l => l.sizes), hi = Math.max(3000, ...all) * 1.1, lo = Math.min(100, ...all) * 0.8, W = 120 + 96 * lanes.length, H = 250, top = 22, h = H - top - 26;
+    const y = s => top + h * (Math.log10(hi) - Math.log10(s)) / (Math.log10(hi) - Math.log10(lo));
+    let s = `<rect x="0" y="0" width="${W}" height="${H}" rx="12" fill="var(--gelbg)"/>`;
+    s += LADDER.filter(b => b <= hi && b >= lo).map(b => `<rect x="14" y="${y(b) - 1.5}" width="38" height="3" rx="1.5" fill="var(--gelband)" opacity=".55"/><text x="58" y="${y(b) + 3.5}" font-size="9.5" fill="var(--gelink)" opacity=".8">${b}</text>`).join('');
+    let d = 0;
+    lanes.forEach((l, i) => {
+      const x = 118 + 96 * i;
+      s += `<text x="${x + 24}" y="14" text-anchor="middle" font-size="10.5" fill="var(--gelink)">${l.label}</text><rect x="${x}" y="${top - 4}" width="48" height="6" rx="2" fill="var(--gelink)" opacity=".18"/>`;
+      for (const b of l.sizes) { s += `<g class="band" style="animation-delay:${(d += 0.08).toFixed(2)}s"><rect x="${x}" y="${y(b) - 2.5}" width="48" height="5" rx="2.5" fill="var(--gelband)"/><text x="${x + 52}" y="${y(b) + 3.5}" font-size="9.5" fill="var(--gelink)">${b}</text></g>`; }
+      if (!l.sizes.length) s += `<text x="${x + 24}" y="${top + h / 2}" text-anchor="middle" font-size="10" fill="var(--gelink)" opacity=".6">no band</text>`;
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" class="gel2" role="img" aria-label="simulated gel">${s}</svg>`;
+  }
+
+  /* ---------- locus map ---------- */
+  function locusSvg(o) {
+    // o: {len, offset1, guides:[{start,end,strand,tier,label}], cut, primers:[{start,end,strand}], amplicon:[s,e], enzymes:[{name,pos}], cds:[s,e]} all in ctx 0-based indices
+    const W = 760, left = 14, right = 14, pw = W - left - right, len = o.len, X = i => left + pw * i / len;
+    const color = { recommended: 'var(--good)', usable: 'var(--warn)', avoid: 'var(--bad)' };
+    let rows = 0, s = '';
+    const axisY = 96;
+    s += `<line x1="${left}" x2="${W - right}" y1="${axisY}" y2="${axisY}" stroke="var(--ink)" stroke-width="2"/>`;
+    const step = len > 4000 ? 1000 : len > 1500 ? 250 : len > 600 ? 100 : 50;
+    for (let p = 0; p <= len; p += step) s += `<line x1="${X(p)}" x2="${X(p)}" y1="${axisY}" y2="${axisY + 5}" stroke="var(--muted)"/><text x="${X(p)}" y="${axisY + 17}" text-anchor="middle" font-size="10" fill="var(--muted)">${(o.offset1 || 1) + p - 1}</text>`;
+    if (o.cds) s += `<rect x="${X(o.cds[0])}" y="${axisY - 6}" width="${Math.max(2, X(o.cds[1]) - X(o.cds[0]))}" height="12" rx="3" fill="var(--accent)" opacity=".28"><title>CDS</title></rect>`;
+    if (o.amplicon) s += `<rect x="${X(o.amplicon[0])}" y="${axisY + 26}" width="${Math.max(2, X(o.amplicon[1]) - X(o.amplicon[0]))}" height="8" rx="4" fill="var(--accent)" opacity=".35"><title>amplicon ${o.amplicon[1] - o.amplicon[0]} bp</title></rect>`;
+    for (const p of o.primers || []) { const a = X(p.start), b = X(p.end), y = axisY + 30; s += p.strand === '+' ? `<path d="M${a},${y - 6} L${b},${y} L${a},${y + 6} Z" fill="var(--ink)"><title>fwd primer</title></path>` : `<path d="M${b},${y - 6} L${a},${y} L${b},${y + 6} Z" fill="var(--ink)"><title>rev primer</title></path>`; }
+    const lanes = { '+': [], '-': [] }; const gs = (o.guides || []).slice().sort((a, b) => a.start - b.start);
+    for (const g of gs) {
+      const L = lanes[g.strand]; let lane = L.findIndex(e => e < g.start - 4); if (lane < 0) { lane = L.length; L.push(0); } L[lane] = g.end;
+      const a = X(g.start), b = X(g.end), c = color[g.tier] || 'var(--muted)', y = g.strand === '+' ? axisY - 16 - 11 * Math.min(lane, 5) : axisY + 62 + 11 * Math.min(lane, 5);
+      s += `<g class="guide" data-id="${g.id || ''}"><path d="${g.strand === '+' ? `M${a},${y - 4} L${b - 4},${y - 4} L${b},${y} L${b - 4},${y + 4} L${a},${y + 4} Z` : `M${b},${y - 4} L${a + 4},${y - 4} L${a},${y} L${a + 4},${y + 4} L${b},${y + 4} Z`}" fill="${c}" opacity=".9"><title>${g.label || ''}</title></path></g>`;
+    }
+    const extra = Math.min(lanes['-'].length, 6) * 11;
+    for (const e of o.enzymes || []) s += `<text x="${X(e.pos)}" y="${axisY + 46}" text-anchor="middle" font-size="9.5" fill="var(--accent)">${e.name}</text>`;
+    if (o.cut != null) s += `<line x1="${X(o.cut)}" x2="${X(o.cut)}" y1="14" y2="${axisY + 8}" stroke="var(--bad)" stroke-width="1.6" stroke-dasharray="4 3"/><text x="${X(o.cut)}" y="10" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--bad)">✂ cut</text>`;
+    return `<svg viewBox="0 0 ${W} ${axisY + 74 + extra}" class="locus" role="img" aria-label="locus map">${s}</svg>`;
+  }
+
+  return { VERSION, revcomp, gcFraction, parseFasta, cleanSequence, hasHairpin, designScore, findGuides, locus, WEIGHTS, mitSiteScore, specificity, scanGenome, summarise,
+    classify, explain, sortKey, cmpArr, TIER_ORDER, ENZYMES, findSites, fragments, spanningEnzymes, cutAfter, cutIndex, PRESETS, designOligos, TYPE_IIS, scanSlot, slotOk,
+    vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
+    GG, ggProgram, pmolOf, ngOf, ggCalc, internalSites, ggPrimers, slotGeometry, simulateGG, pcrProducts, colonyPcr, digestSizes, deletionPlan, knockinPlan, ADVICE, cdsInfo,
+    typeIISDigest, gelLanesSvg, LADDER, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
+});
