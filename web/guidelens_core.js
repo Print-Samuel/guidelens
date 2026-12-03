@@ -5,7 +5,7 @@
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.4.0';
+  const VERSION = '0.4.1';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -712,6 +712,71 @@
     return `<svg viewBox="0 0 ${W} ${H}" class="gel2" role="img" aria-label="simulated gel">${s}</svg>`;
   }
 
+
+  /* ---------- gene lookup by name (Ensembl REST; works only where the browser may call rest.ensembl.org) ---------- */
+  const ENSEMBL = 'https://rest.ensembl.org';
+  const PLANT_SPECIES = ['arabidopsis_thaliana', 'oryza_sativa', 'solanum_lycopersicum', 'zea_mays', 'glycine_max', 'hordeum_vulgare', 'triticum_aestivum', 'brassica_napus'];
+  const isAgi = q => /^AT[1-5CM]G\d{5}(\.\d+)?$/i.test(q);
+  async function ensemblJson(fetchFn, url) {
+    let r;
+    try { r = await fetchFn(url, { headers: { 'Content-Type': 'application/json' } }); }
+    catch (e) { const err = new Error('network'); err.code = 'NETWORK'; err.detail = String(e && e.message || e); throw err; }
+    if (!r.ok) { let msg = 'HTTP ' + r.status; try { const j = await r.json(); if (j && j.error) msg = j.error; } catch (e) { } const err = new Error(msg); err.code = r.status === 400 || r.status === 404 ? 'NOTFOUND' : 'HTTP'; err.status = r.status; throw err; }
+    return r.json();
+  }
+  // Turn an Ensembl gene record (lookup ... expand=1) + the fetched region into a model in sequence coordinates (0-based, gene orientation)
+  function transcriptModel(gene, tr, rs, re) {
+    const strand = gene.strand >= 0 ? 1 : -1, idx = x => (strand > 0 ? x - rs : re - x);
+    const seg = (a, b) => { const i = idx(a), j = idx(b); return [Math.min(i, j), Math.max(i, j) + 1]; };
+    const exons = (tr.Exon || []).map(e => seg(e.start, e.end)).sort((a, b) => a[0] - b[0]);
+    let cds = [];
+    if (tr.Translation && tr.Translation.start != null) {
+      const [c0, c1] = seg(tr.Translation.start, tr.Translation.end);
+      cds = exons.map(([a, b]) => [Math.max(a, c0), Math.min(b, c1)]).filter(([a, b]) => b > a);
+    }
+    const cdsLen = cds.reduce((s, [a, b]) => s + b - a, 0);
+    return { id: tr.id, canonical: !!tr.is_canonical, biotype: tr.biotype || '', exons, cds, cdsLen, aa: Math.floor(cdsLen / 3) - (cdsLen % 3 === 0 ? 1 : 0) };
+  }
+  function geneModel(gene, rs, re) {
+    const trs = (gene.Transcript || []).map(t => transcriptModel(gene, t, rs, re));
+    trs.sort((a, b) => (b.canonical - a.canonical) || (b.cdsLen - a.cdsLen));
+    return trs;
+  }
+  async function fetchGene(query, species = 'arabidopsis_thaliana', flank = 500, fetchFn = (typeof fetch === 'function' ? fetch : null)) {
+    if (!fetchFn) throw Object.assign(new Error('no fetch'), { code: 'NETWORK' });
+    let q = String(query || '').trim(); if (!q) throw Object.assign(new Error('empty'), { code: 'EMPTY' });
+    if (!/^[A-Za-z0-9_.\-]+$/.test(q) || !/^[a-z_]+$/.test(species)) throw Object.assign(new Error('bad characters'), { code: 'EMPTY' });
+    let gene = null, tried = [];
+    const byId = async id => ensemblJson(fetchFn, `${ENSEMBL}/lookup/id/${encodeURIComponent(id)}?expand=1;content-type=application/json`);
+    const bySymbol = async s => ensemblJson(fetchFn, `${ENSEMBL}/lookup/symbol/${species}/${encodeURIComponent(s)}?expand=1;content-type=application/json`);
+    const order = isAgi(q) ? [() => byId(q.split('.')[0].toUpperCase())] : (/\d/.test(q) && q.length >= 7 ? [() => byId(q), () => bySymbol(q)] : [() => bySymbol(q), () => byId(q)]);
+    for (const f of order) { try { gene = await f(); if (gene && gene.object_type === 'Gene') break; gene = null; } catch (e) { if (e.code === 'NETWORK') throw e; tried.push(e.message); } }
+    if (!gene) throw Object.assign(new Error(tried[0] || 'not found'), { code: 'NOTFOUND' });
+    const rs = Math.max(1, gene.start - flank), re = gene.end + flank, strand = gene.strand >= 0 ? 1 : -1;
+    const url = `${ENSEMBL}/sequence/region/${gene.species || species}/${gene.seq_region_name}:${rs}..${re}:${strand}?content-type=text/plain`;
+    let r; try { r = await fetchFn(url, { headers: { 'Content-Type': 'text/plain' } }); } catch (e) { throw Object.assign(new Error('network'), { code: 'NETWORK', detail: String(e && e.message || e) }); }
+    if (!r.ok) throw Object.assign(new Error('sequence HTTP ' + r.status), { code: 'HTTP', status: r.status });
+    const seq = (await r.text()).replace(/[^A-Za-z]/g, '').toUpperCase();
+    if (!/^[ACGTN]+$/.test(seq) || seq.length < 50) throw Object.assign(new Error('unexpected sequence'), { code: 'HTTP' });
+    return { gene: { id: gene.id, name: gene.display_name || gene.id, description: (gene.description || '').replace(/\s*\[Source:.*$/, ''), chr: gene.seq_region_name, start: gene.start, end: gene.end, strand, species: gene.species || species },
+      seq, rs, re, flank: gene.start - rs, transcripts: geneModel(gene, rs, re) };
+  }
+  // Where is a cut (index of the base after the cut) relative to the gene model?
+  function locateCut(cut, tr) {
+    if (!tr) return { kind: 'unknown' };
+    const near = (b) => Math.abs(cut - b);
+    let acc = 0;
+    for (const [a, b] of tr.cds) {
+      if (cut > a && cut < b) { const off = acc + cut - a, codon = Math.floor(off / 3) + 1, phase = off % 3; const edge = Math.min(near(a), near(b));
+        return { kind: 'cds', nt: off, cdsLen: tr.cdsLen, fractionPct: 100 * off / tr.cdsLen, codon, phase, aa: tr.aa, edge, exon: tr.exons.findIndex(([x, y]) => cut > x && cut < y) + 1, nExons: tr.exons.length }; }
+      acc += b - a;
+    }
+    const ex = tr.exons.findIndex(([x, y]) => cut > x && cut < y);
+    if (ex >= 0) return { kind: 'utr', exon: ex + 1, nExons: tr.exons.length };
+    const edges = tr.exons.flatMap(([x, y]) => [x, y]); const d = edges.length ? Math.min(...edges.map(near)) : null;
+    return { kind: 'intron', edge: d };
+  }
+
   /* ---------- locus map ---------- */
   function locusSvg(o) {
     // o: {len, offset1, guides:[{start,end,strand,tier,label}], cut, primers:[{start,end,strand}], amplicon:[s,e], enzymes:[{name,pos}], cds:[s,e]} all in ctx 0-based indices
@@ -722,6 +787,7 @@
     s += `<line x1="${left}" x2="${W - right}" y1="${axisY}" y2="${axisY}" stroke="var(--ink)" stroke-width="2"/>`;
     const step = len > 4000 ? 1000 : len > 1500 ? 250 : len > 600 ? 100 : 50;
     for (let p = 0; p <= len; p += step) s += `<line x1="${X(p)}" x2="${X(p)}" y1="${axisY}" y2="${axisY + 5}" stroke="var(--muted)"/><text x="${X(p)}" y="${axisY + 17}" text-anchor="middle" font-size="10" fill="var(--muted)">${(o.offset1 || 1) + p - 1}</text>`;
+    for (const [a, b, isCds] of o.exons || []) s += `<rect x="${X(a)}" y="${axisY - (isCds ? 7 : 4)}" width="${Math.max(1.5, X(b) - X(a))}" height="${isCds ? 14 : 8}" rx="2" fill="var(--accent)" opacity="${isCds ? .55 : .3}"><title>${isCds ? 'CDS' : 'UTR'}</title></rect>`;
     if (o.cds) s += `<rect x="${X(o.cds[0])}" y="${axisY - 6}" width="${Math.max(2, X(o.cds[1]) - X(o.cds[0]))}" height="12" rx="3" fill="var(--accent)" opacity=".28"><title>CDS</title></rect>`;
     if (o.amplicon) s += `<rect x="${X(o.amplicon[0])}" y="${axisY + 26}" width="${Math.max(2, X(o.amplicon[1]) - X(o.amplicon[0]))}" height="8" rx="4" fill="var(--accent)" opacity=".35"><title>amplicon ${o.amplicon[1] - o.amplicon[0]} bp</title></rect>`;
     for (const p of o.primers || []) { const a = X(p.start), b = X(p.end), y = axisY + 30; s += p.strand === '+' ? `<path d="M${a},${y - 6} L${b},${y} L${a},${y + 6} Z" fill="var(--ink)"><title>fwd primer</title></path>` : `<path d="M${b},${y - 6} L${a},${y} L${b},${y + 6} Z" fill="var(--ink)"><title>rev primer</title></path>`; }
@@ -741,5 +807,5 @@
     classify, explain, sortKey, cmpArr, TIER_ORDER, ENZYMES, findSites, fragments, spanningEnzymes, cutAfter, cutIndex, PRESETS, designOligos, TYPE_IIS, scanSlot, slotOk,
     vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
     GG, ggProgram, pmolOf, ngOf, ggCalc, internalSites, ggPrimers, slotGeometry, simulateGG, pcrProducts, colonyPcr, digestSizes, deletionPlan, knockinPlan, ADVICE, cdsInfo,
-    typeIISDigest, gelLanesSvg, LADDER, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
+    ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
 });

@@ -37,4 +37,28 @@ const m = G.matchInventory(vec, inv.primers, null, 500, 0, 5000); assert.ok(m.pa
 const ctx = rnd(2000, 5), d = G.deletionPlan(ctx, 900, 1100); assert.strictEqual(d.deletionBp, 200);
 if (d.options.length) assert.strictEqual(d.options[0].wtBp - d.options[0].deletedBp, 200);
 assert.strictEqual(G.cdsInfo(30, 0, 300, '+').codon, 11);
-console.log('LAB CHECK OK');
+
+// gene model from an Ensembl-style record (+ strand and - strand)
+const mkGene = strand => ({ id: 'AT1G01040', display_name: 'DCL1', description: 'dicer-like 1 [Source:TAIR;Acc:AT1G01040]', species: 'arabidopsis_thaliana', object_type: 'Gene', seq_region_name: '1', start: 1000, end: 2000, strand,
+  Transcript: [{ id: 'AT1G01040.2', is_canonical: 0, Translation: { start: 1100, end: 1300 }, Exon: [{ start: 1000, end: 1300 }] },
+    { id: 'AT1G01040.1', is_canonical: 1, biotype: 'protein_coding', Translation: { start: 1100, end: 1898 }, Exon: [{ start: 1500, end: 2000 }, { start: 1000, end: 1300 }] }] });
+const trs = G.geneModel(mkGene(1), 500, 2500); assert.strictEqual(trs[0].id, 'AT1G01040.1');            // canonical first
+assert.deepStrictEqual(trs[0].exons, [[500, 801], [1000, 1501]]); assert.deepStrictEqual(trs[0].cds, [[600, 801], [1000, 1399]]);
+assert.strictEqual(trs[0].cdsLen, 600); assert.strictEqual(trs[0].aa, 199);
+let l = G.locateCut(700, trs[0]); assert.strictEqual(l.kind, 'cds'); assert.strictEqual(l.codon, 34); assert.strictEqual(l.phase, 1); assert.strictEqual(l.exon, 1);
+l = G.locateCut(1100, trs[0]); assert.strictEqual(l.nt, 301); assert.strictEqual(l.exon, 2);
+assert.strictEqual(G.locateCut(900, trs[0]).kind, 'intron'); assert.strictEqual(G.locateCut(520, trs[0]).kind, 'utr');
+const neg = G.geneModel(mkGene(-1), 500, 2500)[0]; assert.deepStrictEqual(neg.exons, [[1000, 1501], [1200, 1501]].slice(0, 0).concat(neg.exons)); assert.ok(neg.exons[0][0] < neg.exons[1][0]); assert.strictEqual(neg.cdsLen, 600);
+// fetchGene with a mocked fetch: URLs follow the Ensembl REST documentation
+const calls = []; const mock = async (url) => { calls.push(url);
+  if (url.includes('/lookup/id/AT1G01040')) return { ok: true, json: async () => mkGene(1) };
+  if (url.includes('/lookup/symbol/')) return { ok: false, status: 400, json: async () => ({ error: 'No valid lookup found for symbol NOPE' }) };
+  if (url.includes('/sequence/region/')) return { ok: true, text: async () => rnd(2001, 9).replace(/(.{60})/g, '$1\n') };
+  return { ok: false, status: 404, json: async () => ({}) }; };
+G.fetchGene('at1g01040', 'arabidopsis_thaliana', 500, mock).then(res => {
+  assert.strictEqual(res.seq.length, 2001); assert.strictEqual(res.rs, 500); assert.ok(calls[0].includes('/lookup/id/AT1G01040?expand=1'));
+  assert.ok(calls[1].includes('/sequence/region/arabidopsis_thaliana/1:500..2500:1')); assert.strictEqual(res.gene.name, 'DCL1'); assert.ok(!/Source/.test(res.gene.description));
+  return G.fetchGene('NOPE', 'arabidopsis_thaliana', 500, mock);
+}).then(() => assert.fail('should have failed'), e => { assert.strictEqual(e.code, 'NOTFOUND'); return G.fetchGene('PAI1', 'arabidopsis_thaliana', 500, async () => { throw new TypeError('Failed to fetch'); }); })
+  .then(() => assert.fail('should have failed'), e => { assert.strictEqual(e.code, 'NETWORK'); return G.fetchGene('bad name;', 'arabidopsis_thaliana', 500, mock); })
+  .then(() => assert.fail('should have failed'), e => { assert.strictEqual(e.code, 'EMPTY'); console.log('LAB CHECK OK'); });

@@ -105,3 +105,11 @@ las copias de molde, consejos de GC y perfil térmico) y **Mi ruta** (lista de p
 Cada recomendación indica su origen: protocolo de NEB, artículo, regla práctica o no verificado. No se da cifra para: longitud de brazos de donantes plasmídicos en
 Arabidopsis, un "tamaño de inserto óptimo" universal, ni el programa de BbsI (adaptado de los de BsaI/BsmBI). Los ciclos según la cantidad de molde son una heurística.
 La página no puede bajar genes por nombre: pega la secuencia genómica de TAIR, Ensembl Plants o NCBI.
+
+## Búsqueda de genes por nombre (v0.4.1)
+
+En la pestaña Guías escribe un locus de Arabidopsis (`AT1G01040`), un símbolo o un ID de Ensembl. La página consulta la API REST de Ensembl (`lookup/id` o `lookup/symbol`
+con `expand=1` y luego `sequence/region`) y te da el modelo del gen y su secuencia genómica orientada como el gen. Después indica dónde cae cada corte (exón de la CDS y codón,
+UTR o intrón), dibuja los exones en el mapa del locus y permite filtrar las guías a la secuencia codificante. Solo funciona donde el navegador puede llamar a `rest.ensembl.org`
+(una dirección web normal como GitHub Pages, no una vista previa aislada). Se ha probado con respuestas simuladas de Ensembl construidas según el formato documentado,
+aún no con el servicio real: comprueba el primer gen que cargues con la página de Ensembl.

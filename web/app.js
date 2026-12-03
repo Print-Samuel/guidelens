@@ -186,7 +186,7 @@ $('go').onclick = async () => {
 
 function visibleRows() {
   const ok = { recommended: $('f-rec').checked, usable: $('f-use').checked, avoid: $('f-avoid').checked };
-  const v = state.rows.filter(r => ok[r.tier] && (!$('f-rflp').checked || r.g.rflp.length));
+  const v = state.rows.filter(r => ok[r.tier] && (!$('f-rflp').checked || r.g.rflp.length) && (!$('f-cds').checked || !geneActive() || (cutKind(r.g) === 'cds')));
   if ($('f-first').checked) v.sort((a, b) => GL.TIER_ORDER[a.tier] - GL.TIER_ORDER[b.tier] || (b.g.rflp.length > 0) - (a.g.rflp.length > 0)); // stable: keeps the ranking inside each group
   return v;
 }
@@ -197,12 +197,12 @@ function renderResults() {
   const vis = visibleRows();
   $('tbody').innerHTML = vis.map((r, i) => {
     const g = r.g, s = r.s, ot = s ? Object.entries(s.counts).map(([k, v]) => `${k}mm: ${v}`).join(', ') : '<span class="small">not searched</span>';
-    return `<tr data-i="${state.rows.indexOf(r)}"><td><span class="pill ${r.tier}">${r.tier}</span></td><td class="mono">${g.seq} <span class="small">${g.pam}</span><br><span class="small">${g.id}</span></td><td class="small">${esc(GL.locus(g))}</td><td>${(100 * g.gc).toFixed(0)}%</td><td>${g.designScore}</td><td>${s ? s.specificity.toFixed(0) : 'n/a'}</td><td class="small">${ot}</td><td>${g.rflp.map(e => `<span class="enz">${e}</span>`).join('') || '<span class="small">none</span>'}</td><td>${r.notes.length ? `<ul class="n">${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<span class="small">no concerns</span>'}</td></tr>`;
+    return `<tr data-i="${state.rows.indexOf(r)}"><td><span class="pill ${r.tier}">${r.tier}</span></td><td class="mono">${g.seq} <span class="small">${g.pam}</span><br><span class="small">${g.id}</span></td><td class="small">${esc(GL.locus(g))}${geneBadge(g)}</td><td>${(100 * g.gc).toFixed(0)}%</td><td>${g.designScore}</td><td>${s ? s.specificity.toFixed(0) : 'n/a'}</td><td class="small">${ot}</td><td>${g.rflp.map(e => `<span class="enz">${e}</span>`).join('') || '<span class="small">none</span>'}</td><td>${r.notes.length ? `<ul class="n">${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<span class="small">no concerns</span>'}</td></tr>`;
   }).join('') || '<tr><td colspan="9" class="small">No guides match the filters.</td></tr>';
   document.querySelectorAll('#tbody tr[data-i]').forEach(tr => tr.onclick = () => selectGuide(+tr.dataset.i));
   $('results').classList.remove('hidden'); $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-['f-rec', 'f-use', 'f-avoid', 'f-rflp', 'f-first'].forEach(id => $(id).onchange = () => state && renderResults());
+['f-rec', 'f-use', 'f-avoid', 'f-rflp', 'f-first', 'f-cds'].forEach(id => $(id).onchange = () => state && renderResults());
 
 function download(name, text) {
   // Some viewers block downloads, so the table is also shown with a Copy button.
@@ -254,7 +254,10 @@ async function selectGuide(i) {
   await new Promise(r => setTimeout(r, 20));
   const { ctx, ctxStart } = ctxFor(g), cutLocal = cutLocalOf(g, ctxStart);
   const cdsS = +$('cds-s').value, cdsE = +$('cds-e').value;
-  if (cdsS && cdsE && !state.region) {
+  if (geneActive()) {
+    const loc = GL.locateCut(cutLocal, curTranscript()), ex = cutText(loc);
+    $('cdsbox').innerHTML = `<div class="note ${loc.kind === 'cds' ? 'ok' : ''}">${ex}${loc.kind === 'cds' ? ' <span class="tag h">heur.</span><br><span class="small">' + esc(T('An indel that is not a multiple of 3 shifts the frame. A cut in the first half of the CDS, upstream of important domains, is usually preferred for knockouts (general heuristic, not a measured rule).', 'Una indel que no sea múltiplo de 3 cambia el marco de lectura. Para knockouts suele preferirse un corte en la primera mitad de la CDS, antes de dominios importantes (heurística general, no una regla medida).')) + '</span>' : ''}</div>`;
+  } else if (cdsS && cdsE && !state.region) {
     const ci = GL.cdsInfo(cutLocal, cdsS - 1, cdsE, $('cds-str').value);
     $('cdsbox').innerHTML = ci.inside ? `<div class="note ok">${T('The cut falls', 'El corte cae')} <b>${esc(ci.where)}</b> · nt ${ci.nt} ${T('of', 'de')} ${ci.cdsLen} (${ci.fractionPct.toFixed(0)}%) <span class="tag h">heur.</span><br><span class="small">${esc(tx(ci.note))}</span></div>` : `<div class="note">${esc(ci.note)}</div>`;
   }
@@ -275,9 +278,10 @@ async function selectGuide(i) {
       // locus map around the amplicon
       const lo = Math.max(0, a.pair.amplicon[0] - 40), hi = Math.min(ctx.length, a.pair.amplicon[1] + 40);
       const gl = state.rows.filter(x => x.g.chrom === g.chrom && x.g.start - ctxStart >= lo && x.g.end - ctxStart + 1 <= hi).map(x => ({ start: x.g.start - ctxStart - lo, end: x.g.end - ctxStart + 1 - lo, strand: x.g.strand, tier: x.tier, id: x.g.id, label: `${x.g.seq} ${x.g.pam} · ${x.tier}` + (x.g.rflp.length ? ' · ' + x.g.rflp.join('/') : '') }));
-      const cds = cdsS && cdsE && !state.region ? [Math.max(0, cdsS - 1 - lo), Math.min(hi - lo, cdsE - lo)] : null;
+      const cds = !geneActive() && cdsS && cdsE && !state.region ? [Math.max(0, cdsS - 1 - lo), Math.min(hi - lo, cdsE - lo)] : null;
+      const exons = geneActive() ? featureBoxes(lo, hi) : [];
       $('map').innerHTML = `<div class="small">${T('Locus map: arrows are guides (green recommended, amber usable, red avoid), the dashed line is this cut, black triangles are primers.', 'Mapa del locus: las flechas son guías (verde recomendada, ámbar usable, rojo evitar), la línea discontinua es este corte y los triángulos negros son los cebadores.')}</div>` +
-        GL.locusSvg({ len: hi - lo, offset1: ctxStart + lo, guides: gl, cut: cutLocal - lo, primers: [{ start: p.fwd.start - lo, end: p.fwd.end - lo, strand: '+' }, { start: p.rev.start - lo, end: p.rev.end - lo, strand: '-' }], amplicon: [a.pair.amplicon[0] - lo, a.pair.amplicon[1] - lo], enzymes: a.chosen ? [{ name: a.chosen.enzyme.name, pos: cutLocal - lo }] : [], cds });
+        GL.locusSvg({ len: hi - lo, offset1: ctxStart + lo, guides: gl, cut: cutLocal - lo, primers: [{ start: p.fwd.start - lo, end: p.fwd.end - lo, strand: '+' }, { start: p.rev.start - lo, end: p.rev.end - lo, strand: '-' }], amplicon: [a.pair.amplicon[0] - lo, a.pair.amplicon[1] - lo], enzymes: a.chosen ? [{ name: a.chosen.enzyme.name, pos: cutLocal - lo }] : [], cds, exons });
     } catch (err) { box.innerHTML = `<h3>${T('Genotyping assay', 'Ensayo de genotipado')}</h3><div class="note err">${esc(err.message)}</div>`; }
   };
   render('onetaq');
@@ -506,6 +510,59 @@ $('pgo').onclick = () => {
     out.innerHTML = h; $('pcr-copy').onclick = () => copyText(p.steps.join('\n')); markDone('geno'); observeReveal();
   } catch (e) { out.innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
 };
+
+
+/* ---------- gene by name (Ensembl) ---------- */
+app.gene = null; app.tIdx = 0;
+$('g-sp-list').innerHTML = GL.PLANT_SPECIES.map(s => `<option value="${s}">`).join('');
+const geneActive = () => !!(app.gene && state && !state.region && state.records[0] && state.records[0].seq === app.gene.seq);
+const curTranscript = () => app.gene ? app.gene.transcripts[app.tIdx] : null;
+function cutKind(g) { return GL.locateCut(cutLocalOf(g, 1), curTranscript()).kind; }
+function cutText(loc) {
+  if (loc.kind === 'cds') return `${T('The cut falls in the CDS', 'El corte cae en la CDS')}: exon ${loc.exon}/${loc.nExons}, ${T('codon', 'codón')} ${loc.codon}${loc.phase ? ' (' + T('inside the codon', 'dentro del codón') + ')' : ''} · nt ${loc.nt} ${T('of', 'de')} ${loc.cdsLen} (${loc.fractionPct.toFixed(0)}%)${loc.edge < 10 ? ' · ' + T('close to an exon edge', 'cerca del borde de un exón') : ''}`;
+  if (loc.kind === 'utr') return `${T('The cut falls in a UTR (exon', 'El corte cae en una UTR (exón')} ${loc.exon}): ${T('it will not disrupt the protein directly', 'no alterará la proteína directamente')}.`;
+  if (loc.kind === 'intron') return `${T('The cut falls in an intron', 'El corte cae en un intrón')}${loc.edge != null ? ' (' + loc.edge + ' ' + T('bp from the nearest exon edge', 'pb del borde de exón más cercano') + ')' : ''}.`;
+  return '';
+}
+function geneBadge(g) {
+  if (!geneActive()) return '';
+  const l = GL.locateCut(cutLocalOf(g, 1), curTranscript());
+  const txt = l.kind === 'cds' ? `CDS · exon ${l.exon} · ${T('codon', 'codón')} ${l.codon}` : l.kind === 'utr' ? 'UTR' : l.kind === 'intron' ? T('intron', 'intrón') : '';
+  return txt ? `<br><span class="tag ${l.kind === 'cds' ? 'v' : 'h'}" style="margin:0">${txt}</span>` : '';
+}
+function featureBoxes(lo, hi) {
+  const tr = curTranscript(); if (!tr) return [];
+  const out = []; for (const [a, b] of tr.exons) { const A = Math.max(a, lo) - lo, B = Math.min(b, hi) - lo; if (B > A) out.push([A, B, false]); }
+  for (const [a, b] of tr.cds) { const A = Math.max(a, lo) - lo, B = Math.min(b, hi) - lo; if (B > A) out.push([A, B, true]); }
+  return out;
+}
+function geneErrText(e) {
+  if (e.code === 'NETWORK') return T('The browser could not reach Ensembl. This usually means the page is open inside a viewer that blocks internet calls (for example the Claude preview), or you are offline. Open it from your GitHub Pages address or from the downloaded file.', 'El navegador no pudo conectar con Ensembl. Suele pasar si la página está abierta dentro de un visor que bloquea llamadas a internet (por ejemplo la vista previa de Claude) o si no hay conexión. Ábrela desde tu dirección de GitHub Pages o desde el archivo descargado.') + (e.detail ? ` (${e.detail})` : '');
+  if (e.code === 'NOTFOUND') return T('Ensembl does not know that gene in this species: check the spelling and the species name.', 'Ensembl no conoce ese gen en esta especie: revisa la ortografía y el nombre de la especie.') + ` (${e.message})`;
+  if (e.code === 'EMPTY') return T('Type a gene name or locus (letters, digits, _ . -).', 'Escribe un nombre de gen o locus (letras, números, _ . -).');
+  return T('Ensembl answered with an error', 'Ensembl respondió con un error') + ': ' + e.message;
+}
+function renderGeneCard() {
+  const G0 = app.gene, box = $('g-card'); if (!G0) { box.innerHTML = ''; $('f-cds-box').classList.add('hidden'); return; }
+  const g = G0.gene, tr = curTranscript(), url = `https://plants.ensembl.org/${g.species.charAt(0).toUpperCase() + g.species.slice(1)}/Gene/Summary?g=${encodeURIComponent(g.id)}`;
+  box.innerHTML = `<div class="note ok"><b>${esc(g.name)}</b> · ${esc(g.id)} · ${esc(g.chr)}:${g.start}-${g.end} (${g.strand > 0 ? '+' : '−'})<br><span class="small">${esc(g.description)}</span><br>
+   <span class="small">${T('Transcript', 'Transcrito')}: <select id="g-tr" style="width:auto;display:inline-block;padding:3px 8px">${G0.transcripts.map((t, i) => `<option value="${i}">${t.id}${t.canonical ? ' (canonical)' : ''} · ${t.exons.length} exons · ${t.aa > 0 ? t.aa + ' aa' : 'non-coding'}</option>`).join('')}</select> · <a href="${url}" target="_blank" rel="noopener" style="color:var(--accent)">Ensembl Plants ↗</a></span><br>
+   <span class="small">${T('The sequence below is oriented like the gene (5′→3′ of the transcript) with', 'La secuencia de abajo está orientada como el gen (5′→3′ del transcrito) con')} ${G0.flank} bp ${T('of flank on each side. Source: Ensembl Plants.', 'de flanco a cada lado. Fuente: Ensembl Plants.')}</span></div>`;
+  $('g-tr').value = app.tIdx; $('g-tr').onchange = () => { app.tIdx = +$('g-tr').value; if (state && geneActive()) renderResults(); };
+  $('f-cds-box').classList.remove('hidden');
+}
+$('g-go').onclick = async () => {
+  const st = $('g-status'); st.textContent = T('Asking Ensembl...', 'Preguntando a Ensembl...'); $('g-go').disabled = true;
+  try {
+    const res = await GL.fetchGene($('g-q').value, $('g-sp').value.trim().toLowerCase(), Math.min(5000, Math.max(100, +$('g-flank').value || 500)));
+    app.gene = res; app.tIdx = 0; state = null; $('results').classList.add('hidden'); $('detail').classList.add('hidden');
+    const g = res.gene; $('target').value = `>${g.id} ${g.name} ${g.chr}:${res.rs}-${res.re}(${g.strand > 0 ? '+' : '-'}) ${g.species} Ensembl\n` + res.seq.replace(/(.{70})/g, '$1\n');
+    $('region').value = ''; renderGeneCard(); st.textContent = `${res.seq.length} bp`;
+    toast(T('Gene loaded. Now press "Design guides".', 'Gen cargado. Ahora pulsa «Diseñar guías».'));
+  } catch (e) { st.textContent = ''; $('g-card').innerHTML = `<div class="note err">${esc(geneErrText(e))}</div>`; }
+  $('g-go').disabled = false;
+};
+$('g-q').addEventListener('keydown', e => { if (e.key === 'Enter') $('g-go').click(); });
 
 /* ---------- start ---------- */
 (function init() {

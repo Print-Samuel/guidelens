@@ -213,6 +213,15 @@ svg.locus{min-width:640px}
 <section class="panel">
   <h2 data-en="1. Target" data-es="1. Diana"></h2>
   <p class="sub" data-en="Paste the sequence you want to edit (plain or FASTA). Include about 400 bp on each side of the cut if you want genotyping primers." data-es="Pega la secuencia que quieres editar (simple o FASTA). Incluye unos 400 pb a cada lado del corte si quieres cebadores de genotipado."></p>
+  <div class="card" style="margin:6px 0 14px">
+   <h3 data-en="Find a gene by name" data-es="Buscar un gen por su nombre"></h3>
+   <p class="small" data-en="Type an Arabidopsis locus (AT1G01040), a symbol (PAI1) or an Ensembl ID. guidelens asks Ensembl Plants for the gene model and the genomic sequence. It needs this page to be open from a normal web address (for example GitHub Pages) with internet access." data-es="Escribe un locus de Arabidopsis (AT1G01040), un símbolo (PAI1) o un ID de Ensembl. guidelens pide a Ensembl Plants el modelo génico y la secuencia genómica. Necesita que esta página esté abierta desde una dirección web normal (por ejemplo GitHub Pages) y con internet."></p>
+   <div class="row"><div><label data-en="Gene" data-es="Gen"></label><input id="g-q" type="text" placeholder="AT1G01040"></div>
+    <div><label data-en="Species (Ensembl name)" data-es="Especie (nombre de Ensembl)"></label><input id="g-sp" type="text" list="g-sp-list" value="arabidopsis_thaliana"><datalist id="g-sp-list"></datalist></div>
+    <div><label data-en="Flanking bp each side" data-es="Pb a cada lado del gen"></label><input id="g-flank" type="number" value="500" min="100" max="5000"></div></div>
+   <div class="actions"><button class="btn" id="g-go" data-en="Search gene" data-es="Buscar gen"></button><span class="small" id="g-status"></span></div>
+   <div id="g-card"></div>
+  </div>
   <textarea id="target" spellcheck="false" placeholder=">my_gene&#10;ATGGCT..."></textarea>
   <div class="actions"><button class="btn ghost" id="ex" data-en="Load a worked example" data-es="Cargar un ejemplo"></button>
    <label class="btn ghost" style="margin:0;cursor:pointer"><span data-en="Open FASTA file" data-es="Abrir archivo FASTA"></span><input id="tfile" type="file" accept=".fa,.fasta,.txt,.fna" hidden></label></div>
@@ -260,6 +269,7 @@ svg.locus{min-width:640px}
   <div class="summary" id="summary"></div>
   <div class="filters">
    <label><input type="checkbox" id="f-rec" checked> Recommended</label><label><input type="checkbox" id="f-use" checked> Usable</label><label><input type="checkbox" id="f-avoid"> Avoid</label>
+   <label id="f-cds-box" class="hidden"><input type="checkbox" id="f-cds"> <span data-en="only cuts in the coding sequence" data-es="solo cortes en la secuencia codificante"></span></label>
    <label><input type="checkbox" id="f-rflp"> <span data-en="only digest-genotypable" data-es="solo genotipables por digestión"></span></label>
    <label><input type="checkbox" id="f-first" checked> <span data-en="digest-genotypable first" data-es="genotipables primero"></span></label>
    <button class="btn ghost" id="dl-tsv" data-en="Download table (TSV)" data-es="Descargar tabla (TSV)"></button>
@@ -395,7 +405,7 @@ svg.locus{min-width:640px}
   <h2 style="margin-top:20px" data-en="Limits" data-es="Límites"></h2>
   <ul>
    <li data-en="SpCas9 NGG only. No bulges, no NAG sites, no CFD score." data-es="Solo SpCas9 NGG. Sin bulges, sin sitios NAG, sin puntuación CFD."></li>
-   <li data-en="It cannot download genes by name (no network access from this page): paste the genomic sequence from TAIR, Ensembl Plants or NCBI." data-es="No puede descargar genes por nombre (esta página no tiene acceso a la red): pega la secuencia genómica de TAIR, Ensembl Plants o NCBI."></li>
+   <li data-en="Gene search by name asks Ensembl Plants and needs internet plus a page opened from a normal address (such as GitHub Pages). Inside viewers that block internet calls, paste the genomic sequence from TAIR, Ensembl Plants or NCBI. It was tested with simulated Ensembl answers; verify the first real gene against the Ensembl page." data-es="La búsqueda de genes por nombre consulta Ensembl Plants y necesita internet y una página abierta desde una dirección normal (como GitHub Pages). En visores que bloquean llamadas a internet, pega la secuencia genómica de TAIR, Ensembl Plants o NCBI. Se probó con respuestas simuladas de Ensembl; comprueba el primer gen real con la página de Ensembl."></li>
    <li data-en="There is no verified 'best insert size': for Golden Gate it gives amounts, and for knock-in it shows what the literature it could check reports. Plasmid donor arm lengths for Arabidopsis could not be verified." data-es="No existe un 'tamaño de inserto óptimo' verificado: para Golden Gate da cantidades, y para knock-in muestra lo que dice la bibliografía que pudo comprobar. Las longitudes de brazos para donantes plasmídicos en Arabidopsis no se pudieron verificar."></li>
    <li data-en="The primer check looks for exact copies, not mismatched binding, and does no genome-wide in-silico PCR. Gels are simulations (log scale, illustrative marker)." data-es="La comprobación de cebadores busca copias exactas, no uniones con mismatches, y no hace PCR in silico sobre el genoma. Los geles son simulaciones (escala logarítmica, marcador ilustrativo)."></li>
    <li data-en="Not yet validated at the bench on a real target, nor benchmarked against CRISPOR or CHOPCHOP. Compare shortlisted guides with an independent tool before ordering." data-es="Aún no validado en el laboratorio con una diana real, ni comparado con CRISPOR o CHOPCHOP. Compara las guías preseleccionadas con una herramienta independiente antes de pedir."></li>
@@ -405,7 +415,7 @@ svg.locus{min-width:640px}
  </section>
 </div></div>
 </main>
-<footer><div class="wrap">guidelens v0.4.0 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
+<footer><div class="wrap">guidelens v0.4.1 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -416,7 +426,7 @@ svg.locus{min-width:640px}
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.4.0';
+  const VERSION = '0.4.1';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -1123,6 +1133,71 @@ svg.locus{min-width:640px}
     return `<svg viewBox="0 0 ${W} ${H}" class="gel2" role="img" aria-label="simulated gel">${s}</svg>`;
   }
 
+
+  /* ---------- gene lookup by name (Ensembl REST; works only where the browser may call rest.ensembl.org) ---------- */
+  const ENSEMBL = 'https://rest.ensembl.org';
+  const PLANT_SPECIES = ['arabidopsis_thaliana', 'oryza_sativa', 'solanum_lycopersicum', 'zea_mays', 'glycine_max', 'hordeum_vulgare', 'triticum_aestivum', 'brassica_napus'];
+  const isAgi = q => /^AT[1-5CM]G\d{5}(\.\d+)?$/i.test(q);
+  async function ensemblJson(fetchFn, url) {
+    let r;
+    try { r = await fetchFn(url, { headers: { 'Content-Type': 'application/json' } }); }
+    catch (e) { const err = new Error('network'); err.code = 'NETWORK'; err.detail = String(e && e.message || e); throw err; }
+    if (!r.ok) { let msg = 'HTTP ' + r.status; try { const j = await r.json(); if (j && j.error) msg = j.error; } catch (e) { } const err = new Error(msg); err.code = r.status === 400 || r.status === 404 ? 'NOTFOUND' : 'HTTP'; err.status = r.status; throw err; }
+    return r.json();
+  }
+  // Turn an Ensembl gene record (lookup ... expand=1) + the fetched region into a model in sequence coordinates (0-based, gene orientation)
+  function transcriptModel(gene, tr, rs, re) {
+    const strand = gene.strand >= 0 ? 1 : -1, idx = x => (strand > 0 ? x - rs : re - x);
+    const seg = (a, b) => { const i = idx(a), j = idx(b); return [Math.min(i, j), Math.max(i, j) + 1]; };
+    const exons = (tr.Exon || []).map(e => seg(e.start, e.end)).sort((a, b) => a[0] - b[0]);
+    let cds = [];
+    if (tr.Translation && tr.Translation.start != null) {
+      const [c0, c1] = seg(tr.Translation.start, tr.Translation.end);
+      cds = exons.map(([a, b]) => [Math.max(a, c0), Math.min(b, c1)]).filter(([a, b]) => b > a);
+    }
+    const cdsLen = cds.reduce((s, [a, b]) => s + b - a, 0);
+    return { id: tr.id, canonical: !!tr.is_canonical, biotype: tr.biotype || '', exons, cds, cdsLen, aa: Math.floor(cdsLen / 3) - (cdsLen % 3 === 0 ? 1 : 0) };
+  }
+  function geneModel(gene, rs, re) {
+    const trs = (gene.Transcript || []).map(t => transcriptModel(gene, t, rs, re));
+    trs.sort((a, b) => (b.canonical - a.canonical) || (b.cdsLen - a.cdsLen));
+    return trs;
+  }
+  async function fetchGene(query, species = 'arabidopsis_thaliana', flank = 500, fetchFn = (typeof fetch === 'function' ? fetch : null)) {
+    if (!fetchFn) throw Object.assign(new Error('no fetch'), { code: 'NETWORK' });
+    let q = String(query || '').trim(); if (!q) throw Object.assign(new Error('empty'), { code: 'EMPTY' });
+    if (!/^[A-Za-z0-9_.\-]+$/.test(q) || !/^[a-z_]+$/.test(species)) throw Object.assign(new Error('bad characters'), { code: 'EMPTY' });
+    let gene = null, tried = [];
+    const byId = async id => ensemblJson(fetchFn, `${ENSEMBL}/lookup/id/${encodeURIComponent(id)}?expand=1;content-type=application/json`);
+    const bySymbol = async s => ensemblJson(fetchFn, `${ENSEMBL}/lookup/symbol/${species}/${encodeURIComponent(s)}?expand=1;content-type=application/json`);
+    const order = isAgi(q) ? [() => byId(q.split('.')[0].toUpperCase())] : (/\d/.test(q) && q.length >= 7 ? [() => byId(q), () => bySymbol(q)] : [() => bySymbol(q), () => byId(q)]);
+    for (const f of order) { try { gene = await f(); if (gene && gene.object_type === 'Gene') break; gene = null; } catch (e) { if (e.code === 'NETWORK') throw e; tried.push(e.message); } }
+    if (!gene) throw Object.assign(new Error(tried[0] || 'not found'), { code: 'NOTFOUND' });
+    const rs = Math.max(1, gene.start - flank), re = gene.end + flank, strand = gene.strand >= 0 ? 1 : -1;
+    const url = `${ENSEMBL}/sequence/region/${gene.species || species}/${gene.seq_region_name}:${rs}..${re}:${strand}?content-type=text/plain`;
+    let r; try { r = await fetchFn(url, { headers: { 'Content-Type': 'text/plain' } }); } catch (e) { throw Object.assign(new Error('network'), { code: 'NETWORK', detail: String(e && e.message || e) }); }
+    if (!r.ok) throw Object.assign(new Error('sequence HTTP ' + r.status), { code: 'HTTP', status: r.status });
+    const seq = (await r.text()).replace(/[^A-Za-z]/g, '').toUpperCase();
+    if (!/^[ACGTN]+$/.test(seq) || seq.length < 50) throw Object.assign(new Error('unexpected sequence'), { code: 'HTTP' });
+    return { gene: { id: gene.id, name: gene.display_name || gene.id, description: (gene.description || '').replace(/\s*\[Source:.*$/, ''), chr: gene.seq_region_name, start: gene.start, end: gene.end, strand, species: gene.species || species },
+      seq, rs, re, flank: gene.start - rs, transcripts: geneModel(gene, rs, re) };
+  }
+  // Where is a cut (index of the base after the cut) relative to the gene model?
+  function locateCut(cut, tr) {
+    if (!tr) return { kind: 'unknown' };
+    const near = (b) => Math.abs(cut - b);
+    let acc = 0;
+    for (const [a, b] of tr.cds) {
+      if (cut > a && cut < b) { const off = acc + cut - a, codon = Math.floor(off / 3) + 1, phase = off % 3; const edge = Math.min(near(a), near(b));
+        return { kind: 'cds', nt: off, cdsLen: tr.cdsLen, fractionPct: 100 * off / tr.cdsLen, codon, phase, aa: tr.aa, edge, exon: tr.exons.findIndex(([x, y]) => cut > x && cut < y) + 1, nExons: tr.exons.length }; }
+      acc += b - a;
+    }
+    const ex = tr.exons.findIndex(([x, y]) => cut > x && cut < y);
+    if (ex >= 0) return { kind: 'utr', exon: ex + 1, nExons: tr.exons.length };
+    const edges = tr.exons.flatMap(([x, y]) => [x, y]); const d = edges.length ? Math.min(...edges.map(near)) : null;
+    return { kind: 'intron', edge: d };
+  }
+
   /* ---------- locus map ---------- */
   function locusSvg(o) {
     // o: {len, offset1, guides:[{start,end,strand,tier,label}], cut, primers:[{start,end,strand}], amplicon:[s,e], enzymes:[{name,pos}], cds:[s,e]} all in ctx 0-based indices
@@ -1133,6 +1208,7 @@ svg.locus{min-width:640px}
     s += `<line x1="${left}" x2="${W - right}" y1="${axisY}" y2="${axisY}" stroke="var(--ink)" stroke-width="2"/>`;
     const step = len > 4000 ? 1000 : len > 1500 ? 250 : len > 600 ? 100 : 50;
     for (let p = 0; p <= len; p += step) s += `<line x1="${X(p)}" x2="${X(p)}" y1="${axisY}" y2="${axisY + 5}" stroke="var(--muted)"/><text x="${X(p)}" y="${axisY + 17}" text-anchor="middle" font-size="10" fill="var(--muted)">${(o.offset1 || 1) + p - 1}</text>`;
+    for (const [a, b, isCds] of o.exons || []) s += `<rect x="${X(a)}" y="${axisY - (isCds ? 7 : 4)}" width="${Math.max(1.5, X(b) - X(a))}" height="${isCds ? 14 : 8}" rx="2" fill="var(--accent)" opacity="${isCds ? .55 : .3}"><title>${isCds ? 'CDS' : 'UTR'}</title></rect>`;
     if (o.cds) s += `<rect x="${X(o.cds[0])}" y="${axisY - 6}" width="${Math.max(2, X(o.cds[1]) - X(o.cds[0]))}" height="12" rx="3" fill="var(--accent)" opacity=".28"><title>CDS</title></rect>`;
     if (o.amplicon) s += `<rect x="${X(o.amplicon[0])}" y="${axisY + 26}" width="${Math.max(2, X(o.amplicon[1]) - X(o.amplicon[0]))}" height="8" rx="4" fill="var(--accent)" opacity=".35"><title>amplicon ${o.amplicon[1] - o.amplicon[0]} bp</title></rect>`;
     for (const p of o.primers || []) { const a = X(p.start), b = X(p.end), y = axisY + 30; s += p.strand === '+' ? `<path d="M${a},${y - 6} L${b},${y} L${a},${y + 6} Z" fill="var(--ink)"><title>fwd primer</title></path>` : `<path d="M${b},${y - 6} L${a},${y} L${b},${y + 6} Z" fill="var(--ink)"><title>rev primer</title></path>`; }
@@ -1152,7 +1228,7 @@ svg.locus{min-width:640px}
     classify, explain, sortKey, cmpArr, TIER_ORDER, ENZYMES, findSites, fragments, spanningEnzymes, cutAfter, cutIndex, PRESETS, designOligos, TYPE_IIS, scanSlot, slotOk,
     vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
     GG, ggProgram, pmolOf, ngOf, ggCalc, internalSites, ggPrimers, slotGeometry, simulateGG, pcrProducts, colonyPcr, digestSizes, deletionPlan, knockinPlan, ADVICE, cdsInfo,
-    typeIISDigest, gelLanesSvg, LADDER, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
+    ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
 });
 
 </script>
@@ -1509,7 +1585,7 @@ $('go').onclick = async () => {
 
 function visibleRows() {
   const ok = { recommended: $('f-rec').checked, usable: $('f-use').checked, avoid: $('f-avoid').checked };
-  const v = state.rows.filter(r => ok[r.tier] && (!$('f-rflp').checked || r.g.rflp.length));
+  const v = state.rows.filter(r => ok[r.tier] && (!$('f-rflp').checked || r.g.rflp.length) && (!$('f-cds').checked || !geneActive() || (cutKind(r.g) === 'cds')));
   if ($('f-first').checked) v.sort((a, b) => GL.TIER_ORDER[a.tier] - GL.TIER_ORDER[b.tier] || (b.g.rflp.length > 0) - (a.g.rflp.length > 0)); // stable: keeps the ranking inside each group
   return v;
 }
@@ -1520,12 +1596,12 @@ function renderResults() {
   const vis = visibleRows();
   $('tbody').innerHTML = vis.map((r, i) => {
     const g = r.g, s = r.s, ot = s ? Object.entries(s.counts).map(([k, v]) => `${k}mm: ${v}`).join(', ') : '<span class="small">not searched</span>';
-    return `<tr data-i="${state.rows.indexOf(r)}"><td><span class="pill ${r.tier}">${r.tier}</span></td><td class="mono">${g.seq} <span class="small">${g.pam}</span><br><span class="small">${g.id}</span></td><td class="small">${esc(GL.locus(g))}</td><td>${(100 * g.gc).toFixed(0)}%</td><td>${g.designScore}</td><td>${s ? s.specificity.toFixed(0) : 'n/a'}</td><td class="small">${ot}</td><td>${g.rflp.map(e => `<span class="enz">${e}</span>`).join('') || '<span class="small">none</span>'}</td><td>${r.notes.length ? `<ul class="n">${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<span class="small">no concerns</span>'}</td></tr>`;
+    return `<tr data-i="${state.rows.indexOf(r)}"><td><span class="pill ${r.tier}">${r.tier}</span></td><td class="mono">${g.seq} <span class="small">${g.pam}</span><br><span class="small">${g.id}</span></td><td class="small">${esc(GL.locus(g))}${geneBadge(g)}</td><td>${(100 * g.gc).toFixed(0)}%</td><td>${g.designScore}</td><td>${s ? s.specificity.toFixed(0) : 'n/a'}</td><td class="small">${ot}</td><td>${g.rflp.map(e => `<span class="enz">${e}</span>`).join('') || '<span class="small">none</span>'}</td><td>${r.notes.length ? `<ul class="n">${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<span class="small">no concerns</span>'}</td></tr>`;
   }).join('') || '<tr><td colspan="9" class="small">No guides match the filters.</td></tr>';
   document.querySelectorAll('#tbody tr[data-i]').forEach(tr => tr.onclick = () => selectGuide(+tr.dataset.i));
   $('results').classList.remove('hidden'); $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-['f-rec', 'f-use', 'f-avoid', 'f-rflp', 'f-first'].forEach(id => $(id).onchange = () => state && renderResults());
+['f-rec', 'f-use', 'f-avoid', 'f-rflp', 'f-first', 'f-cds'].forEach(id => $(id).onchange = () => state && renderResults());
 
 function download(name, text) {
   // Some viewers block downloads, so the table is also shown with a Copy button.
@@ -1577,7 +1653,10 @@ async function selectGuide(i) {
   await new Promise(r => setTimeout(r, 20));
   const { ctx, ctxStart } = ctxFor(g), cutLocal = cutLocalOf(g, ctxStart);
   const cdsS = +$('cds-s').value, cdsE = +$('cds-e').value;
-  if (cdsS && cdsE && !state.region) {
+  if (geneActive()) {
+    const loc = GL.locateCut(cutLocal, curTranscript()), ex = cutText(loc);
+    $('cdsbox').innerHTML = `<div class="note ${loc.kind === 'cds' ? 'ok' : ''}">${ex}${loc.kind === 'cds' ? ' <span class="tag h">heur.</span><br><span class="small">' + esc(T('An indel that is not a multiple of 3 shifts the frame. A cut in the first half of the CDS, upstream of important domains, is usually preferred for knockouts (general heuristic, not a measured rule).', 'Una indel que no sea múltiplo de 3 cambia el marco de lectura. Para knockouts suele preferirse un corte en la primera mitad de la CDS, antes de dominios importantes (heurística general, no una regla medida).')) + '</span>' : ''}</div>`;
+  } else if (cdsS && cdsE && !state.region) {
     const ci = GL.cdsInfo(cutLocal, cdsS - 1, cdsE, $('cds-str').value);
     $('cdsbox').innerHTML = ci.inside ? `<div class="note ok">${T('The cut falls', 'El corte cae')} <b>${esc(ci.where)}</b> · nt ${ci.nt} ${T('of', 'de')} ${ci.cdsLen} (${ci.fractionPct.toFixed(0)}%) <span class="tag h">heur.</span><br><span class="small">${esc(tx(ci.note))}</span></div>` : `<div class="note">${esc(ci.note)}</div>`;
   }
@@ -1598,9 +1677,10 @@ async function selectGuide(i) {
       // locus map around the amplicon
       const lo = Math.max(0, a.pair.amplicon[0] - 40), hi = Math.min(ctx.length, a.pair.amplicon[1] + 40);
       const gl = state.rows.filter(x => x.g.chrom === g.chrom && x.g.start - ctxStart >= lo && x.g.end - ctxStart + 1 <= hi).map(x => ({ start: x.g.start - ctxStart - lo, end: x.g.end - ctxStart + 1 - lo, strand: x.g.strand, tier: x.tier, id: x.g.id, label: `${x.g.seq} ${x.g.pam} · ${x.tier}` + (x.g.rflp.length ? ' · ' + x.g.rflp.join('/') : '') }));
-      const cds = cdsS && cdsE && !state.region ? [Math.max(0, cdsS - 1 - lo), Math.min(hi - lo, cdsE - lo)] : null;
+      const cds = !geneActive() && cdsS && cdsE && !state.region ? [Math.max(0, cdsS - 1 - lo), Math.min(hi - lo, cdsE - lo)] : null;
+      const exons = geneActive() ? featureBoxes(lo, hi) : [];
       $('map').innerHTML = `<div class="small">${T('Locus map: arrows are guides (green recommended, amber usable, red avoid), the dashed line is this cut, black triangles are primers.', 'Mapa del locus: las flechas son guías (verde recomendada, ámbar usable, rojo evitar), la línea discontinua es este corte y los triángulos negros son los cebadores.')}</div>` +
-        GL.locusSvg({ len: hi - lo, offset1: ctxStart + lo, guides: gl, cut: cutLocal - lo, primers: [{ start: p.fwd.start - lo, end: p.fwd.end - lo, strand: '+' }, { start: p.rev.start - lo, end: p.rev.end - lo, strand: '-' }], amplicon: [a.pair.amplicon[0] - lo, a.pair.amplicon[1] - lo], enzymes: a.chosen ? [{ name: a.chosen.enzyme.name, pos: cutLocal - lo }] : [], cds });
+        GL.locusSvg({ len: hi - lo, offset1: ctxStart + lo, guides: gl, cut: cutLocal - lo, primers: [{ start: p.fwd.start - lo, end: p.fwd.end - lo, strand: '+' }, { start: p.rev.start - lo, end: p.rev.end - lo, strand: '-' }], amplicon: [a.pair.amplicon[0] - lo, a.pair.amplicon[1] - lo], enzymes: a.chosen ? [{ name: a.chosen.enzyme.name, pos: cutLocal - lo }] : [], cds, exons });
     } catch (err) { box.innerHTML = `<h3>${T('Genotyping assay', 'Ensayo de genotipado')}</h3><div class="note err">${esc(err.message)}</div>`; }
   };
   render('onetaq');
@@ -1829,6 +1909,59 @@ $('pgo').onclick = () => {
     out.innerHTML = h; $('pcr-copy').onclick = () => copyText(p.steps.join('\n')); markDone('geno'); observeReveal();
   } catch (e) { out.innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
 };
+
+
+/* ---------- gene by name (Ensembl) ---------- */
+app.gene = null; app.tIdx = 0;
+$('g-sp-list').innerHTML = GL.PLANT_SPECIES.map(s => `<option value="${s}">`).join('');
+const geneActive = () => !!(app.gene && state && !state.region && state.records[0] && state.records[0].seq === app.gene.seq);
+const curTranscript = () => app.gene ? app.gene.transcripts[app.tIdx] : null;
+function cutKind(g) { return GL.locateCut(cutLocalOf(g, 1), curTranscript()).kind; }
+function cutText(loc) {
+  if (loc.kind === 'cds') return `${T('The cut falls in the CDS', 'El corte cae en la CDS')}: exon ${loc.exon}/${loc.nExons}, ${T('codon', 'codón')} ${loc.codon}${loc.phase ? ' (' + T('inside the codon', 'dentro del codón') + ')' : ''} · nt ${loc.nt} ${T('of', 'de')} ${loc.cdsLen} (${loc.fractionPct.toFixed(0)}%)${loc.edge < 10 ? ' · ' + T('close to an exon edge', 'cerca del borde de un exón') : ''}`;
+  if (loc.kind === 'utr') return `${T('The cut falls in a UTR (exon', 'El corte cae en una UTR (exón')} ${loc.exon}): ${T('it will not disrupt the protein directly', 'no alterará la proteína directamente')}.`;
+  if (loc.kind === 'intron') return `${T('The cut falls in an intron', 'El corte cae en un intrón')}${loc.edge != null ? ' (' + loc.edge + ' ' + T('bp from the nearest exon edge', 'pb del borde de exón más cercano') + ')' : ''}.`;
+  return '';
+}
+function geneBadge(g) {
+  if (!geneActive()) return '';
+  const l = GL.locateCut(cutLocalOf(g, 1), curTranscript());
+  const txt = l.kind === 'cds' ? `CDS · exon ${l.exon} · ${T('codon', 'codón')} ${l.codon}` : l.kind === 'utr' ? 'UTR' : l.kind === 'intron' ? T('intron', 'intrón') : '';
+  return txt ? `<br><span class="tag ${l.kind === 'cds' ? 'v' : 'h'}" style="margin:0">${txt}</span>` : '';
+}
+function featureBoxes(lo, hi) {
+  const tr = curTranscript(); if (!tr) return [];
+  const out = []; for (const [a, b] of tr.exons) { const A = Math.max(a, lo) - lo, B = Math.min(b, hi) - lo; if (B > A) out.push([A, B, false]); }
+  for (const [a, b] of tr.cds) { const A = Math.max(a, lo) - lo, B = Math.min(b, hi) - lo; if (B > A) out.push([A, B, true]); }
+  return out;
+}
+function geneErrText(e) {
+  if (e.code === 'NETWORK') return T('The browser could not reach Ensembl. This usually means the page is open inside a viewer that blocks internet calls (for example the Claude preview), or you are offline. Open it from your GitHub Pages address or from the downloaded file.', 'El navegador no pudo conectar con Ensembl. Suele pasar si la página está abierta dentro de un visor que bloquea llamadas a internet (por ejemplo la vista previa de Claude) o si no hay conexión. Ábrela desde tu dirección de GitHub Pages o desde el archivo descargado.') + (e.detail ? ` (${e.detail})` : '');
+  if (e.code === 'NOTFOUND') return T('Ensembl does not know that gene in this species: check the spelling and the species name.', 'Ensembl no conoce ese gen en esta especie: revisa la ortografía y el nombre de la especie.') + ` (${e.message})`;
+  if (e.code === 'EMPTY') return T('Type a gene name or locus (letters, digits, _ . -).', 'Escribe un nombre de gen o locus (letras, números, _ . -).');
+  return T('Ensembl answered with an error', 'Ensembl respondió con un error') + ': ' + e.message;
+}
+function renderGeneCard() {
+  const G0 = app.gene, box = $('g-card'); if (!G0) { box.innerHTML = ''; $('f-cds-box').classList.add('hidden'); return; }
+  const g = G0.gene, tr = curTranscript(), url = `https://plants.ensembl.org/${g.species.charAt(0).toUpperCase() + g.species.slice(1)}/Gene/Summary?g=${encodeURIComponent(g.id)}`;
+  box.innerHTML = `<div class="note ok"><b>${esc(g.name)}</b> · ${esc(g.id)} · ${esc(g.chr)}:${g.start}-${g.end} (${g.strand > 0 ? '+' : '−'})<br><span class="small">${esc(g.description)}</span><br>
+   <span class="small">${T('Transcript', 'Transcrito')}: <select id="g-tr" style="width:auto;display:inline-block;padding:3px 8px">${G0.transcripts.map((t, i) => `<option value="${i}">${t.id}${t.canonical ? ' (canonical)' : ''} · ${t.exons.length} exons · ${t.aa > 0 ? t.aa + ' aa' : 'non-coding'}</option>`).join('')}</select> · <a href="${url}" target="_blank" rel="noopener" style="color:var(--accent)">Ensembl Plants ↗</a></span><br>
+   <span class="small">${T('The sequence below is oriented like the gene (5′→3′ of the transcript) with', 'La secuencia de abajo está orientada como el gen (5′→3′ del transcrito) con')} ${G0.flank} bp ${T('of flank on each side. Source: Ensembl Plants.', 'de flanco a cada lado. Fuente: Ensembl Plants.')}</span></div>`;
+  $('g-tr').value = app.tIdx; $('g-tr').onchange = () => { app.tIdx = +$('g-tr').value; if (state && geneActive()) renderResults(); };
+  $('f-cds-box').classList.remove('hidden');
+}
+$('g-go').onclick = async () => {
+  const st = $('g-status'); st.textContent = T('Asking Ensembl...', 'Preguntando a Ensembl...'); $('g-go').disabled = true;
+  try {
+    const res = await GL.fetchGene($('g-q').value, $('g-sp').value.trim().toLowerCase(), Math.min(5000, Math.max(100, +$('g-flank').value || 500)));
+    app.gene = res; app.tIdx = 0; state = null; $('results').classList.add('hidden'); $('detail').classList.add('hidden');
+    const g = res.gene; $('target').value = `>${g.id} ${g.name} ${g.chr}:${res.rs}-${res.re}(${g.strand > 0 ? '+' : '-'}) ${g.species} Ensembl\n` + res.seq.replace(/(.{70})/g, '$1\n');
+    $('region').value = ''; renderGeneCard(); st.textContent = `${res.seq.length} bp`;
+    toast(T('Gene loaded. Now press "Design guides".', 'Gen cargado. Ahora pulsa «Diseñar guías».'));
+  } catch (e) { st.textContent = ''; $('g-card').innerHTML = `<div class="note err">${esc(geneErrText(e))}</div>`; }
+  $('g-go').disabled = false;
+};
+$('g-q').addEventListener('keydown', e => { if (e.key === 'Enter') $('g-go').click(); });
 
 /* ---------- start ---------- */
 (function init() {

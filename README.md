@@ -201,3 +201,12 @@ Not verified, and therefore not given as a number: plasmid-donor arm lengths for
 and the BbsI Golden Gate programme (adapted from NEB's BsaI/BsmBI ones). The cycle estimate from template amount is a heuristic anchored on
 NEB's statement that about 10^4 copies are visible after 25-30 cycles. Genes cannot be fetched by name from the page (no network access):
 paste the genomic sequence. Checks for the new functions: `web/lab_check.js` (run by `tests/test_web_lab.py`).
+
+## Gene search by name (v0.4.1)
+
+In the Guides tab, type an Arabidopsis locus (`AT1G01040`), a symbol or an Ensembl ID. The page calls the Ensembl REST API
+(`lookup/id` or `lookup/symbol` with `expand=1`, then `sequence/region`) for the gene model and the genomic sequence, oriented like the gene,
+and then shows where each cut falls (CDS exon and codon, UTR or intron), draws exons on the locus map and can filter guides to the coding sequence.
+It works only where the browser may call `rest.ensembl.org` (a normal web address such as GitHub Pages, not a sandboxed preview).
+It has been tested against mocked Ensembl responses built from the documented format, not yet against the live service: check the first gene
+you load against the Ensembl page.
