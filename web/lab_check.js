@@ -38,6 +38,15 @@ const ctx = rnd(2000, 5), d = G.deletionPlan(ctx, 900, 1100); assert.strictEqual
 if (d.options.length) assert.strictEqual(d.options[0].wtBp - d.options[0].deletedBp, 200);
 assert.strictEqual(G.cdsInfo(30, 0, 300, '+').codon, 11);
 
+// GenBank export: sequence and feature coordinates must read back correctly
+const cg = G.cloneGenBank(vec, 'BsaI', body, { label: 'my insert', vectorName: 'testvec', primers: [{ name: 'colF', seq: f }, { name: 'colR', seq: r }] });
+const gb = cg.text, origin = gb.split('ORIGIN\n')[1].split('//')[0].split('\n').map(l => l.replace(/[^a-z]/g, '')).join('').toUpperCase();
+assert.strictEqual(origin, cg.sim.product); assert.ok(gb.startsWith('LOCUS') && gb.trim().endsWith('//') && /circular/.test(gb.split('\n')[0]));
+const featLoc = lab => { const m = new RegExp('(\\S+)\\n\\s+/label="' + lab + '"').exec(gb.replace(/\n {21}\/label/g, '\n                     /label')); return m; };
+const ins1 = /misc_feature\s+(\d+)\.\.(\d+)\n\s+\/label="my insert"/.exec(gb); assert.strictEqual(cg.sim.product.slice(+ins1[1] - 1, +ins1[2]), body);
+const ov = /misc_feature\s+(\d+)\.\.(\d+)\n\s+\/label="overhang ATTG"/.exec(gb); assert.strictEqual(cg.sim.product.slice(+ov[1] - 1, +ov[2]), 'ATTG');
+const pb = /primer_bind\s+(\d+)\.\.(\d+)\n\s+\/label="colF"/.exec(gb); assert.strictEqual(cg.sim.product.slice(+pb[1] - 1, +pb[2]), f);
+const pr2 = /primer_bind\s+complement\((\d+)\.\.(\d+)\)\n\s+\/label="colR"/.exec(gb); assert.strictEqual(G.revcomp(cg.sim.product.slice(+pr2[1] - 1, +pr2[2])), r);
 // gene model from an Ensembl-style record (+ strand and - strand)
 const mkGene = strand => ({ id: 'AT1G01040', display_name: 'DCL1', description: 'dicer-like 1 [Source:TAIR;Acc:AT1G01040]', species: 'arabidopsis_thaliana', object_type: 'Gene', seq_region_name: '1', start: 1000, end: 2000, strand,
   Transcript: [{ id: 'AT1G01040.2', is_canonical: 0, Translation: { start: 1100, end: 1300 }, Exon: [{ start: 1000, end: 1300 }] },

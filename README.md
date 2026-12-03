@@ -210,3 +210,9 @@ and then shows where each cut falls (CDS exon and codon, UTR or intron), draws e
 It works only where the browser may call `rest.ensembl.org` (a normal web address such as GitHub Pages, not a sandboxed preview).
 It has been tested against mocked Ensembl responses built from the documented format, not yet against the live service: check the first gene
 you load against the Ensembl page.
+
+## GenBank export of the simulated clone (v0.4.2)
+
+The Insert & cloning tab, and the guide detail when the vector is read from a FASTA, can export the simulated Golden Gate product as an annotated GenBank file
+(inserted sequence or gRNA, the two overhang junctions, and the colony-PCR primers). Open it in Benchling or SnapGene to compare with your sequencing.
+Backbone features are not annotated because a bare FASTA has none: copy them from your own map. Checked by reading the file back (sequence, feature coordinates, primer strands).

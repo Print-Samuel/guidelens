@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "guidelens"
-version = "0.4.1"
+version = "0.4.2"
 description = "Transparent CRISPR/Cas9 guide-RNA design for plant genomes: explainable design rules and a PAM-aware off-target search, with an HTML report."
 readme = "README.md"
 requires-python = ">=3.9"

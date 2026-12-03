@@ -248,9 +248,20 @@ async function selectGuide(i) {
   } catch (e) { oligo = `<div class="note err">${esc(e.message)}</div>`; } }
   d.innerHTML = `<h2>${g.seq} <span class="small">${g.pam} · ${esc(GL.locus(g))}</span></h2><span class="pill ${r.tier}">${r.tier}</span> <span class="small">design ${g.designScore}${r.s ? ' · specificity ' + r.s.specificity.toFixed(0) : ''}</span>
   <div id="map" style="margin-top:10px"></div><div id="cdsbox"></div>
-  <div class="detail two" style="margin-top:12px"><div class="card"><h3>${T('Oligos to order', 'Oligos para pedir')}</h3>${oligo}</div><div class="card" id="assay"><h3>${T('Genotyping assay', 'Ensayo de genotipado')}</h3><p class="small">${T('Designing primers...', 'Diseñando cebadores...')}</p></div></div>`;
+  <div class="detail two" style="margin-top:12px"><div class="card"><h3>${T('Oligos to order', 'Oligos para pedir')}</h3>${oligo}</div><div class="card" id="assay"><h3>${T('Genotyping assay', 'Ensayo de genotipado')}</h3><p class="small">${T('Designing primers...', 'Diseñando cebadores...')}</p></div></div><div id="gclone"></div>`;
   d.scrollIntoView({ behavior: 'smooth', block: 'start' });
   markDone('guide');
+  try {
+    if ($('vsel').value === 'fasta' && currentVector) {
+      const rec = GL.cleanSequence($('vtext').value)[0], enz = $('venz').value, rep = GL.scanSlot(rec.seq, enz);
+      if (GL.slotOk(rep)) {
+        const o = GL.designOligos(g.seq, currentVector, g.id), body = o.forward.slice(rep.leftOverhang.length), lab = `gRNA_${g.id}`;
+        const cg = GL.cloneGenBank(rec.seq.toUpperCase(), enz, body, { label: lab, vectorName: rec.name, name: `${rec.name}_${g.id}`.slice(0, 20), note: `protospacer ${o.inserted} as transcribed` });
+        $('gclone').innerHTML = `<div class="card" style="margin-top:14px"><h3>${T('Clone with this guide', 'Clon con esta guía')}</h3><p class="small">${T('Simulated product of annealing the two oligos into', 'Producto simulado de hibridar los dos oligos en')} ${esc(rec.name)}: ${cg.sim.productBp} bp (${T('vector', 'vector')} ${cg.sim.emptyBp} bp, ${cg.sim.removedBp} bp ${T('removed', 'eliminados')}).</p><div id="gb-guide"></div></div>`;
+        exportBox($('gb-guide'), `${rec.name}_${g.id}.gb`, cg.text);
+      }
+    }
+  } catch (e) { /* the clone map is optional */ }
   await new Promise(r => setTimeout(r, 20));
   const { ctx, ctxStart } = ctxFor(g), cutLocal = cutLocalOf(g, ctxStart);
   const cdsS = +$('cds-s').value, cdsE = +$('cds-e').value;
@@ -313,6 +324,12 @@ function renderRoute() {
 $('route-reset').onclick = () => { store.del('gl_route'); renderRoute(); };
 
 /* ---------- shared helpers ---------- */
+function exportBox(el, filename, text) {
+  el.innerHTML = `<div class="actions"><button class="btn ghost" data-a="copy">${T('Copy GenBank', 'Copiar GenBank')}</button><button class="btn ghost" data-a="dl">${T('Download', 'Descargar')} ${esc(filename)}</button></div><details><summary>${T('Show text', 'Ver texto')}</summary><textarea readonly style="min-height:140px;white-space:pre">${esc(text)}</textarea></details>`;
+  el.querySelector('[data-a=copy]').onclick = () => copyText(text);
+  el.querySelector('[data-a=dl]').onclick = () => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast(T('Download started (if nothing happens, use Copy)', 'Descarga iniciada (si no pasa nada, usa Copiar)')); } catch (e) { toast(T('Download blocked here: use Copy', 'Descarga bloqueada aquí: usa Copiar')); } };
+}
+
 function seqLine(label, seq, extra = '') { return `<div class="seqline"><span class="lab">${label}</span><span class="mono">5'-${seq}-3'</span>${copyBtn(seq)}<span class="small">${extra}</span></div>`; }
 function tagHtml(kind) { return { v: '<span class="tag v">NEB</span>', l: '<span class="tag l">lit.</span>', h: '<span class="tag h">heur.</span>', u: '<span class="tag u">?</span>' }[kind]; }
 function needGuide(box) { box.innerHTML = `<div class="note">${T('Choose a guide first (Guides tab) so I know where the cut is.', 'Elige primero una guía (pestaña Guías) para saber dónde está el corte.')} <button class="btn ghost" data-go2="guides">${T('Go to Guides', 'Ir a Guías')}</button></div>`; box.querySelector('[data-go2]').onclick = () => go('guides'); }
@@ -331,7 +348,7 @@ function scanGG() {
   const recs = GL.cleanSequence($('gg-vec').value); if (!recs.length) return;
   const enz = $('gg-enz').value, rep = GL.scanSlot(recs[0].seq, enz);
   box.innerHTML = `<div class="note ${GL.slotOk(rep) ? 'ok' : 'err'}"><b>${esc(recs[0].name)}</b>: ${rep.length} bp. ${GL.slotOk(rep) ? T('Slot found. Overhangs read: left', 'Ranura encontrada. Extremos leídos: izquierdo') + ` <code>${rep.leftOverhang}</code>, ${T('right', 'derecho')} <code>${rep.rightOverhang}</code>; ${T('piece released', 'fragmento liberado')} ${rep.removedBp} bp.` : rep.problems.map(p => '⚠ ' + esc(p)).join('<br>')}</div>`;
-  if (GL.slotOk(rep)) { ggSlot = { seq: recs[0].seq.toUpperCase(), rep, enz }; if (!$('gg-L').value) $('gg-L').placeholder = rep.leftOverhang; if (!$('gg-R').value) $('gg-R').placeholder = rep.rightOverhang; }
+  if (GL.slotOk(rep)) { ggSlot = { seq: recs[0].seq.toUpperCase(), rep, enz, name: recs[0].name }; if (!$('gg-L').value) $('gg-L').placeholder = rep.leftOverhang; if (!$('gg-R').value) $('gg-R').placeholder = rep.rightOverhang; }
 }
 ['gg-vec', 'gg-enz'].forEach(id => $(id).addEventListener('input', scanGG));
 $('gg-ex').onclick = () => { $('gg-ins').value = 'ATGGCTAGCTAGGATCCGATCGATCGTAGCTAGCTAGCTAGGCTAGCTAGCATCGATCGATCGGATATCGCGCGATATAGCGCGTAGCTAGCTAGAAATTTGGGCCCGCTAGCATCGTAGCGGGATCTAGTAGCTAGTCGATCGAGGAGTCGATGCTAGTCGA'; $('gg-L').value = 'ATTG'; $('gg-R').value = 'GTTT'; toast(T('Example loaded: set your own vector for the simulation', 'Ejemplo cargado: pon tu vector para la simulación')); };
@@ -370,11 +387,13 @@ $('gg-go').onclick = () => {
       h += `<h3>${T('Colony PCR', 'PCR de colonias')}</h3><p class="small">${T('Pick two primers that flank the slot. Universal ones that already bind your vector near the slot:', 'Elige dos cebadores que flanqueen la ranura. Universales que ya se unen a tu vector cerca de la ranura:')} ${fl.f.length || fl.r.length ? [...fl.f, ...fl.r].map(x => `<span class="chip">${esc(x.u.name)} ${x.strand}</span>`).join(' ') : T('none found', 'ninguno')}</p>`;
       h += `<div class="row"><div><label>Forward 5'→3'</label><input id="cp-f" class="mono" type="text" value="${fl.f[0] ? fl.f[0].u.seq : ''}"></div><div><label>Reverse 5'→3'</label><input id="cp-r" class="mono" type="text" value="${fl.r[0] ? fl.r[0].u.seq : ''}"></div></div><div class="actions"><button class="btn" id="cp-go">${T('Simulate the gel', 'Simular el gel')}</button></div><div id="cp-out"></div>`;
       h += `<h3 style="margin-top:14px">${T('Diagnostic digest', 'Digestión diagnóstica')} (${enz})</h3><div class="note ok">${T('Empty vector', 'Vector vacío')}: ${dg0.sites} ${T('sites', 'sitios')} → ${dg0.fragments.join(' + ')} bp. ${T('Correct clone', 'Clon correcto')}: ${dg1.sites} ${T('sites', 'sitios')} → ${dg1.fragments.join(' + ')} bp.<br><span class="small">${dg1.sites === 0 ? T('The clone loses both sites, so it resists a digest with the enzyme: a quick way to tell clones from uncut vector.', 'El clon pierde los dos sitios, así que resiste la digestión con la enzima: una forma rápida de distinguir clones de vector sin cortar.') : T('The clone still has sites: check the insert for internal sites.', 'El clon aún tiene sitios: revisa el inserto por sitios internos.')}</span></div>`;
+      h += `<h3 style="margin-top:14px">${T('Map for Benchling / SnapGene', 'Mapa para Benchling / SnapGene')}</h3><p class="small">${T('Annotated GenBank of the simulated clone (insert, junctions and colony-PCR primers). Backbone features are not annotated: copy them from your own map.', 'GenBank anotado del clon simulado (inserto, uniones y cebadores de colonias). Las características del vector no se anotan: cópialas de tu mapa.')}</p><div id="gb-box"></div>`;
       out.dataset.sim = '1';
       app.gg = { vec: ggSlot.seq, enz, ins: ins.seq };
     } else h += `<div class="note">${T('Load a vector with a Golden Gate slot to simulate the clone and the colony-PCR bands.', 'Carga un vector con una ranura Golden Gate para simular el clon y las bandas de la PCR de colonias.')}</div>`;
     h += '</section>';
     out.innerHTML = h; markDone('anneal');
+    if ($('gb-box')) { const nm = (ins.name || 'insert').split(/\s/)[0]; exportBox($('gb-box'), `${nm}_clone.gb`, GL.cloneGenBank(ggSlot.seq, enz, ins.seq, { label: nm, vectorName: ggSlot.name, name: nm + '_clone' }).text); }
     $('gg-copy-order').onclick = () => copyText(`ggF\t${pr.fwd}\nggR\t${pr.rev}`);
     $('gg-to-pcr').onclick = () => { $('pf').value = pr.fwd; $('pr').value = pr.rev; $('pa').value = pr.ampliconBp; $('p-amp').value = ''; $('pft').value = pr.fwdTail.length; $('prt').value = pr.revTail.length; $('pt').value = 'plasmid'; go('pcr'); $('pgo').click(); };
     if ($('cp-go')) $('cp-go').onclick = () => {
@@ -382,7 +401,7 @@ $('gg-go').onclick = () => {
         const f = $('cp-f').value.trim().toUpperCase(), r = $('cp-r').value.trim().toUpperCase(); if (!f || !r) throw new Error(T('Give both colony-PCR primers.', 'Indica los dos cebadores de la PCR de colonias.'));
         const cp = GL.colonyPcr(app.gg.vec, app.gg.enz, app.gg.ins, f, r);
         $('cp-out').innerHTML = GL.gelLanesSvg([{ label: T('empty vector', 'vector vacío'), sizes: cp.empty }, { label: T('correct clone', 'clon correcto'), sizes: cp.clone }]) + `<p class="small">${T('Empty vector', 'Vector vacío')}: ${cp.empty.join(', ') || T('no product', 'sin producto')} bp · ${T('clone', 'clon')}: ${cp.clone.join(', ') || T('no product', 'sin producto')} bp. ${T('Products above 6 kb are ignored (unlikely in a colony PCR).', 'Se ignoran productos de más de 6 kb (poco probables en PCR de colonias).')}</p>`;
-        markDone('colony');
+        markDone('colony'); exportBox($('gb-box'), `${(ins.name || 'insert').split(/\s/)[0]}_clone.gb`, GL.cloneGenBank(app.gg.vec, app.gg.enz, app.gg.ins, { label: (ins.name || 'insert').split(/\s/)[0], vectorName: ggSlot.name, name: 'clone', primers: [{ name: 'colony_F', seq: f }, { name: 'colony_R', seq: r }] }).text);
       } catch (e) { $('cp-out').innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
     };
     markDone('gg');

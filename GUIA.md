@@ -113,3 +113,9 @@ con `expand=1` y luego `sequence/region`) y te da el modelo del gen y su secuenc
 UTR o intrón), dibuja los exones en el mapa del locus y permite filtrar las guías a la secuencia codificante. Solo funciona donde el navegador puede llamar a `rest.ensembl.org`
 (una dirección web normal como GitHub Pages, no una vista previa aislada). Se ha probado con respuestas simuladas de Ensembl construidas según el formato documentado,
 aún no con el servicio real: comprueba el primer gen que cargues con la página de Ensembl.
+
+## Exportar el clon simulado en GenBank (v0.4.2)
+
+La pestaña Inserto y clonaje, y el detalle de una guía cuando el vector se lee de un FASTA, exportan el producto simulado de Golden Gate como GenBank anotado (inserto o gRNA,
+las dos uniones y los cebadores de la PCR de colonias). Ábrelo en Benchling o SnapGene para compararlo con tu secuenciación. Las características del vector no se anotan porque un FASTA no las
+trae: cópialas de tu propio mapa. Comprobado leyendo el archivo de vuelta (secuencia, coordenadas y hebra de los cebadores).
