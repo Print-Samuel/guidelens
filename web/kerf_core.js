@@ -5,7 +5,7 @@
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.10.0';
+  const VERSION = '0.11.0';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -939,10 +939,13 @@
     if (d.multiplex) { const m = d.multiplex; S.push({ h: 'Two guides in one vector (multiplex)', lines: ['template: ' + m.template, 'product about ' + m.amplicon + ' bp; BsaI overhangs ' + m.overhangs.join(' / ')].concat(Object.entries(m.primers).map(([k, v]) => k + ' 5\'-' + v + '-3\''), m.warnings.map(w => 'warning: ' + w), ['primer layout rebuilt from published sets of this scheme; template sequence not checked']) }); }
     const foot = 'Made with Kerf' + (d.version ? ' v' + d.version : '') + (d.date ? ' · ' + d.date : '') + '. Sizes are simulated: confirm edited plants by sequencing. Temperatures marked "usual value" or "heuristic" are not verified.';
     const title = 'Editing report · guide ' + (g.id || g.seq.toUpperCase());
-    const text = [title, ''].concat(...S.map(x => ['== ' + x.h + ' ==', ...x.lines, ''])).concat(foot).join('\n');
-    const html = sheetToHtml(title, S, foot);
-    const md = sheetToMd(title, S, foot);
-    return { title, sections: S, text, html, md, foot };
+    const tr = typeof d.tr === 'function' ? d.tr : null;
+    if (tr) { S.forEach(x => { x.h = tr(x.h); x.lines = x.lines.map(tr); }); }
+    const text = [tr ? tr(title) : title, ''].concat(...S.map(x => ['== ' + x.h + ' ==', ...x.lines, ''])).concat(tr ? tr(foot) : foot).join('\n');
+    const T2 = tr ? tr(title) : title, F2 = tr ? tr(foot) : foot;
+    const html = sheetToHtml(T2, S, F2);
+    const md = sheetToMd(T2, S, F2);
+    return { title: T2, sections: S, text, html, md, foot: F2 };
   }
 
   /* ---------- two guides in one vector (Xing et al. 2014, BMC Plant Biol 14:327) ----------
@@ -1043,6 +1046,74 @@
     const say = { none: 'no product: the primers do not amplify anything in this genome with these settings', 'offtarget-only': 'the expected product is not formed, but other products are: do not use this pair',
       multiple: `${1 + extra.length} products: the expected one (${hit && hit.size} bp) plus ${extra.length} more (${extra.slice(0, 4).map(x => x.size + ' bp, ' + x.mm + ' mm').join('; ')}${extra.length > 4 ? '; ...' : ''}): expect extra bands`, unique: `a single band of ${hit && hit.size} bp (${hit && hit.mm} mismatches in total)` }[verdict];
     return { verdict, say, intended: hit, products: prods, sitesFwd: sf, sitesRev: sr, settings: { maxMM, strict3, maxSize } };
+  }
+
+  /* ---------- editable thermocycler: manufacturer ranges and a checker ----------
+     Ranges are the routine-PCR tables of the manufacturers' own protocols (NEB M0491 Q5, NEB M0530 / Thermo Phusion, NEB M0480 OneTaq).
+     Times that depend on length are judged per kb. "ok" = inside the range (times with 20% tolerance), "warn" = outside but possible,
+     "bad" = likely to fail or give the wrong product, "impossible" = cannot be run (or makes no sense). */
+  const PCR_REF = {
+    q5: { name: 'Q5 High-Fidelity (NEB)', maker: 'NEB', guide: 'https://www.neb.com/protocols/2013/12/13/pcr-using-q5-high-fidelity-dna-polymerase-m0491', tm: 'https://tmcalculator.neb.com/', twoStepFrom: 72,
+      init: { T: [98, 98], S: [30, 180] }, cycles: [25, 35], cyclesGenomic: [30, 35], den: { T: [98, 98], S: [5, 10] }, ann: { T: [50, 72], S: [10, 30] }, ext: { T: [72, 72], plasmid: [10, 15], genomic: [20, 30], plasmidLong: [20, 30], genomicLong: [30, 50] }, fin: { T: [72, 72], S: [120, 120] }, hold: [4, 10], defFin: [72, 120] },
+    phusion: { name: 'Phusion High-Fidelity', maker: 'NEB / Thermo', guide: 'https://international.neb.com/Protocols/0001/01/01/pcr-protocol-m0530', tm: 'https://tmcalculator.neb.com/', twoStepFrom: 72, maxPerKb: 60,
+      init: { T: [98, 98], S: [30, 180] }, cycles: [25, 35], cyclesGenomic: [25, 35], den: { T: [98, 98], S: [5, 10] }, ann: { T: [45, 72], S: [10, 30] }, ext: { T: [72, 72], plasmid: [15, 15], genomic: [30, 30], plasmidLong: [15, 30], genomicLong: [30, 30] }, fin: { T: [72, 72], S: [300, 600] }, hold: [4, 10], defFin: [72, 300] },
+    onetaq: { name: 'OneTaq (NEB)', maker: 'NEB', guide: 'https://international.neb.com/protocols/2012/10/11/onetaqdnapolymerasem0480', tm: 'https://tmcalculator.neb.com/', twoStepFrom: 68,
+      init: { T: [94, 94], S: [30, 240] }, cycles: [25, 35], cyclesGenomic: [25, 35], den: { T: [94, 94], S: [15, 30] }, ann: { T: [45, 68], S: [15, 60] }, ext: { T: [68, 68], plasmid: [60, 60], genomic: [60, 60], plasmidLong: [60, 60], genomicLong: [60, 60] }, fin: { T: [68, 68], S: [300, 300] }, hold: [4, 10], defFin: [68, 300] }
+  };
+  function cyclerDefaults(lab) {
+    const pol = lab.plan.pol, ref = PCR_REF[pol.key] || PCR_REF.q5;
+    return { initT: pol.denatureC, initS: pol.initDenatureS, cycles: lab.cycles, denT: pol.denatureC, denS: pol.cycleDenatureS, annT: Math.round(lab.plan.annealC), annS: pol.annealS,
+      extT: pol.extendC, extS: lab.plan.extendS, twoStep: !!lab.twoStep, finT: ref.defFin[0], finS: ref.defFin[1], holdT: 4 };
+  }
+  function checkCycler(cfg, ctx) {
+    const ref = PCR_REF[ctx.pol]; if (!ref) throw new Error('unknown polymerase: ' + ctx.pol);
+    const out = [], add = (field, level, en, es) => out.push({ field, level, en, es });
+    const num = (k, lo, hi, intOnly) => { const v = cfg[k]; if (typeof v !== 'number' || !Number.isFinite(v)) { add(k, 'impossible', 'enter a number', 'escribe un número'); return false; }
+      if (intOnly && !Number.isInteger(v)) { add(k, 'impossible', 'must be a whole number', 'debe ser un número entero'); return false; }
+      if (v < lo || v > hi) { add(k, 'impossible', `must be between ${lo} and ${hi}`, `debe estar entre ${lo} y ${hi}`); return false; } return true; };
+    const T = ['initT', 'denT', 'annT', 'extT', 'finT'], S = ['initS', 'denS', 'annS', 'extS'];
+    let valid = true;
+    for (const k of T) { if (k === 'annT' && cfg.twoStep) continue; valid = num(k, 4, 105) && valid; }
+    for (const k of S) { if (k === 'annS' && cfg.twoStep) continue; valid = num(k, 1, 3600) && valid; }
+    valid = num('finS', 0, 7200) && valid; valid = num('holdT', 0, 40) && valid; valid = num('cycles', 1, 60, true) && valid;
+    if (!valid) return { items: out, level: 'impossible', totalMin: NaN, ref };
+    const rng = (lo, hi, v, soft) => v >= lo && v <= hi ? 'ok' : (v < lo ? lo - v : v - hi) <= soft ? 'warn' : 'bad';
+    const tim = (lo, hi, v) => v >= lo * 0.8 && v <= hi * 1.2 ? 'ok' : v >= lo * 0.5 && v <= hi * 2 ? 'warn' : 'bad';
+    const fmt = r => r[0] === r[1] ? r[0] : r[0] + '-' + r[1];
+    const judgeT = (k, r, soft, what, whatEs) => { const lv = rng(r[0], r[1], cfg[k], soft); if (lv !== 'ok') add(k, lv, `${ref.maker}: ${fmt(r)} °C for ${what}${lv === 'bad' ? ': too far, expect a poor or failed reaction' : ''}`, `${ref.maker}: ${fmt(r)} °C para ${whatEs}${lv === 'bad' ? ': demasiado lejos, esperable que falle o salga mal' : ''}`); };
+    const judgeS = (k, r, what, whatEs) => { const lv = tim(r[0], r[1], cfg[k]); if (lv !== 'ok') add(k, lv, `${ref.maker}: ${fmt(r)} s for ${what}${lv === 'bad' ? (cfg[k] < r[0] ? ': far too short' : ': far too long') : ''}`, `${ref.maker}: ${fmt(r)} s para ${whatEs}${lv === 'bad' ? (cfg[k] < r[0] ? ': muchísimo más corto' : ': muchísimo más largo') : ''}`); };
+    judgeT('initT', ref.init.T, 4, 'the initial denaturation', 'la desnaturalización inicial'); judgeS('initS', ref.init.S, 'the initial denaturation', 'la desnaturalización inicial');
+    const cr = ctx.template === 'genomic' ? ref.cyclesGenomic : ref.cycles, cl = cfg.cycles >= cr[0] && cfg.cycles <= cr[1] ? 'ok' : cfg.cycles >= 20 && cfg.cycles <= 40 ? 'warn' : 'bad';
+    if (cl !== 'ok') add('cycles', cl, `${ref.maker}: ${cr[0]}-${cr[1]} cycles${ctx.template === 'genomic' ? ' for genomic templates' : ''}${cl === 'bad' ? (cfg.cycles < cr[0] ? ': too few, little or no product' : ': too many, smears, extra bands and errors') : ''}`, `${ref.maker}: ${cr[0]}-${cr[1]} ciclos${ctx.template === 'genomic' ? ' con molde genómico' : ''}${cl === 'bad' ? (cfg.cycles < cr[0] ? ': muy pocos, poco o ningún producto' : ': demasiados, mancha, bandas extra y errores') : ''}`);
+    judgeT('denT', ref.den.T, 4, 'denaturation in the cycles', 'la desnaturalización de los ciclos'); judgeS('denS', ref.den.S, 'denaturation in the cycles', 'la desnaturalización de los ciclos');
+    if (cfg.denS > 60) add('denS', 'bad', 'denaturation over 60 s per cycle inactivates the polymerase', 'desnaturalizar más de 60 s por ciclo inactiva la polimerasa');
+    if (!cfg.twoStep) {
+      judgeT('annT', ref.ann.T, 3, 'annealing', 'el anillamiento'); judgeS('annS', ref.ann.S, 'annealing', 'el anillamiento');
+      if (ctx.annealC != null) { const d = cfg.annT - ctx.annealC, a = Math.abs(d), lv = a <= 3 ? 'ok' : a <= 6 ? 'warn' : 'bad';
+        if (lv !== 'ok') add('annT', lv, `your primers suggest about ${ctx.annealC.toFixed(0)} °C (heuristic): ${d > 0 ? 'higher, the primers may not bind' : 'lower, extra bands are likely'}`, `tus cebadores sugieren unos ${ctx.annealC.toFixed(0)} °C (heurístico): ${d > 0 ? 'más alto, puede que los cebadores no se unan' : 'más bajo, es probable que salgan bandas extra'}`); }
+    } else if (ctx.annealC != null && ctx.annealC < ref.twoStepFrom - 3) add('twoStep', 'bad', `a 2-step programme is for primers that anneal at ${ref.twoStepFrom} °C or more (${ref.maker}); yours suggest about ${ctx.annealC.toFixed(0)} °C, so they would not bind at ${cfg.extT} °C`, `un programa de 2 pasos es para cebadores que anillan a ${ref.twoStepFrom} °C o más (${ref.maker}); los tuyos sugieren unos ${ctx.annealC.toFixed(0)} °C, así que no se unirían a ${cfg.extT} °C`);
+    judgeT('extT', ref.ext.T, 4, 'extension', 'la extensión');
+    if (cfg.denT <= cfg.extT || (!cfg.twoStep && cfg.denT <= cfg.annT)) add('denT', 'impossible', 'denaturation must be hotter than annealing and extension', 'la desnaturalización debe ser más caliente que el anillamiento y la extensión');
+    if (!cfg.twoStep && cfg.annT > cfg.extT + 0.001) add('annT', cfg.annT > cfg.extT + 4 ? 'bad' : 'warn', 'annealing hotter than extension: use a 2-step programme', 'anillamiento más caliente que la extensión: usa un programa de 2 pasos');
+    const kb = ctx.ampBp / 1000, long = ctx.ampBp > 6000, key = (ctx.template === 'genomic' ? 'genomic' : 'plasmid') + (long ? 'Long' : ''), pk = cfg.extS / kb, er = ref.ext[key];
+    const lo = Math.max(er[0] * kb, 5), hi = Math.max(er[1] * kb, 20), el = tim(lo, hi, cfg.extS); /* under 1 kb the per-kb figure is below a practical minimum, so a floor of 5-20 s applies */
+    if (el !== 'ok') add('extS', el, `${ref.maker}: ${fmt(er)} s per kb for this template (you have ${pk.toFixed(0)} s/kb for ${ctx.ampBp} bp)${el === 'bad' ? (cfg.extS < lo ? ': the polymerase will not finish the product' : ': far too long, more non-specific product') : ''}`, `${ref.maker}: ${fmt(er)} s por kb con este molde (tienes ${pk.toFixed(0)} s/kb para ${ctx.ampBp} pb)${el === 'bad' ? (cfg.extS < lo ? ': la polimerasa no llegará a terminar el producto' : ': muchísimo más largo, más producto inespecífico') : ''}`);
+    if (ref.maxPerKb && pk > ref.maxPerKb) add('extS', 'bad', `do not exceed ${ref.maxPerKb} s per kb (Thermo, Phusion)`, `no superes ${ref.maxPerKb} s por kb (Thermo, Phusion)`);
+    if (cfg.extS < 5) add('extS', 'bad', 'extension under 5 s is too short for any product', 'una extensión de menos de 5 s es demasiado corta para cualquier producto');
+    judgeT('finT', ref.fin.T, 4, 'the final extension', 'la extensión final');
+    if (cfg.finS === 0) add('finS', 'warn', 'no final extension: ends may be incomplete (fine for a genotyping gel, not for cloning)', 'sin extensión final: los extremos pueden quedar incompletos (vale para un gel de genotipado, no para clonar)');
+    else { const lv = tim(ref.fin.S[0], ref.fin.S[1], cfg.finS); if (lv !== 'ok') add('finS', lv === 'bad' && cfg.finS > ref.fin.S[1] ? 'warn' : lv, `${ref.maker}: ${fmt(ref.fin.S)} s for the final extension`, `${ref.maker}: ${fmt(ref.fin.S)} s para la extensión final`); }
+    if (cfg.holdT > ref.hold[1]) add('holdT', cfg.holdT > 25 ? 'bad' : 'warn', `${ref.maker}: hold at ${fmt(ref.hold)} °C`, `${ref.maker}: mantener a ${fmt(ref.hold)} °C`);
+    const rank = { ok: 0, warn: 1, bad: 2, impossible: 3 }, level = out.reduce((a, x) => rank[x.level] > rank[a] ? x.level : a, 'ok');
+    return { items: out, level, totalMin: cyclerSeconds(cfg) / 60, ref };
+  }
+  function cyclerSeconds(c) { return c.initS + c.cycles * (c.denS + (c.twoStep ? 0 : c.annS) + c.extS) + c.finS; }
+  function cyclerSteps(c) {
+    const en = [`Initial denaturation: ${c.initT} °C, ${c.initS} s`, `${c.cycles} cycles of:`, `   denature ${c.denT} °C, ${c.denS} s`], es = [`Desnaturalización inicial: ${c.initT} °C, ${c.initS} s`, `${c.cycles} ciclos de:`, `   desnaturalizar ${c.denT} °C, ${c.denS} s`];
+    if (!c.twoStep) { en.push(`   anneal   ${c.annT} °C, ${c.annS} s`); es.push(`   anillar    ${c.annT} °C, ${c.annS} s`); }
+    en.push(`   extend   ${c.extT} °C, ${c.extS} s`); es.push(`   extender   ${c.extT} °C, ${c.extS} s`);
+    en.push(`Final extension: ${c.finT} °C, ${c.finS} s`, `Hold: ${c.holdT} °C`); es.push(`Extensión final: ${c.finT} °C, ${c.finS} s`, `Mantener: ${c.holdT} °C`);
+    return { en, es };
   }
 
   /* ---------- gene lookup by name (Ensembl REST; works only where the browser may call rest.ensembl.org) ---------- */
@@ -1175,5 +1246,5 @@
     classify, explain, sortKey, cmpArr, TIER_ORDER, ENZYMES, findSites, fragments, spanningEnzymes, cutAfter, cutIndex, PRESETS, designOligos, TYPE_IIS, scanSlot, slotOk,
     vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, primerHits, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
     GG, ggProgram, pmolOf, ngOf, ggCalc, internalSites, ggPrimers, slotGeometry, simulateGG, pcrProducts, colonyPcr, digestSizes, deletionPlan, knockinPlan, ADVICE, cdsInfo,
-    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelLayout, gelMarkerSvg, bracket, primerSites, insilicoPcr, sheetToHtml, sheetToMd, emptyStore, normaliseStore, parseBackup, mergeStores, addReport, newId, suggestGel, gelLanesText, protocolSheet, multiplexPrimers, multiplexPlan, multiplexMapSvg, MX, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
+    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelLayout, gelMarkerSvg, bracket, PCR_REF, cyclerDefaults, checkCycler, cyclerSeconds, cyclerSteps, primerSites, insilicoPcr, sheetToHtml, sheetToMd, emptyStore, normaliseStore, parseBackup, mergeStores, addReport, newId, suggestGel, gelLanesText, protocolSheet, multiplexPrimers, multiplexPlan, multiplexMapSvg, MX, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
 });

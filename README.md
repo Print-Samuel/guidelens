@@ -10,6 +10,12 @@ reasons written next to each one. Standard library only, no dependencies.
 It is an educational and portfolio project. It is not a replacement for established tools such as CRISPOR
 or CHOPCHOP: check any shortlisted guide with one of them before ordering oligos.
 
+## v0.11.0
+
+- **Editable thermocycler** in the PCR lab: initial denaturation, cycles, denature / anneal / extend, final extension, hold and a 2-step switch. Every value gets a verdict (ok / possible but unusual / likely to fail / cannot run) against the manufacturers' routine-PCR tables (NEB Q5 M0491, NEB/Thermo Phusion, NEB OneTaq M0480), and links to the manufacturer's guide. Ranges per kb are judged with a 5-20 s floor for amplicons under 1 kb. These are the manufacturers' general guidelines, not a guarantee for your primers.
+- **Spanish mode** now translates PCR notes, guide-score explanations, the editing report and the multiplex notes. `tests/scan_es.py` fails if English text shows up in Spanish mode.
+- **Grouped top bar** (Design / Lab / My work) that fits at 360 px and does not cut the last tab.
+
 ## Use it in the browser (no terminal)
 
 `docs/index.html` is a single self-contained page: paste a sequence, optionally load a genome, and get the ranked guides,

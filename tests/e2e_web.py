@@ -11,7 +11,7 @@ with sync_playwright() as p:
     def fresh():
         pg.goto(URL); pg.wait_for_timeout(500)
     def view(v):
-        pg.click(f'#tabs button[data-view={v}]'); pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.wait_for_timeout(200)
+        (pg.click(f'#tabs .grp:has(.menu [data-view={v}]) .gbtn') if pg.locator(f'#tabs .menu [data-view={v}]').count() else None); pg.click(f'#tabs button[data-view={v}]'); pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.wait_for_timeout(200)
     def txt(sel): 
         try: return pg.inner_text(sel).strip()
         except Exception: return ''

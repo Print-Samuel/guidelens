@@ -40,3 +40,13 @@ def test_web_projects():
 def test_web_matrix():
     r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_matrix.py")], capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if l.startswith("FAIL") or l.startswith(" -")) or r.stderr[-800:]
+
+
+def test_web_spanish_has_no_english():
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "scan_es.py")], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout[-1500:]
+
+
+def test_web_cycler_and_nav():
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_cycler.py")], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if l.startswith("FAIL")) or r.stderr[-800:]

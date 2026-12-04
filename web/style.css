@@ -245,3 +245,31 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
   body.printing-sheet #sheet-body{box-shadow:none;max-width:none;padding:0;border-radius:0}
   #sheet-body h2{break-after:avoid}#sheet-body ul,#sheet-body .gel{break-inside:avoid}
 }
+
+/* editable thermocycler */
+.cy-grid{display:grid;grid-template-columns:minmax(110px,1.4fr) 1fr 1fr 24px;gap:6px 8px;align-items:center;margin:8px 0}
+.cy-grid input{width:100%;min-width:0}.cy-h{font-size:.75rem;color:var(--muted);font-weight:700}.cy-l{margin:0;font-size:.88rem}
+.cy-s{font-weight:800;text-align:center}.cy-ok{color:#15803d}.cy-warn{color:#b45309}.cy-bad,.cy-impossible{color:#b91c1c}
+input.cy-warn{border-color:#d97706}input.cy-bad,input.cy-impossible{border-color:#dc2626}
+.cy-verdict{padding:8px 10px;border-radius:8px;border:1px solid currentColor;margin:6px 0}
+#cy-msgs li{margin:3px 0}
+
+/* grouped nav */
+.tabs{overflow:visible}.tabs>button,.gbtn{height:56px}
+.grp{position:relative;display:flex}
+.gbtn{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:0 12px;font:inherit;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.gbtn i{font-style:normal;font-size:10px;transition:transform .15s}.grp.open .gbtn i{transform:rotate(180deg)}
+.tabs .gbtn:hover,.tabs .gbtn.on,.tabs .grp.open .gbtn{color:var(--ink)}.tabs .gbtn.on{border-bottom-color:var(--accent)}
+.menu{display:none;position:absolute;top:100%;left:0;min-width:200px;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:6px;z-index:30}
+.grp.open .menu{display:block}
+.menu button{display:block;width:100%;height:auto;text-align:left;padding:9px 12px;border:0;border-radius:7px;border-bottom:0!important;border-image:none!important}
+.menu button:hover{background:var(--soft)}.menu button.on{background:var(--accent2);color:var(--ink)}
+@media(max-width:700px){
+ .nav .wrap{flex-wrap:wrap;height:auto;gap:0 10px;padding:6px 12px 0}
+ .logo{order:1}.tools{order:2;margin-left:auto}
+ .tabs{order:3;flex:0 0 100%;justify-content:space-between;height:44px;margin:0 -4px}
+ .tabs>button,.tabs .gbtn{height:44px;padding:0 8px;font-size:13.5px}
+ .grp{position:static}
+ .menu{left:12px;right:12px;top:100%;min-width:0}
+}
+@media(max-width:480px){.tabs>button,.tabs .gbtn{padding:0 5px;font-size:12.5px}.tabs .gbtn{gap:3px}.gbtn i{font-size:9px}.tabs{margin:0 -2px}}

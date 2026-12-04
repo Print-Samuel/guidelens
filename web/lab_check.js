@@ -286,4 +286,26 @@ G.fetchGene('at1g01040', 'arabidopsis_thaliana', 500, mock).then(res => {
   assert.strictEqual(G.normaliseStore({ v: 1, profile: { active: 'ghost' }, projects: [] }).profile.active, '', 'active project that does not exist is cleared');
   assert(/author: Ana/.test(G.protocolSheet({ guide: { seq: 'GACCTAACCTGAGGTAAACC' }, author: 'Ana' }).text));
 }
+{ /* editable thermocycler */
+  for (const pol of ['q5', 'phusion', 'onetaq']) for (const tpl of ['plasmid', 'genomic']) for (const amp of [300, 800, 2500, 7000]) {
+    const lab = G.pcrLab('GATCGATTCGACGTTAGCTA', 'TTGACCGATCGGATTCAGCA', amp, { polymerase: pol, template: tpl });
+    const d = G.cyclerDefaults(lab), ctx = { pol, template: tpl, ampBp: amp, annealC: lab.plan.annealC }, r = G.checkCycler(d, ctx);
+    assert(r.level === 'ok' || r.level === 'warn', `kerf's own programme must not be bad: ${pol}/${tpl}/${amp}: ${JSON.stringify(r.items)}`);
+    assert(Math.abs(r.totalMin * 60 - G.cyclerSeconds(d)) < 1e-6);
+    assert(G.checkCycler({ ...d, cycles: 60 }, ctx).level === 'bad', 'too many cycles');
+    assert(G.checkCycler({ ...d, cycles: 5 }, ctx).level === 'bad', 'too few cycles');
+    assert(G.checkCycler({ ...d, extS: 2 }, ctx).level !== 'ok', 'extension too short');
+    assert(G.checkCycler({ ...d, denT: d.annT }, ctx).level === 'impossible', 'denaturation must be hotter');
+    assert(G.checkCycler({ ...d, initT: NaN }, ctx).level === 'impossible' && G.checkCycler({ ...d, cycles: 1.5 }, ctx).level === 'impossible');
+    assert(G.checkCycler({ ...d, annT: 110 }, ctx).level === 'impossible', 'above 105 C is not a PCR');
+  }
+  const lab = G.pcrLab('GATCGATTCGACGTTAGCTA', 'TTGACCGATCGGATTCAGCA', 800, { polymerase: 'q5', template: 'genomic' }), d = G.cyclerDefaults(lab), ctx = { pol: 'q5', template: 'genomic', ampBp: 800, annealC: lab.plan.annealC };
+  assert(G.checkCycler({ ...d, cycles: 25 }, ctx).items.some(x => x.field === 'cycles'), 'genomic template wants 30-35 on Q5 (NEB)');
+  assert(G.checkCycler({ ...d, twoStep: true }, ctx).items.some(x => x.field === 'twoStep' && x.level === 'bad'), '2-step with primers that anneal low');
+  for (const k of ['q5', 'phusion', 'onetaq']) assert(/^https:\/\/(www\.|international\.)?neb\.com\//.test(G.PCR_REF[k].guide) && G.PCR_REF[k].tm);
+  const st = G.cyclerSteps(d); assert(st.en.length === st.es.length && /ciclos/.test(st.es[1]));
+  assert(G.cyclerSteps({ ...d, twoStep: true }).en.length === st.en.length - 1);
+  assert.throws(() => G.checkCycler(d, { ...ctx, pol: 'nope' }));
+}
+
 console.log('CONTRATESTS OK');

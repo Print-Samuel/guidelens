@@ -7,7 +7,7 @@ def rec(n, ok, i=''): res.append(ok); print(('PASS ' if ok else 'FAIL ') + n + (
 with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 1200, 'height': 900}, accept_downloads=True); pg = ctx.new_page()
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e))); pg.on('console', lambda m: m.type == 'error' and errs.append('console: ' + m.text))
-    def view(v): pg.click(f'#tabs button[data-view={v}]'); pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.wait_for_timeout(250)
+    def view(v): (pg.click(f'#tabs .grp:has(.menu [data-view={v}]) .gbtn') if pg.locator(f'#tabs .menu [data-view={v}]').count() else None); pg.click(f'#tabs button[data-view={v}]'); pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.wait_for_timeout(250)
     def t(sel):
         try: return pg.inner_text(sel).strip()
         except Exception: return ''
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     rec('no JS errors', not [e for e in errs if 'Failed to load resource' not in e and 'ERR_' not in e and 'CORS' not in e], ' ; '.join(errs[:3]))
     # storage blocked
     ctx2 = b.new_context(); pg2 = ctx2.new_page(); pg2.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})"); e2 = []
-    pg2.on('pageerror', lambda e: e2.append(str(e))); pg2.goto(URL); pg2.wait_for_timeout(500); pg2.click('#tabs button[data-view=projects]'); pg2.fill('#pj-new-name', 'tmp'); pg2.click('#pj-create'); pg2.wait_for_timeout(300)
+    pg2.on('pageerror', lambda e: e2.append(str(e))); pg2.goto(URL); pg2.wait_for_timeout(500); pg2.click('#tabs .grp:has(.menu [data-view=projects]) .gbtn'); pg2.click('#tabs button[data-view=projects]'); pg2.fill('#pj-new-name', 'tmp'); pg2.click('#pj-create'); pg2.wait_for_timeout(300)
     rec('storage blocked: works in memory and warns', 'tmp' in pg2.inner_text('#pj-list') and 'does not allow' in pg2.inner_text('#pj-where'), pg2.inner_text('#pj-where')[:60])
     rec('storage blocked: no JS errors', not e2, e2[:2])
     b.close()

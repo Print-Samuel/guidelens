@@ -2,14 +2,17 @@
  <div class="logo" id="logo" title="Kerf"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="var(--accent)"/><rect x="14" y="13" width="14" height="38" fill="#fff"/><rect x="36" y="13" width="14" height="38" fill="#fff" fill-opacity=".55"/></svg><span>Kerf</span></div>
  <div class="tabs" role="tablist" id="tabs">
   <button data-view="home" class="on" data-en="Home" data-es="Inicio"></button>
-  <button data-view="guides" data-en="Guides" data-es="Guías"></button>
-  <button data-view="insert" data-en="Insert &amp; cloning" data-es="Inserto y clonaje"></button>
-  <button data-view="primers" data-en="Primers &amp; stock" data-es="Cebadores y stock"></button>
-  <button data-view="pcr" data-en="PCR lab" data-es="Laboratorio PCR"></button>
-  <button data-view="gel" data-en="Gel simulator" data-es="Simulador de gel"></button>
-  <button data-view="projects" data-en="Projects" data-es="Proyectos"></button>
-  <button data-view="route" data-en="My workflow" data-es="Mi ruta"></button>
-  <button data-view="about" data-en="How it works" data-es="Cómo funciona"></button>
+  <div class="grp"><button class="gbtn" data-group="design" aria-haspopup="true" aria-expanded="false"><span data-en="Design" data-es="Diseñar"></span><i aria-hidden="true">▾</i></button><div class="menu" role="menu">
+   <button data-view="guides" data-en="Guides" data-es="Guías"></button>
+   <button data-view="insert" data-en="Insert &amp; cloning" data-es="Inserto y clonaje"></button>
+   <button data-view="primers" data-en="Primers &amp; stock" data-es="Cebadores y stock"></button></div></div>
+  <div class="grp"><button class="gbtn" data-group="lab" aria-haspopup="true" aria-expanded="false"><span data-en="Lab" data-es="Lab"></span><i aria-hidden="true">▾</i></button><div class="menu" role="menu">
+   <button data-view="pcr" data-en="PCR lab" data-es="Laboratorio PCR"></button>
+   <button data-view="gel" data-en="Gel simulator" data-es="Simulador de gel"></button></div></div>
+  <div class="grp"><button class="gbtn" data-group="work" aria-haspopup="true" aria-expanded="false"><span data-en="My work" data-es="Mi trabajo"></span><i aria-hidden="true">▾</i></button><div class="menu" role="menu">
+   <button data-view="projects" data-en="Projects" data-es="Proyectos"></button>
+   <button data-view="route" data-en="My workflow" data-es="Mi ruta"></button></div></div>
+  <button data-view="about" data-en="About" data-es="Info"></button>
  </div>
  <div class="tools"><button id="l-es">ES</button><button id="l-en">EN</button><button id="theme" aria-label="theme"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zm0 2v14a7 7 0 010-14z"/></svg></button></div>
 </div></nav>
@@ -299,7 +302,7 @@
    <li data-en="Not yet validated at the bench on a real target, nor benchmarked against CRISPOR or CHOPCHOP. Compare shortlisted guides with an independent tool before ordering." data-es="Aún no validado en el laboratorio con una diana real, ni comparado con CRISPOR o CHOPCHOP. Compara las guías preseleccionadas con una herramienta independiente antes de pedir."></li>
    <li data-en="Technical warnings produced by the engine are in English." data-es="Los avisos técnicos que genera el motor están en inglés."></li>
   </ul>
-  <p class="small">Python CLI + this page share the same logic (line-by-line port, tested for identical results). MIT licence · research and educational use.</p>
+  <p class="small" data-en="Python CLI + this page share the same logic (line-by-line port, tested for identical results). MIT licence · research and educational use." data-es="La CLI de Python y esta página comparten la misma lógica (portada línea a línea y comprobada con resultados idénticos). Licencia MIT · uso para investigación y docencia."></p>
  </section>
 <section class="panel" id="support"><h2 data-en="Support Kerf" data-es="Apoya Kerf"></h2><p class="sub" data-en="Kerf is free and open source. If it saved you time, a star on GitHub helps other people find it." data-es="Kerf es libre y de código abierto. Si te ha ahorrado tiempo, una estrella en GitHub ayuda a que otras personas lo encuentren."></p><div class="actions" id="support-links"></div></section>
 </div></div>

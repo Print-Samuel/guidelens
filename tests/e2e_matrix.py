@@ -8,7 +8,7 @@ with sync_playwright() as p:
     for w in (360, 390, 768, 1280):
         pg = b.new_page(viewport={'width': w, 'height': 800}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(URL); pg.wait_for_timeout(500)
-        views = pg.evaluate("[...document.querySelectorAll('#tabs button')].map(b=>b.dataset.view)")
+        views = pg.evaluate("[...document.querySelectorAll('#tabs button[data-view]')].map(b=>b.dataset.view)")
         for lang in ('es', 'en'):
             pg.click('#l-' + lang)
             for theme in ('light', 'dark'):
