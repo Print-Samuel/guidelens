@@ -127,10 +127,21 @@ are allowed), so you can compare the colony-PCR band of the right clone with the
 
 Limits: it reads overhangs, it does not design multi-guide arrays; `ispcr` models exact 3' matches only.
 
+## v0.10.0: genome PCR check, projects, report, support
+
+- **In silico PCR on the genome (with mismatches).** For the genotyping primers of a guide, and for any primer pair in the PCR lab tab: it finds every place each primer can bind (up to 0 to 3 mismatches, last 4 nt of the 3' end always exact), pairs sites that face each other within the size you set, and says "one band", "more than one band", "no band" or "wrong product". Search is exact for the mismatch limit (pigeonhole seeds). About 3 s on a 100 Mb genome. Limits: it counts mismatches but does not model Tm of the mismatched duplex, bulges or 3' end mismatches; it needs the genome loaded in the Guides tab.
+- **Projects tab.** Create projects (name, species or gene, notes) and save reports into them. **There is no account or server**: data is stored in your own browser (`localStorage`) and moves with a JSON backup (export and import; importing the same backup twice does not duplicate). Everything read from a backup file is re-validated and shown escaped. A real login (shared across devices) needs a server and is not part of the page.
+- **Editing report.** The old protocol sheet is now the report: project and author, guide, oligos, programmes, genotyping primers, digest, in silico PCR result, multiplex plan and the expected gel. Print or save as PDF with the browser's print dialog, download as Markdown, copy as text, or save it into a project.
+- **Support** block in "How it works": a GitHub star link. Sponsor and tip buttons appear only when a link is set in `SUPPORT` (top of the Projects code in `web/app.js`).
+- These features (gel links, report, projects, multiplex, in silico PCR) exist only in the web page, not in the Python CLI.
+- **Ensembl gene search** was tested from the live GitHub Pages site by the author and works.
+- `DOMINIO.md` explains how to put the page on a short domain.
+- Audit: `web/audit_matrix.js` (every Type IIS enzyme, polymerase, template, ladder, agarose %, odd inputs: no NaN, only clear errors) and `tests/e2e_matrix.py` (every tab x language x theme x width: no errors or sideways scroll).
+
 ## v0.9.0: gel links, protocol sheet, two guides in one vector
 
 - **View on gel.** The genotyping assay, the colony PCR and the deletion plan each have a "View on gel" button. It fills the gel simulator with the expected lanes (wild type, heterozygote, edited), picks the tightest marker that spans the bands and the agarose % that resolves them best (preferring the percentages whose range is verified), and draws it. If no agarose % resolves every band it says so.
-- **Protocol sheet.** In a guide's detail, "Protocol sheet" opens a printable page: guide, oligos, Golden Gate programme, genotyping primers, PCR programme, digest (enzyme, temperature, expected sizes) and the expected gel. Print, or copy it as plain text if the viewer blocks printing. Each programme says whether it is verified or heuristic.
+- **Protocol sheet.** In a guide's detail, "Report & protocol" opens a printable page: guide, oligos, Golden Gate programme, genotyping primers, PCR programme, digest (enzyme, temperature, expected sizes) and the expected gel. Print, or copy it as plain text if the viewer blocks printing. Each programme says whether it is verified or heuristic.
 - **Two guides, one vector (Insert tab).** Four-primer PCR on pCBC-DT1T2 (Xing et al. 2014, BMC Plant Biol 14:327) followed by BsaI Golden Gate into a vector with ATTG/GTTT overhangs (pHEE401E, pKSE401, pHSE401 type).
   - **What is verified:** the primer layout reproduces, base for base, two published four-primer sets (a PLOS ONE 2021 sweet-basil paper and a UMass thesis); the free base after GGTCTC in DT2-BsR differs between papers and does not affect cutting. The ~626 bp product is the size reported in two papers for this primer set.
   - **What is not:** the original supplementary primer table could not be read, and the template sequence is behind an Addgene login, so the cassette map is a schematic and there is no GenBank export for this mode. Primer concentrations are not given because no verified source was found. Only the first-U6 / second-U6 pairing for two guides is implemented (three or more guides use other templates).
@@ -153,7 +164,7 @@ The **Gel simulator** tab shows where your bands should run next to a molecular-
 
 Corrected in this round: BsmAI is now 37 °C (NEB's current product page; older NEB data give 55 °C as the optimum), and AarI's reaction notes say it needs its activating oligonucleotide (Thermo: 0.5 µM, in the AarI buffer).
 
-Still not verified: Golden Gate programmes for Eco31I, BpiI, AarI, BspMI, BsmAI, BtgZI and BsmFI (they are adapted from NEB's and flagged `verified: false`; a published plant MoClo protocol uses 26 × (37 °C 3 min, 16 °C 4 min) for BpiI and BsaI); AarI's cycling; SmaI (NEB lists 37 °C and suggests 25 °C for digests longer than 1 h; Thermo uses 30 °C and Promega 25 °C); and the live Ensembl REST call, which could not be reached from the build environment (it is only tested against mocked responses).
+Still not verified: Golden Gate programmes for Eco31I, BpiI, AarI, BspMI, BsmAI, BtgZI and BsmFI (they are adapted from NEB's and flagged `verified: false`; a published plant MoClo protocol uses 26 × (37 °C 3 min, 16 °C 4 min) for BpiI and BsaI); AarI's cycling; SmaI (NEB lists 37 °C and suggests 25 °C for digests longer than 1 h; Thermo uses 30 °C and Promega 25 °C); and (before v0.10) the live Ensembl REST call, which could not be reached from the build environment (it is only tested against mocked responses).
 
 ## How guides are ranked
 
@@ -240,7 +251,7 @@ In the Guides tab, type an Arabidopsis locus (`AT1G01040`), a symbol or an Ensem
 (`lookup/id` or `lookup/symbol` with `expand=1`, then `sequence/region`) for the gene model and the genomic sequence, oriented like the gene,
 and then shows where each cut falls (CDS exon and codon, UTR or intron), draws exons on the locus map and can filter guides to the coding sequence.
 It works only where the browser may call `rest.ensembl.org` (a normal web address such as GitHub Pages, not a sandboxed preview).
-It has been tested against mocked Ensembl responses built from the documented format, not yet against the live service: check the first gene
+It was tested against mocked Ensembl responses and then, by the author, against the live service from the GitHub Pages site (it works). Check the first gene
 you load against the Ensembl page.
 
 ## GenBank export of the simulated clone (v0.4.2)

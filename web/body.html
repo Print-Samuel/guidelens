@@ -7,6 +7,7 @@
   <button data-view="primers" data-en="Primers &amp; stock" data-es="Cebadores y stock"></button>
   <button data-view="pcr" data-en="PCR lab" data-es="Laboratorio PCR"></button>
   <button data-view="gel" data-en="Gel simulator" data-es="Simulador de gel"></button>
+  <button data-view="projects" data-en="Projects" data-es="Proyectos"></button>
   <button data-view="route" data-en="My workflow" data-es="Mi ruta"></button>
   <button data-view="about" data-en="How it works" data-es="Cómo funciona"></button>
  </div>
@@ -237,6 +238,7 @@
   <div class="actions"><button class="btn" id="pgo" data-en="Calculate" data-es="Calcular"></button><button class="btn ghost" id="p-fromguide" data-en="Use primers from my selected guide" data-es="Usar los cebadores de mi guía elegida"></button></div>
  </section>
  <div id="pout"></div>
+ <section class="panel" id="p-isp"><h2 data-en="Check these primers on the genome" data-es="Comprobar estos cebadores en el genoma"></h2><p class="sub" data-en="In silico PCR with mismatches on the genome you loaded in the Guides tab: it counts where each primer can bind and which products it would give." data-es="PCR in silico con mismatches sobre el genoma que cargaste en la pestaña Guías: cuenta dónde puede unirse cada cebador y qué productos daría."></p><div id="p-isp-ui"></div></section>
 </div></div>
 
 <!-- GEL -->
@@ -262,6 +264,23 @@
 </div></div>
 
 <!-- ABOUT -->
+<div class="view" id="view-projects"><div class="wrap">
+ <div class="pagehead"><h1 data-en="Projects" data-es="Proyectos"></h1><p data-en="Save what you did and how: each saved report keeps the guide, oligos, primers, programmes and checks exactly as they were that day." data-es="Guarda lo que has hecho y cómo: cada informe guardado conserva la guía, oligos, cebadores, programas y comprobaciones tal como estaban ese día."></p></div>
+ <section class="panel" id="pj-profile">
+  <h2 data-en="Your profile" data-es="Tu perfil"></h2>
+  <div class="note" id="pj-where"></div>
+  <div class="row"><div><label data-en="Name (optional, shown on your reports)" data-es="Nombre (opcional, sale en tus informes)"></label><input id="pj-name" type="text" maxlength="60" placeholder="Samuel"></div>
+  <div><label data-en="Back up" data-es="Copia de seguridad"></label><div class="actions" style="margin:0"><button class="btn ghost" id="pj-export" data-en="Export everything (.json)" data-es="Exportar todo (.json)"></button><label class="btn ghost" style="cursor:pointer;margin:0"><span data-en="Import (.json)" data-es="Importar (.json)"></span><input id="pj-import" type="file" accept=".json,application/json" hidden></label></div></div></div>
+ </section>
+ <section class="panel">
+  <h2 data-en="New project" data-es="Nuevo proyecto"></h2>
+  <div class="row"><div><label data-en="Project name" data-es="Nombre del proyecto"></label><input id="pj-new-name" type="text" maxlength="80" placeholder="atx1 knockout"></div><div><label data-en="Species / target gene" data-es="Especie / gen diana"></label><input id="pj-new-sp" type="text" maxlength="80" placeholder="Arabidopsis thaliana · AT1G01040"></div></div>
+  <label data-en="Notes" data-es="Notas"></label><textarea id="pj-new-notes" rows="2" maxlength="600"></textarea>
+  <div class="actions"><button class="btn" id="pj-create" data-en="Create project" data-es="Crear proyecto"></button></div>
+  <div id="pj-msg"></div>
+ </section>
+ <div id="pj-list"></div>
+</div></div>
 <div class="view" id="view-about"><div class="wrap">
  <div class="pagehead"><h1 data-en="How it works" data-es="Cómo funciona"></h1><p data-en="No black boxes: this is what every number is based on." data-es="Sin cajas negras: esto es lo que hay detrás de cada número."></p></div>
  <section class="panel">
@@ -274,16 +293,17 @@
   <h2 style="margin-top:20px" data-en="Limits" data-es="Límites"></h2>
   <ul>
    <li data-en="SpCas9 NGG only. No bulges, no NAG sites, no CFD score." data-es="Solo SpCas9 NGG. Sin bulges, sin sitios NAG, sin puntuación CFD."></li>
-   <li data-en="Gene search by name asks Ensembl Plants and needs internet plus a page opened from a normal address (such as GitHub Pages). Inside viewers that block internet calls, paste the genomic sequence from TAIR, Ensembl Plants or NCBI. It was tested with simulated Ensembl answers; verify the first real gene against the Ensembl page." data-es="La búsqueda de genes por nombre consulta Ensembl Plants y necesita internet y una página abierta desde una dirección normal (como GitHub Pages). En visores que bloquean llamadas a internet, pega la secuencia genómica de TAIR, Ensembl Plants o NCBI. Se probó con respuestas simuladas de Ensembl; comprueba el primer gen real con la página de Ensembl."></li>
+   <li data-en="Gene search by name asks Ensembl Plants and needs internet plus a page opened from a normal address (such as GitHub Pages). Inside viewers that block internet calls, paste the genomic sequence from TAIR, Ensembl Plants or NCBI. It was tested with simulated answers and then live from the published page: it works. Still check the first gene you load against the Ensembl page." data-es="La búsqueda de genes por nombre consulta Ensembl Plants y necesita internet y una página abierta desde una dirección normal (como GitHub Pages). En visores que bloquean llamadas a internet, pega la secuencia genómica de TAIR, Ensembl Plants o NCBI. Se probó con respuestas simuladas y después en vivo desde la página publicada: funciona. Aun así, comprueba el primer gen que cargues con la página de Ensembl."></li>
    <li data-en="There is no verified 'best insert size': for Golden Gate it gives amounts, and for knock-in it shows what the literature it could check reports. Plasmid donor arm lengths for Arabidopsis could not be verified." data-es="No existe un 'tamaño de inserto óptimo' verificado: para Golden Gate da cantidades, y para knock-in muestra lo que dice la bibliografía que pudo comprobar. Las longitudes de brazos para donantes plasmídicos en Arabidopsis no se pudieron verificar."></li>
-   <li data-en="The primer check looks for exact copies, not mismatched binding, and does no genome-wide in-silico PCR. Gels are simulations (log scale, illustrative marker)." data-es="La comprobación de cebadores busca copias exactas, no uniones con mismatches, y no hace PCR in silico sobre el genoma. Los geles son simulaciones (escala logarítmica, marcador ilustrativo)."></li>
+   <li data-en="The primer-uniqueness check in the table counts exact copies; mismatched binding and extra products are checked by the in-silico PCR button (genome loaded, up to 3 mismatches, no duplex Tm for mismatches). Gels are simulations (log scale, illustrative marker)." data-es="La tabla de cebadores cuenta copias exactas; las uniones con mismatches y los productos extra se comprueban con el botón de PCR in silico (genoma cargado, hasta 3 mismatches, sin Tm del dúplex con mismatches). Los geles son simulaciones (escala logarítmica, marcador ilustrativo)."></li>
    <li data-en="Not yet validated at the bench on a real target, nor benchmarked against CRISPOR or CHOPCHOP. Compare shortlisted guides with an independent tool before ordering." data-es="Aún no validado en el laboratorio con una diana real, ni comparado con CRISPOR o CHOPCHOP. Compara las guías preseleccionadas con una herramienta independiente antes de pedir."></li>
    <li data-en="Technical warnings produced by the engine are in English." data-es="Los avisos técnicos que genera el motor están en inglés."></li>
   </ul>
   <p class="small">Python CLI + this page share the same logic (line-by-line port, tested for identical results). MIT licence · research and educational use.</p>
  </section>
+<section class="panel" id="support"><h2 data-en="Support Kerf" data-es="Apoya Kerf"></h2><p class="sub" data-en="Kerf is free and open source. If it saved you time, a star on GitHub helps other people find it." data-es="Kerf es libre y de código abierto. Si te ha ahorrado tiempo, una estrella en GitHub ayuda a que otras personas lo encuentren."></p><div class="actions" id="support-links"></div></section>
 </div></div>
 </main>
 <footer><div class="wrap">Kerf v__VERSION__ · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
-<div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Protocol sheet"><div class="sheet-bar"><button class="btn" id="sheet-print" data-en="Print" data-es="Imprimir"></button><button class="btn ghost" id="sheet-copy" data-en="Copy as text" data-es="Copiar como texto"></button><button class="btn ghost" id="sheet-close" data-en="Close" data-es="Cerrar"></button><span class="small" id="sheet-hint"></span></div><article id="sheet-body"></article></div>
+<div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Protocol sheet"><div class="sheet-bar"><button class="btn" id="sheet-print" data-en="Print / PDF" data-es="Imprimir / PDF"></button><button class="btn ghost" id="sheet-md" data-en="Download .md" data-es="Descargar .md"></button><button class="btn ghost" id="sheet-copy" data-en="Copy as text" data-es="Copiar como texto"></button><select id="sheet-proj" aria-label="Project"></select><button class="btn ghost" id="sheet-save" data-en="Save to project" data-es="Guardar en proyecto"></button><button class="btn ghost" id="sheet-close" data-en="Close" data-es="Cerrar"></button><span class="small" id="sheet-hint"></span></div><article id="sheet-body"></article></div>
 <div class="toast" id="toast"></div>

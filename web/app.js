@@ -65,11 +65,11 @@ function setLang(l) {
 $('l-en').onclick = () => setLang('en'); $('l-es').onclick = () => setLang('es');
 function setTheme(t) { document.documentElement.setAttribute('data-theme', t); store.set('gl_theme', t); }
 $('theme').onclick = () => { const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); setTheme(cur === 'dark' ? 'light' : 'dark'); };
-const VIEWS = ['home', 'guides', 'insert', 'primers', 'pcr', 'gel', 'route', 'about'];
+const VIEWS = ['home', 'guides', 'insert', 'primers', 'pcr', 'gel', 'projects', 'route', 'about'];
 function go(v) {
   VIEWS.forEach(u => $('view-' + u).classList.toggle('on', u === v));
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-  if (v === 'insert') refreshInsert(); if (v === 'primers') refreshPrimers(); if (v === 'route') renderRoute();
+  if (v === 'insert') refreshInsert(); if (v === 'primers') refreshPrimers(); if (v === 'route') renderRoute(); if (v === 'projects') renderProjects();
   window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(observeReveal, 60); startCounters();
 }
 document.querySelectorAll('[data-view],[data-go]').forEach(el => el.onclick = () => go(el.dataset.view || el.dataset.go));
@@ -172,7 +172,8 @@ function makeApi(GL) {
     },
     async buildAssay(a) { return GL.buildAssay(a.g, a.ctx, a.ctxStart, genome, a.pol); },
     async knockinPlan(a) { return GL.knockinPlan(a.ctx, a.cutLocal, a.ins, a.al, a.ar, genome); },
-    async deletionPlan(a) { return GL.deletionPlan(a.ctx, a.ca, a.cb, genome); }
+    async deletionPlan(a) { return GL.deletionPlan(a.ctx, a.ca, a.cb, genome); },
+    async insilicoPcr(a) { if (!genome) throw new Error('Load a genome first (Guides tab, "Optional: genome").'); return GL.insilicoPcr(genome, a.fwd, a.rev, a.opts); }
   };
 }
 const Heavy = (() => {
@@ -322,37 +323,135 @@ function copyBtn(text) { return `<button class="copy" onclick="try{navigator.cli
 function planHtml(plan) {
   return `<pre>${esc(plan.steps.map(tx).join('\n'))}</pre>` + (plan.warnings.length ? `<div class="note">${plan.warnings.map(w => '⚠ ' + esc(w)).join('<br>')}</div>` : '') + `<details><summary>Notes and sources</summary><ul class="n">${plan.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>`;
 }
-/* ---------- printable protocol sheet ---------- */
-let sheetText = '';
+/* ---------- saved projects (browser storage, with JSON backup) ---------- */
+const kstore = (() => {
+  let data = null, ok = true;
+  try { const k = '__kerf_t'; localStorage.setItem(k, '1'); localStorage.removeItem(k); } catch (e) { ok = false; }
+  const load = () => { if (data) return data; try { const t = ok ? localStorage.getItem('kerf.v1') : null; data = t ? GL.parseBackup(t) : GL.emptyStore(); } catch (e) { data = GL.emptyStore(); } return data; };
+  const save = () => { if (!ok) return false; try { localStorage.setItem('kerf.v1', JSON.stringify(data)); return true; } catch (e) { ok = false; return false; } };
+  return { load, save, set: d => { data = d; return save(); }, get ok() { return ok; } };
+})();
+function download(name, text, mime) {
+  const url = URL.createObjectURL(new Blob([text], { type: mime || 'text/plain' })), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+const fileSafe = x => String(x || 'kerf').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'kerf';
+const today = () => new Date().toISOString().slice(0, 10);
+
+/* ---------- printable protocol sheet / editing report ---------- */
+let sheetCur = null, sheetCtx = null;
+function activeProject() { const d = kstore.load(); return d.projects.find(p => p.id === d.profile.active) || null; }
+function buildSheet() {
+  const { r, g, vec } = sheetCtx, a = app.sel && app.sel.row === r ? app.sel.assay : null;
+  let oligos = null, gg = null;
+  if (vec) { try { oligos = GL.designOligos(g.seq, vec, g.id); } catch (e) { oligos = null; }
+    const en = String(vec.enzyme || '').match(/^[A-Za-z0-9]+/); if (en) { try { gg = GL.ggProgram(en[0], 1); } catch (e) { gg = null; } } }
+  const polEl = $('apol'), pj = activeProject(), d0 = kstore.load();
+  const pair = a ? a.pair.fwd.seq + '/' + a.pair.rev.seq : '';
+  const sh = GL.protocolSheet({ guide: { seq: g.seq, pam: g.pam, id: g.id, locus: GL.locus(g), tier: r.tier, designScore: g.designScore, specificity: r.s ? r.s.specificity : null, rflp: g.rflp },
+    oligos, vector: vec ? { name: vec.name, enzyme: vec.enzyme } : null, gg,
+    assay: a ? { polymerase: polEl ? polEl.value : '', pair: a.pair, ampliconBp: a.ampliconSeq.length, pcr: a.pcr, chosen: a.chosen } : null,
+    isp: a && lastIsp && lastIsp.key === pair ? lastIsp.r : null, multiplex: lastMx && lastMx.seqs.includes(g.seq) ? lastMx.plan : null,
+    project: pj ? { name: pj.name, species: pj.species, notes: pj.notes } : null, author: d0.profile.name,
+    version: GL.VERSION, date: today() });
+  let html = sh.html;
+  if (a && a.chosen) { const c = a.chosen;
+    const gel = GL.gelLanesSvg([{ label: T('wild type', 'silvestre'), sizes: c.wt }, { label: T('heterozyg.', 'heterocigoto'), sizes: [...c.wt, ...c.edited] }, { label: T('edited', 'editado'), sizes: c.edited }]);
+    html = html.replace('<p class="foot">', `<h2>${T('Expected gel (simulation)', 'Gel esperado (simulación)')}</h2><div class="gel">${gel}</div><p class="foot">`); }
+  return { sh, html, hasAssay: !!a };
+}
+function fillSheetProjects() {
+  const d = kstore.load(), sel = $('sheet-proj');
+  sel.innerHTML = `<option value="">${T('No project', 'Sin proyecto')}</option>` + d.projects.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('') + `<option value="__new">${T('+ New project...', '+ Nuevo proyecto...')}</option>`;
+  sel.value = d.profile.active || '';
+}
+function showSheet() {
+  const b = buildSheet(); sheetCur = b.sh; $('sheet-body').innerHTML = b.html;
+  $('sheet-hint').textContent = b.hasAssay ? '' : T('The genotyping assay was not ready, so this sheet has no PCR section.', 'El ensayo de genotipado no estaba listo, así que la hoja no incluye la PCR.');
+}
 function openSheet(r, g, vec) {
   try {
-    const a = app.sel && app.sel.row === r ? app.sel.assay : null;
-    let oligos = null, gg = null;
-    if (vec) { try { oligos = GL.designOligos(g.seq, vec, g.id); } catch (e) { oligos = null; }
-      const en = String(vec.enzyme || '').match(/^[A-Za-z0-9]+/); if (en) { try { gg = GL.ggProgram(en[0], 1); } catch (e) { gg = null; } } }
-    const polEl = $('apol');
-    const sh = GL.protocolSheet({ guide: { seq: g.seq, pam: g.pam, id: g.id, locus: GL.locus(g), tier: r.tier, designScore: g.designScore, specificity: r.s ? r.s.specificity : null, rflp: g.rflp },
-      oligos, vector: vec ? { name: vec.name, enzyme: vec.enzyme } : null, gg,
-      assay: a ? { polymerase: polEl ? polEl.value : '', pair: a.pair, ampliconBp: a.ampliconSeq.length, pcr: a.pcr, chosen: a.chosen } : null,
-      version: GL.VERSION, date: new Date().toISOString().slice(0, 10) });
-    let html = sh.html;
-    if (a && a.chosen) { const c = a.chosen;
-      const gel = GL.gelLanesSvg([{ label: T('wild type', 'silvestre'), sizes: c.wt }, { label: T('heterozyg.', 'heterocigoto'), sizes: [...c.wt, ...c.edited] }, { label: T('edited', 'editado'), sizes: c.edited }]);
-      html = html.replace('<p class="foot">', `<h2>${T('Expected gel (simulation)', 'Gel esperado (simulación)')}</h2><div class="gel">${gel}</div><p class="foot">`); }
-    sheetText = sh.text; $('sheet-body').innerHTML = html; $('sheet').classList.remove('hidden'); $('sheet').scrollTop = 0; document.body.style.overflow = 'hidden';
-    $('sheet-hint').textContent = a ? '' : T('The genotyping assay was not ready, so this sheet has no PCR section.', 'El ensayo de genotipado no estaba listo, así que la hoja no incluye la PCR.');
+    sheetCtx = { r, g, vec }; fillSheetProjects(); showSheet();
+    $('sheet').classList.remove('hidden'); $('sheet').scrollTop = 0; document.body.style.overflow = 'hidden';
   } catch (e) { toast(esc(tx(e.message))); }
 }
 function closeSheet() { $('sheet').classList.add('hidden'); document.body.style.overflow = ''; }
 $('sheet-close').onclick = closeSheet;
-$('sheet-copy').onclick = () => copyText(sheetText);
+$('sheet-copy').onclick = () => copyText(sheetCur ? sheetCur.text : '');
+$('sheet-md').onclick = () => { if (!sheetCur) return; download(fileSafe(sheetCur.title) + '.md', sheetCur.md, 'text/markdown'); };
+$('sheet-proj').onchange = () => {
+  const sel = $('sheet-proj'), d = kstore.load();
+  if (sel.value === '__new') { closeSheet(); go('projects'); $('pj-new-name').focus(); return; }
+  d.profile.active = sel.value; kstore.save(); showSheet();
+};
+$('sheet-save').onclick = () => {
+  try {
+    const d = kstore.load(); if (!d.profile.active) throw new Error(T('choose or create a project first', 'elige o crea primero un proyecto'));
+    GL.addReport(d, d.profile.active, sheetCur, today()); const ok = kstore.save();
+    toast(ok ? T('Saved in your project.', 'Guardado en tu proyecto.') : T('Saved for this session only: this browser does not allow storing data. Export a backup from the Projects tab.', 'Guardado solo en esta sesión: este navegador no permite almacenar datos. Exporta una copia desde Proyectos.'));
+  } catch (e) { toast(esc(tx(e.message))); }
+};
 $('sheet-print').onclick = () => {
   document.body.classList.add('printing-sheet');
   const done = () => document.body.classList.remove('printing-sheet'); window.addEventListener('afterprint', done, { once: true });
-  try { window.print(); } catch (e) { done(); toast(T('Printing is blocked here: use Copy as text, or open the page in its own tab.', 'Aquí está bloqueada la impresión: usa Copiar como texto, o abre la página en su propia pestaña.')); }
+  try { window.print(); } catch (e) { done(); toast(T('Printing is blocked here: use Download .md or Copy as text, or open the page in its own tab.', 'Aquí está bloqueada la impresión: usa Descargar .md o Copiar como texto, o abre la página en su propia pestaña.')); }
   setTimeout(done, 4000);
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').classList.contains('hidden')) closeSheet(); });
+
+/* ---------- Projects tab ---------- */
+let pjOpen = null;
+function renderProjects() {
+  const d = kstore.load();
+  $('pj-where').className = 'note' + (kstore.ok ? '' : ' err');
+  $('pj-where').textContent = kstore.ok ? T('There is no account or server: your projects are saved only in this browser, on this device. Export a backup now and then (and to move to another device).', 'No hay cuenta ni servidor: tus proyectos se guardan solo en este navegador, en este dispositivo. Exporta una copia de vez en cuando (y para pasarlos a otro dispositivo).')
+    : T('This browser (or viewer) does not allow saving data, so projects last only until you close the page. Export a backup before leaving.', 'Este navegador (o visor) no permite guardar datos, así que los proyectos duran solo hasta cerrar la página. Exporta una copia antes de salir.');
+  if (document.activeElement !== $('pj-name')) $('pj-name').value = d.profile.name;
+  $('pj-list').innerHTML = d.projects.length ? d.projects.map(p => `<section class="panel" data-pid="${esc(p.id)}"><h2>${esc(p.name)} ${d.profile.active === p.id ? `<span class="tag v">${T('active', 'activo')}</span>` : ''}</h2>
+    <p class="small">${esc(p.species)}${p.species && p.created ? ' · ' : ''}${esc(p.created)}</p>${p.notes ? `<p>${esc(p.notes)}</p>` : ''}
+    <div class="actions"><button class="btn ghost" data-act="activate">${T('Make active', 'Hacer activo')}</button><button class="btn ghost" data-act="delp">${T('Delete project', 'Borrar proyecto')}</button></div>
+    ${p.items.length ? `<table><tr><th>${T('Saved report', 'Informe guardado')}</th><th>${T('Date', 'Fecha')}</th><th></th></tr>${p.items.map(it => `<tr data-iid="${esc(it.id)}"><td>${esc(it.title)}</td><td>${esc(it.ts)}</td><td><button class="btn ghost" data-act="view">${T('View', 'Ver')}</button> <button class="btn ghost" data-act="md">.md</button> <button class="btn ghost" data-act="deli">${T('Delete', 'Borrar')}</button></td></tr>`).join('')}</table>` : `<p class="small">${T('No saved reports yet. Open a guide, press "Protocol sheet" and "Save to project".', 'Aún no hay informes guardados. Abre una guía, pulsa "Hoja de protocolo" y "Guardar en proyecto".')}</p>`}</section>`).join('')
+    : `<div class="note">${T('No projects yet. Create one above.', 'Aún no hay proyectos. Crea uno arriba.')}</div>`;
+}
+$('pj-list').onclick = e => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  const pe = btn.closest('[data-pid]'), d = kstore.load(), p = d.projects.find(x => x.id === pe.dataset.pid); if (!p) return;
+  const ie = btn.closest('[data-iid]'), it = ie && p.items.find(x => x.id === ie.dataset.iid), act = btn.dataset.act;
+  if (act === 'activate') { d.profile.active = p.id; kstore.save(); }
+  else if (act === 'view' && it) { sheetCur = { title: it.title, sections: it.sections, foot: it.foot, md: GL.sheetToMd(it.title, it.sections, it.foot), text: it.sections.reduce((a, x) => a + `== ${x.h} ==\n${x.lines.join('\n')}\n\n`, it.title + '\n\n') + it.foot };
+    sheetCtx = null; $('sheet-body').innerHTML = GL.sheetToHtml(it.title, it.sections, it.foot); fillSheetProjects(); $('sheet-hint').textContent = T('Saved report (read only).', 'Informe guardado (solo lectura).'); $('sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden'; return; }
+  else if (act === 'md' && it) download(fileSafe(p.name + '-' + it.title) + '.md', GL.sheetToMd(it.title, it.sections, it.foot), 'text/markdown');
+  else if (act === 'deli' || act === 'delp') { if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = T('Sure? Click again', '¿Seguro? Pulsa otra vez'); setTimeout(() => { btn.dataset.sure = ''; renderProjects(); }, 4000); return; }
+    if (act === 'delp') { d.projects = d.projects.filter(x => x !== p); if (d.profile.active === p.id) d.profile.active = ''; } else p.items = p.items.filter(x => x !== it); kstore.save(); }
+  renderProjects();
+};
+$('pj-create').onclick = () => {
+  const m = $('pj-msg'), name = $('pj-new-name').value.trim();
+  try {
+    if (!name) throw new Error(T('give the project a name', 'ponle un nombre al proyecto'));
+    const d = kstore.load(); if (d.projects.length >= 200) throw new Error(T('there are already 200 projects: delete some first', 'ya hay 200 proyectos: borra alguno primero'));
+    const p = { id: GL.newId(), name: name.slice(0, 80), species: $('pj-new-sp').value.trim().slice(0, 80), notes: $('pj-new-notes').value.trim().slice(0, 600), created: today(), items: [] };
+    d.projects.push(p); d.profile.active = p.id; const ok = kstore.save();
+    $('pj-new-name').value = $('pj-new-sp').value = $('pj-new-notes').value = ''; m.innerHTML = ok ? '' : `<div class="note err">${T('Created, but this browser does not allow storing data: export a backup before leaving.', 'Creado, pero este navegador no permite guardar datos: exporta una copia antes de salir.')}</div>`; renderProjects();
+  } catch (e) { m.innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
+};
+$('pj-name').oninput = () => { const d = kstore.load(); d.profile.name = $('pj-name').value.slice(0, 60); kstore.save(); };
+$('pj-export').onclick = () => download('kerf-backup-' + today() + '.json', JSON.stringify(kstore.load(), null, 1), 'application/json');
+$('pj-import').onchange = async e => {
+  const f = e.target.files[0], m = $('pj-msg'); e.target.value = ''; if (!f) return;
+  try {
+    if (f.size > 5e6) throw new Error(T('the file is larger than 5 MB: it is not a Kerf backup', 'el archivo pesa más de 5 MB: no es una copia de Kerf'));
+    const inc = GL.parseBackup(await f.text()), merged = GL.mergeStores(kstore.load(), inc); kstore.set(merged);
+    m.innerHTML = `<div class="note">${T('Imported', 'Importado')}: ${inc.projects.length} ${T('projects', 'proyectos')}.</div>`; renderProjects();
+  } catch (err) { m.innerHTML = `<div class="note err">${esc(tx(err.message))}</div>`; }
+};
+const SUPPORT = { repo: 'https://github.com/Print-Samuel/kerf', sponsors: '', kofi: '', other: '' };
+(function () {
+  const L = [`<a class="btn" href="${SUPPORT.repo}" target="_blank" rel="noopener">★ ${T('Star on GitHub', 'Dar una estrella en GitHub')}</a>`];
+  if (SUPPORT.sponsors) L.push(`<a class="btn ghost" href="${SUPPORT.sponsors}" target="_blank" rel="noopener">${T('Sponsor on GitHub', 'Patrocinar en GitHub')}</a>`);
+  if (SUPPORT.kofi) L.push(`<a class="btn ghost" href="${SUPPORT.kofi}" target="_blank" rel="noopener">${T('Leave a tip', 'Dejar una propina')}</a>`);
+  $('support-links').innerHTML = L.join(' ');
+})();
 /* ---------- guide detail ---------- */
 const app = { sel: null, pasteVec: '' };
 async function ctxFor(gs) {
@@ -361,6 +460,28 @@ async function ctxFor(gs) {
   return { ctx: state.records.find(x => x.name === g0.chrom).seq, ctxStart: 1 };
 }
 const cutLocalOf = (g, ctxStart) => GL.cutAfter(g.start, g.strand) - ctxStart + 1;
+/* ---------- in silico PCR on the loaded genome ---------- */
+function ispControls(id) {
+  return `<div class="isp-box" id="${id}-box"><div class="row" style="align-items:end"><div><label>${T('Mismatches allowed', 'Mismatches permitidos')}</label><select id="${id}-mm"><option>0</option><option>1</option><option selected>2</option><option>3</option></select></div><div><label>${T('Largest product (bp)', 'Producto máximo (pb)')}</label><input id="${id}-max" type="number" value="5000" min="50"></div><div><button type="button" class="btn ghost" id="${id}" data-en="Check on the genome" data-es="Comprobar en el genoma">${T('Check on the genome', 'Comprobar en el genoma')}</button></div></div><div id="${id}-out"></div></div>`;
+}
+function ispRender(r) {
+  const cls = r.verdict === 'unique' ? 'ok' : r.verdict === 'none' ? 'err' : 'warn';
+  let h = `<div class="note ${cls === 'ok' ? '' : cls}"><b>${{ unique: T('One band', 'Una banda'), multiple: T('More than one band', 'Más de una banda'), none: T('No band', 'Ninguna banda'), 'offtarget-only': T('Wrong product', 'Producto equivocado') }[r.verdict]}</b>: ${esc(tx(r.say))}</div>`;
+  h += `<p class="small">${T('Binding sites', 'Sitios de unión')}: fwd ${r.sitesFwd.length} · rev ${r.sitesRev.length} (${T('exact 3\' end of 4 nt, up to', 'extremo 3\' exacto de 4 nt, hasta')} ${r.settings.maxMM} mismatches).</p>`;
+  if (r.products.length) h += `<table class="tbl"><tr><th>${T('Product', 'Producto')}</th><th>bp</th><th>mm</th><th>${T('Where', 'Dónde')}</th></tr>${r.products.slice(0, 12).map(x => `<tr><td>${x === r.intended ? T('expected', 'esperado') : T('extra', 'extra')}</td><td>${x.size}</td><td>${x.mm}</td><td class="mono">${esc(x.chrom)}:${x.start}-${x.end}</td></tr>`).join('')}</table>${r.products.length > 12 ? `<p class="small">+${r.products.length - 12} ${T('more', 'más')}</p>` : ''}`;
+  return h;
+}
+function ispBind(id, getArgs) {
+  $(id).onclick = async () => {
+    const out = $(id + '-out'); out.innerHTML = `<p class="small">${T('Searching the genome...', 'Buscando en el genoma...')}</p>`;
+    try {
+      if (!ginfo) throw new Error(T('Load a genome first (Guides tab, "Optional: genome").', 'Carga primero un genoma (pestaña Guías, "Opcional: genoma").'));
+      const a = getArgs(), r = await Heavy.call('insilicoPcr', { fwd: a.fwd, rev: a.rev, opts: { maxMM: +$(id + '-mm').value, maxSize: +$(id + '-max').value, expect: a.expect, fwdTail: a.fwdTail, revTail: a.revTail } });
+      lastIsp = { key: a.fwd + '/' + a.rev, r }; out.innerHTML = ispRender(r);
+    } catch (e) { out.innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
+  };
+}
+let lastIsp = null, lastMx = null;
 /* ---------- hand a set of lanes to the gel simulator ---------- */
 function viewInGel(lanes) {
   try {
@@ -383,7 +504,7 @@ async function selectGuide(i) {
     const inserted = o.inserted[0] !== g.seq[0] ? `<span class="mm">${o.inserted[0]}</span>${o.inserted.slice(1)}` : o.inserted;
     oligo = `<div class="seqline"><span class="lab">forward</span><span class="mono">5'-${o.forward}-3'</span>${copyBtn(o.forward)}</div><div class="seqline"><span class="lab">reverse</span><span class="mono">5'-${o.reverse}-3'</span>${copyBtn(o.reverse)}</div><p class="small">Vector: ${esc(currentVector.name)} · ${T('transcribed guide', 'guía transcrita')} ${inserted}</p>` + o.notes.map(n => `<div class="note">${esc(n)}</div>`).join('');
   } catch (e) { oligo = `<div class="note err">${esc(e.message)}</div>`; } }
-  d.innerHTML = `<h2>${g.seq} <span class="small">${g.pam} · ${esc(GL.locus(g))}</span></h2><span class="pill ${r.tier}">${r.tier}</span> <span class="small">design ${g.designScore}${r.s ? ' · specificity ' + r.s.specificity.toFixed(0) : ''}</span> <button type="button" class="btn ghost" id="sheet-open" style="margin-left:8px" data-en="Protocol sheet" data-es="Hoja de protocolo">${T('Protocol sheet', 'Hoja de protocolo')}</button>
+  d.innerHTML = `<h2>${g.seq} <span class="small">${g.pam} · ${esc(GL.locus(g))}</span></h2><span class="pill ${r.tier}">${r.tier}</span> <span class="small">design ${g.designScore}${r.s ? ' · specificity ' + r.s.specificity.toFixed(0) : ''}</span> <button type="button" class="btn ghost" id="sheet-open" style="margin-left:8px" data-en="Report &amp; protocol" data-es="Informe y protocolo">${T('Report & protocol', 'Informe y protocolo')}</button>
   <div id="map" style="margin-top:10px"></div><div id="cdsbox"></div>
   <div class="detail two" style="margin-top:12px"><div class="card"><h3>${T('Oligos to order', 'Oligos para pedir')}</h3>${oligo}</div><div class="card" id="assay"><h3>${T('Genotyping assay', 'Ensayo de genotipado')}</h3><p class="small">${T('Designing primers...', 'Diseñando cebadores...')}</p></div></div><div id="gclone"></div>`;
   d.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -424,7 +545,9 @@ async function selectGuide(i) {
       } else h += `<div class="note">${T('No enzyme in the list gives a clean digest for this guide. Genotype the amplicon by sequencing, or pick a guide marked digest-genotypable.', 'Ninguna enzima de la lista da una digestión limpia para esta guía. Genotipa el amplicón por secuenciación o elige una guía marcada como genotipable por digestión.')}</div>`;
       h += `<h3 style="margin-top:12px">${T('PCR programme', 'Programa de PCR')}</h3>` + planHtml(a.pcr) + warnList(p.warnings);
       h += `<p class="small">${T('The gel is a simulation. Confirm edited plants by sequencing.', 'El gel es una simulación. Confirma las plantas editadas por secuenciación.')}</p>`;
+      h += `<h3 style="margin-top:14px">${T('Do the primers give one band on the genome?', '¿Dan los cebadores una sola banda en el genoma?')}</h3>` + ispControls('isp-a');
       box.innerHTML = h; const sel = $('apol'); sel.value = pol; sel.onchange = () => render(sel.value);
+      ispBind('isp-a', () => ({ fwd: p.fwd.seq, rev: p.rev.seq, expect: state && state.region ? { chrom: g.chrom, pos: g.start } : undefined }));
       if ($('gel-assay') && a.chosen) $('gel-assay').onclick = () => { const o = a.chosen, n = a.ampliconSeq.length;
         viewInGel([{ label: T('undigested', 'sin cortar'), sizes: [n] }, { label: T('wild type', 'silvestre'), sizes: o.wt }, { label: T('heterozyg.', 'heterocigoto'), sizes: [...o.wt, ...o.edited] }, { label: T('edited', 'editado'), sizes: o.edited }]); };
       // locus map around the amplicon
@@ -580,7 +703,7 @@ $('mx-go').onclick = () => {
     h += `<div class="note">${tagHtml('l')} ${T('The primer layout was rebuilt from published sets of this scheme (it reproduces two of them exactly); the original supplementary table could not be read, and the template plasmid sequence is behind a login, so the map below is a schematic and there is no GenBank export.', 'La estructura de los cebadores se reconstruyó a partir de conjuntos publicados de este esquema (reproduce exactamente dos de ellos); no se pudo leer la tabla suplementaria original y la secuencia del plásmido molde está tras un login, así que el mapa es un esquema y no hay exportación GenBank.')}</div>`;
     h += `<div class="actions">${gelBtn('gel-mx')}</div>${GL.multiplexMapSvg(pl)}</section>`;
     h += `<section class="panel reveal in"><h2>${T('Golden Gate into the vector', 'Golden Gate en el vector')} ${tagHtml(pl.gg.verified ? 'v' : 'h')}</h2><pre>${esc(pl.gg.steps.map(tx).join('\n'))}</pre><p class="small">${esc(tx(pl.gg.source))}</p><p class="small">${T('Run the PCR first, clean it up, then use it as the insert (about 2:1 insert:vector, as in the Insert tab). The Plan-a-PCR tab can size the reaction with the two inner primers, F0 and R0.', 'Haz primero la PCR, límpiala y úsala como inserto (aprox. 2:1 inserto:vector, como en la pestaña Inserto). La pestaña Planificar PCR puede dimensionar la reacción con los dos cebadores internos, F0 y R0.')}</p></section>`;
-    out.innerHTML = h; observeReveal();
+    out.innerHTML = h; observeReveal(); lastMx = { plan: pl, seqs: [a.seq, b.seq] };
     $('mx-copy').onclick = () => copyText(Object.entries(pl.primers).map(([k, v]) => `${k}_${a.id}_${b.id}\t${v}`).join('\n'));
     $('gel-mx').onclick = () => viewInGel([{ label: T('cassette PCR', 'PCR casete'), sizes: [pl.amplicon] }]);
   } catch (e) { $('mx-out').innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
@@ -798,3 +921,5 @@ window.addEventListener('dragover', e => e.preventDefault()); window.addEventLis
   buildHelix(); buildTicker(); setLang(lang); renderRoute(); renderUniversal(); refreshInsert(); refreshPrimers(); observeReveal(); startCounters();
 })();
 
+
+$('p-isp-ui').innerHTML = ispControls('isp-p'); ispBind('isp-p', () => ({ fwd: $('pf').value, rev: $('pr').value, fwdTail: +$('pft').value || 0, revTail: +$('prt').value || 0 }));

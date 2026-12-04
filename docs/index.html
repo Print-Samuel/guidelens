@@ -271,6 +271,7 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
   <button data-view="primers" data-en="Primers &amp; stock" data-es="Cebadores y stock"></button>
   <button data-view="pcr" data-en="PCR lab" data-es="Laboratorio PCR"></button>
   <button data-view="gel" data-en="Gel simulator" data-es="Simulador de gel"></button>
+  <button data-view="projects" data-en="Projects" data-es="Proyectos"></button>
   <button data-view="route" data-en="My workflow" data-es="Mi ruta"></button>
   <button data-view="about" data-en="How it works" data-es="Cómo funciona"></button>
  </div>
@@ -501,6 +502,7 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
   <div class="actions"><button class="btn" id="pgo" data-en="Calculate" data-es="Calcular"></button><button class="btn ghost" id="p-fromguide" data-en="Use primers from my selected guide" data-es="Usar los cebadores de mi guía elegida"></button></div>
  </section>
  <div id="pout"></div>
+ <section class="panel" id="p-isp"><h2 data-en="Check these primers on the genome" data-es="Comprobar estos cebadores en el genoma"></h2><p class="sub" data-en="In silico PCR with mismatches on the genome you loaded in the Guides tab: it counts where each primer can bind and which products it would give." data-es="PCR in silico con mismatches sobre el genoma que cargaste en la pestaña Guías: cuenta dónde puede unirse cada cebador y qué productos daría."></p><div id="p-isp-ui"></div></section>
 </div></div>
 
 <!-- GEL -->
@@ -526,6 +528,23 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
 </div></div>
 
 <!-- ABOUT -->
+<div class="view" id="view-projects"><div class="wrap">
+ <div class="pagehead"><h1 data-en="Projects" data-es="Proyectos"></h1><p data-en="Save what you did and how: each saved report keeps the guide, oligos, primers, programmes and checks exactly as they were that day." data-es="Guarda lo que has hecho y cómo: cada informe guardado conserva la guía, oligos, cebadores, programas y comprobaciones tal como estaban ese día."></p></div>
+ <section class="panel" id="pj-profile">
+  <h2 data-en="Your profile" data-es="Tu perfil"></h2>
+  <div class="note" id="pj-where"></div>
+  <div class="row"><div><label data-en="Name (optional, shown on your reports)" data-es="Nombre (opcional, sale en tus informes)"></label><input id="pj-name" type="text" maxlength="60" placeholder="Samuel"></div>
+  <div><label data-en="Back up" data-es="Copia de seguridad"></label><div class="actions" style="margin:0"><button class="btn ghost" id="pj-export" data-en="Export everything (.json)" data-es="Exportar todo (.json)"></button><label class="btn ghost" style="cursor:pointer;margin:0"><span data-en="Import (.json)" data-es="Importar (.json)"></span><input id="pj-import" type="file" accept=".json,application/json" hidden></label></div></div></div>
+ </section>
+ <section class="panel">
+  <h2 data-en="New project" data-es="Nuevo proyecto"></h2>
+  <div class="row"><div><label data-en="Project name" data-es="Nombre del proyecto"></label><input id="pj-new-name" type="text" maxlength="80" placeholder="atx1 knockout"></div><div><label data-en="Species / target gene" data-es="Especie / gen diana"></label><input id="pj-new-sp" type="text" maxlength="80" placeholder="Arabidopsis thaliana · AT1G01040"></div></div>
+  <label data-en="Notes" data-es="Notas"></label><textarea id="pj-new-notes" rows="2" maxlength="600"></textarea>
+  <div class="actions"><button class="btn" id="pj-create" data-en="Create project" data-es="Crear proyecto"></button></div>
+  <div id="pj-msg"></div>
+ </section>
+ <div id="pj-list"></div>
+</div></div>
 <div class="view" id="view-about"><div class="wrap">
  <div class="pagehead"><h1 data-en="How it works" data-es="Cómo funciona"></h1><p data-en="No black boxes: this is what every number is based on." data-es="Sin cajas negras: esto es lo que hay detrás de cada número."></p></div>
  <section class="panel">
@@ -538,18 +557,19 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
   <h2 style="margin-top:20px" data-en="Limits" data-es="Límites"></h2>
   <ul>
    <li data-en="SpCas9 NGG only. No bulges, no NAG sites, no CFD score." data-es="Solo SpCas9 NGG. Sin bulges, sin sitios NAG, sin puntuación CFD."></li>
-   <li data-en="Gene search by name asks Ensembl Plants and needs internet plus a page opened from a normal address (such as GitHub Pages). Inside viewers that block internet calls, paste the genomic sequence from TAIR, Ensembl Plants or NCBI. It was tested with simulated Ensembl answers; verify the first real gene against the Ensembl page." data-es="La búsqueda de genes por nombre consulta Ensembl Plants y necesita internet y una página abierta desde una dirección normal (como GitHub Pages). En visores que bloquean llamadas a internet, pega la secuencia genómica de TAIR, Ensembl Plants o NCBI. Se probó con respuestas simuladas de Ensembl; comprueba el primer gen real con la página de Ensembl."></li>
+   <li data-en="Gene search by name asks Ensembl Plants and needs internet plus a page opened from a normal address (such as GitHub Pages). Inside viewers that block internet calls, paste the genomic sequence from TAIR, Ensembl Plants or NCBI. It was tested with simulated answers and then live from the published page: it works. Still check the first gene you load against the Ensembl page." data-es="La búsqueda de genes por nombre consulta Ensembl Plants y necesita internet y una página abierta desde una dirección normal (como GitHub Pages). En visores que bloquean llamadas a internet, pega la secuencia genómica de TAIR, Ensembl Plants o NCBI. Se probó con respuestas simuladas y después en vivo desde la página publicada: funciona. Aun así, comprueba el primer gen que cargues con la página de Ensembl."></li>
    <li data-en="There is no verified 'best insert size': for Golden Gate it gives amounts, and for knock-in it shows what the literature it could check reports. Plasmid donor arm lengths for Arabidopsis could not be verified." data-es="No existe un 'tamaño de inserto óptimo' verificado: para Golden Gate da cantidades, y para knock-in muestra lo que dice la bibliografía que pudo comprobar. Las longitudes de brazos para donantes plasmídicos en Arabidopsis no se pudieron verificar."></li>
-   <li data-en="The primer check looks for exact copies, not mismatched binding, and does no genome-wide in-silico PCR. Gels are simulations (log scale, illustrative marker)." data-es="La comprobación de cebadores busca copias exactas, no uniones con mismatches, y no hace PCR in silico sobre el genoma. Los geles son simulaciones (escala logarítmica, marcador ilustrativo)."></li>
+   <li data-en="The primer-uniqueness check in the table counts exact copies; mismatched binding and extra products are checked by the in-silico PCR button (genome loaded, up to 3 mismatches, no duplex Tm for mismatches). Gels are simulations (log scale, illustrative marker)." data-es="La tabla de cebadores cuenta copias exactas; las uniones con mismatches y los productos extra se comprueban con el botón de PCR in silico (genoma cargado, hasta 3 mismatches, sin Tm del dúplex con mismatches). Los geles son simulaciones (escala logarítmica, marcador ilustrativo)."></li>
    <li data-en="Not yet validated at the bench on a real target, nor benchmarked against CRISPOR or CHOPCHOP. Compare shortlisted guides with an independent tool before ordering." data-es="Aún no validado en el laboratorio con una diana real, ni comparado con CRISPOR o CHOPCHOP. Compara las guías preseleccionadas con una herramienta independiente antes de pedir."></li>
    <li data-en="Technical warnings produced by the engine are in English." data-es="Los avisos técnicos que genera el motor están en inglés."></li>
   </ul>
   <p class="small">Python CLI + this page share the same logic (line-by-line port, tested for identical results). MIT licence · research and educational use.</p>
  </section>
+<section class="panel" id="support"><h2 data-en="Support Kerf" data-es="Apoya Kerf"></h2><p class="sub" data-en="Kerf is free and open source. If it saved you time, a star on GitHub helps other people find it." data-es="Kerf es libre y de código abierto. Si te ha ahorrado tiempo, una estrella en GitHub ayuda a que otras personas lo encuentren."></p><div class="actions" id="support-links"></div></section>
 </div></div>
 </main>
-<footer><div class="wrap">Kerf v0.9.0 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
-<div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Protocol sheet"><div class="sheet-bar"><button class="btn" id="sheet-print" data-en="Print" data-es="Imprimir"></button><button class="btn ghost" id="sheet-copy" data-en="Copy as text" data-es="Copiar como texto"></button><button class="btn ghost" id="sheet-close" data-en="Close" data-es="Cerrar"></button><span class="small" id="sheet-hint"></span></div><article id="sheet-body"></article></div>
+<footer><div class="wrap">Kerf v0.10.0 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
+<div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Protocol sheet"><div class="sheet-bar"><button class="btn" id="sheet-print" data-en="Print / PDF" data-es="Imprimir / PDF"></button><button class="btn ghost" id="sheet-md" data-en="Download .md" data-es="Descargar .md"></button><button class="btn ghost" id="sheet-copy" data-en="Copy as text" data-es="Copiar como texto"></button><select id="sheet-proj" aria-label="Project"></select><button class="btn ghost" id="sheet-save" data-en="Save to project" data-es="Guardar en proyecto"></button><button class="btn ghost" id="sheet-close" data-en="Close" data-es="Cerrar"></button><span class="small" id="sheet-hint"></span></div><article id="sheet-body"></article></div>
 <div class="toast" id="toast"></div>
 
 <script id="core-src">
@@ -560,7 +580,7 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.9.0';
+  const VERSION = '0.10.0';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -1423,11 +1443,50 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
     }).join('\n');
   }
 
+  const escHtml = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function sheetToHtml(title, S, foot) { return '<h1>' + escHtml(title) + '</h1>' + S.map(x => '<h2>' + escHtml(x.h) + '</h2><ul>' + x.lines.map(l => '<li>' + escHtml(l) + '</li>').join('') + '</ul>').join('') + '<p class="foot">' + escHtml(foot) + '</p>'; }
+  function sheetToMd(title, S, foot) { return ['# ' + title, ''].concat(...S.map(x => ['## ' + x.h, ...x.lines.map(l => '- ' + l), ''])).concat('_' + foot + '_', '').join('\n'); }
+
+  /* ---------- saved projects (kept in the browser; backup/restore as JSON). Everything read from a file is re-validated and only ever shown escaped. ---------- */
+  const STORE_LIMITS = { projects: 200, items: 200, sections: 40, lines: 200, text: 600, line: 600 };
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  const clip = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n);
+  function emptyStore() { return { v: 1, profile: { name: '', active: '' }, projects: [] }; }
+  function normaliseStore(o) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('this is not a Kerf backup file (it is not a JSON object)');
+    if (o.v !== 1) throw new Error('this is not a Kerf backup file (missing "v": 1)');
+    if (!Array.isArray(o.projects)) throw new Error('this is not a Kerf backup file (no project list)');
+    if (o.projects.length > STORE_LIMITS.projects) throw new Error('the backup has more than ' + STORE_LIMITS.projects + ' projects');
+    const seen = new Set(), uid = id => { let x = clip(id, 40).replace(/[^\w-]/g, ''); if (!x || seen.has(x)) x = newId(); seen.add(x); return x; };
+    const projects = o.projects.map((p, i) => {
+      if (!p || typeof p !== 'object') throw new Error('project ' + (i + 1) + ' is damaged');
+      const items = Array.isArray(p.items) ? p.items : []; if (items.length > STORE_LIMITS.items) throw new Error('project ' + (i + 1) + ' has more than ' + STORE_LIMITS.items + ' saved reports');
+      return { id: uid(p.id), name: clip(p.name, 80) || 'Untitled', species: clip(p.species, 80), notes: clip(p.notes, STORE_LIMITS.text), created: clip(p.created, 30),
+        items: items.map(it => ({ id: uid(it && it.id), ts: clip(it && it.ts, 30), title: clip(it && it.title, 200) || 'Report',
+          sections: (Array.isArray(it && it.sections) ? it.sections : []).slice(0, STORE_LIMITS.sections).map(sc => ({ h: clip(sc && sc.h, 120), lines: (Array.isArray(sc && sc.lines) ? sc.lines : []).slice(0, STORE_LIMITS.lines).map(l => clip(l, STORE_LIMITS.line)) })),
+          foot: clip(it && it.foot, 400) })) };
+    });
+    const active = clip(o.profile && o.profile.active, 40).replace(/[^\w-]/g, '');
+    return { v: 1, profile: { name: clip(o.profile && o.profile.name, 60), active: projects.some(p => p.id === active) ? active : '' }, projects };
+  }
+  function parseBackup(text) { let o; try { o = JSON.parse(text); } catch (e) { throw new Error('this is not a Kerf backup file (it is not valid JSON)'); } return normaliseStore(o); }
+  function mergeStores(a, b) {   // b into a: same project id keeps the union of reports; names never overwrite
+    const out = normaliseStore(JSON.parse(JSON.stringify(a))), inc = normaliseStore(JSON.parse(JSON.stringify(b)));
+    for (const p of inc.projects) { const q = out.projects.find(x => x.id === p.id); if (!q) out.projects.push(p); else for (const it of p.items) if (!q.items.some(x => x.id === it.id)) q.items.push(it); }
+    return normaliseStore(out);
+  }
+  function addReport(store, projectId, sh, ts) {
+    const p = store.projects.find(x => x.id === projectId); if (!p) throw new Error('choose or create a project first');
+    if (p.items.length >= STORE_LIMITS.items) throw new Error('this project already has ' + STORE_LIMITS.items + ' reports: delete some first');
+    p.items.push({ id: newId(), ts: ts || '', title: clip(sh.title, 200), sections: sh.sections.map(x => ({ h: x.h, lines: x.lines.slice() })), foot: sh.foot }); return store;
+  }
+
   /* ---------- printable protocol sheet (pure: returns structured sections, plain text and HTML) ---------- */
   function protocolSheet(d) {
     if (!d || !d.guide || !/^[ACGT]{20}$/.test(String(d.guide.seq || '').toUpperCase())) throw new Error('the protocol sheet needs a 20-nt guide sequence (A/C/G/T)');
     const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const g = d.guide, S = [], num = (v, n = 1) => (Number.isFinite(+v) ? (+v).toFixed(n) : '?');
+    if ((d.project && (d.project.name || d.project.species || d.project.notes)) || d.author) S.push({ h: 'Project', lines: [d.author && 'author: ' + d.author, d.project && d.project.name && 'name: ' + d.project.name, d.project && d.project.species && 'species / target: ' + d.project.species, d.project && d.project.notes && 'notes: ' + d.project.notes].filter(Boolean) });
     const L = ['sequence 5\'-' + g.seq.toUpperCase() + '-3\' + PAM ' + (g.pam || '?')];
     if (g.locus) L.push('locus ' + g.locus);
     L.push('tier ' + (g.tier || '?') + ' · design score ' + (g.designScore ?? '?') + (g.specificity != null ? ' · specificity ' + num(g.specificity, 0) : ''));
@@ -1451,11 +1510,14 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
           'wild type: ' + c.wt.join(' + ') + ' bp', 'heterozygote: ' + hz.join(' + ') + ' bp', 'edited (site lost): ' + c.edited.join(' + ') + ' bp'] });
       } else S.push({ h: 'Digest of the PCR product', lines: ['no enzyme gives a clean digest for this guide: genotype the amplicon by sequencing'] });
     } else S.push({ h: 'Genotyping PCR', lines: ['not available (no primer pair or the assay was not computed)'] });
+    if (d.isp) { const r = d.isp; S.push({ h: 'In silico PCR on the loaded genome', lines: [r.say, 'settings: up to ' + r.settings.maxMM + ' mismatches, exact 3\' end of ' + r.settings.strict3 + ' nt, products up to ' + r.settings.maxSize + ' bp', 'binding sites: fwd ' + r.sitesFwd.length + ', rev ' + r.sitesRev.length].concat(r.products.slice(0, 8).map(x => (x.intended ? 'product ' : 'extra ') + x.size + ' bp, ' + x.mm + ' mm, ' + x.chrom + ':' + x.start + '-' + x.end)) }); }
+    if (d.multiplex) { const m = d.multiplex; S.push({ h: 'Two guides in one vector (multiplex)', lines: ['template: ' + m.template, 'product about ' + m.amplicon + ' bp; BsaI overhangs ' + m.overhangs.join(' / ')].concat(Object.entries(m.primers).map(([k, v]) => k + ' 5\'-' + v + '-3\''), m.warnings.map(w => 'warning: ' + w), ['primer layout rebuilt from published sets of this scheme; template sequence not checked']) }); }
     const foot = 'Made with Kerf' + (d.version ? ' v' + d.version : '') + (d.date ? ' · ' + d.date : '') + '. Sizes are simulated: confirm edited plants by sequencing. Temperatures marked "usual value" or "heuristic" are not verified.';
-    const title = 'Protocol sheet · guide ' + (g.id || g.seq.toUpperCase());
+    const title = 'Editing report · guide ' + (g.id || g.seq.toUpperCase());
     const text = [title, ''].concat(...S.map(x => ['== ' + x.h + ' ==', ...x.lines, ''])).concat(foot).join('\n');
-    const html = '<h1>' + esc(title) + '</h1>' + S.map(x => '<h2>' + esc(x.h) + '</h2><ul>' + x.lines.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>').join('') + '<p class="foot">' + esc(foot) + '</p>';
-    return { title, sections: S, text, html, foot };
+    const html = sheetToHtml(title, S, foot);
+    const md = sheetToMd(title, S, foot);
+    return { title, sections: S, text, html, md, foot };
   }
 
   /* ---------- two guides in one vector (Xing et al. 2014, BMC Plant Biol 14:327) ----------
@@ -1489,6 +1551,73 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
     parts.forEach((p, i) => { s += `<rect x="${x}" y="24" width="${w[i]}" height="34" rx="6" fill="${p[1]}" opacity=".85"/><text x="${x + w[i] / 2}" y="46" text-anchor="middle" font-size="11" fill="#fff" font-family="system-ui,sans-serif">${p[0]}</text>`; x += w[i] + gap; });
     const bs = `<text x="8" y="14" font-size="11" fill="currentColor" font-family="system-ui,sans-serif">BsaI Golden Gate: cassette ≈ ${plan.amplicon} bp (not to scale)</text>`;
     return `<svg viewBox="0 0 ${x + 8} 72" width="100%" role="img" aria-label="Two-guide cassette">${bs}${s}</svg>`;
+  }
+
+  /* ---------- in silico PCR on a loaded genome, with mismatches ----------
+     A primer binds where it matches with at most maxMM mismatches and an exact 3' end (the last strict3 nt).
+     Seeds: with maxMM mismatches at least one of maxMM+1 equal chunks of the primer is exact, so every site is found. */
+  function primerSites(chroms, primer, maxMM = 2, strict3 = 4, cap = 4e6) {
+    const p = String(primer || '').toUpperCase().replace(/\s/g, '');
+    if (!/^[ACGT]+$/.test(p)) throw new Error('primer must contain only A, C, G, T');
+    if (!Number.isInteger(maxMM) || maxMM < 0 || maxMM > 4) throw new Error('mismatches must be a whole number from 0 to 4');
+    const L = p.length, k = Math.floor(L / (maxMM + 1));
+    if (k < 4) throw new Error(`primer of ${L} nt is too short to search with ${maxMM} mismatches (it needs at least ${4 * (maxMM + 1)} nt)`);
+    if (strict3 >= L) strict3 = L - 1;
+    const rp = revcomp(p), out = new Map(); let checked = 0;
+    for (const { name, seq } of chroms) {
+      for (const strand of ['+', '-']) {
+        const q = strand === '+' ? p : rp;                     // what the genome (+ strand) must look like
+        for (let c = 0; c <= maxMM; c++) {
+          const o = c * k, chunk = q.slice(o, o + k);
+          let j = seq.indexOf(chunk);
+          while (j !== -1) {
+            if (++checked > cap) throw new Error('too many candidate sites: lower the number of mismatches or use a longer primer');
+            const st = j - o;
+            if (st >= 0 && st + L <= seq.length) {
+              let mm = 0; const pos = [];
+              for (let i = 0; i < L; i++) if (seq[st + i] !== q[i]) { mm++; pos.push(strand === '+' ? i : L - 1 - i); if (mm > maxMM) break; }
+              if (mm <= maxMM) {
+                const bad3 = pos.some(i => i >= L - strict3);   // positions are in primer coordinates, 3' end = high index
+                if (!bad3) { const key = name + ':' + st + strand; if (!out.has(key)) out.set(key, { chrom: name, start: st + 1, end: st + L, strand, mm, mmPos: pos.sort((a, b) => a - b) }); }
+              }
+            }
+            j = seq.indexOf(chunk, j + 1);
+          }
+        }
+      }
+    }
+    return [...out.values()].sort((a, b) => a.mm - b.mm || (a.chrom < b.chrom ? -1 : a.chrom > b.chrom ? 1 : a.start - b.start));
+  }
+  function insilicoPcr(chroms, fwd, rev, o = {}) {
+    const maxMM = o.maxMM ?? 2, maxSize = o.maxSize ?? 5000, strict3 = o.strict3 ?? 4, fT = o.fwdTail || 0, rT = o.revTail || 0;
+    if (!Array.isArray(chroms) || !chroms.length) throw new Error('load a genome first (Guides tab, "Optional: genome")');
+    if (!Number.isInteger(maxSize) || maxSize < 50 || maxSize > 1e6) throw new Error('maximum product size must be between 50 and 1000000 bp');
+    const clean = (x, nm) => { const v = String(x || '').toUpperCase().replace(/\s/g, ''); if (!v) throw new Error(`primer ${nm} is empty`); if (!/^[ACGT]+$/.test(v)) throw new Error(`primer ${nm} has letters other than A, C, G, T`); return v; };
+    const F = clean(fwd, 'fwd'), R = clean(rev, 'rev');
+    if (fT < 0 || rT < 0 || fT > F.length - 8 || rT > R.length - 8) throw new Error('a 5\' tail must leave at least 8 nt of primer that anneals');
+    const sf = primerSites(chroms, F.slice(fT), maxMM, strict3).map(x => ({ ...x, primer: 'fwd' })), sr = primerSites(chroms, R.slice(rT), maxMM, strict3).map(x => ({ ...x, primer: 'rev' }));
+    const all = sf.concat(sr), plus = all.filter(x => x.strand === '+'), minus = all.filter(x => x.strand === '-'), prods = [];
+    const byChrom = new Map(); for (const b of minus) { if (!byChrom.has(b.chrom)) byChrom.set(b.chrom, []); byChrom.get(b.chrom).push(b); }
+    for (const arr of byChrom.values()) arr.sort((x, y) => x.end - y.end);
+    for (const a of plus) {
+      const arr = byChrom.get(a.chrom); if (!arr) continue;
+      let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].end < a.start + 1) lo = m + 1; else hi = m; }
+      for (let i = lo; i < arr.length; i++) {
+        const b = arr[i], size = b.end - a.start + 1 + (a.primer === 'fwd' ? fT : rT) + (b.primer === 'fwd' ? fT : rT);
+        if (b.end - a.start + 1 > maxSize) break;
+        if (prods.length >= 20000) throw new Error('more than 20000 possible products: the primers bind in repeats, so they will not give a clean band');
+        prods.push({ chrom: a.chrom, start: a.start, end: b.end, size, pair: a.primer + '+' + b.primer, mm: a.mm + b.mm, intended: a.primer !== b.primer });
+      }
+    }
+    prods.sort((x, y) => x.mm - y.mm || x.size - y.size);
+    let hit = null;
+    if (o.expect) hit = prods.find(x => x.intended && x.chrom === o.expect.chrom && x.start <= o.expect.pos && x.end >= o.expect.pos) || null;
+    else hit = prods.find(x => x.intended && x.mm === 0) || null;
+    const extra = prods.filter(x => x !== hit);
+    const verdict = !prods.length ? 'none' : !hit ? 'offtarget-only' : extra.length ? 'multiple' : 'unique';
+    const say = { none: 'no product: the primers do not amplify anything in this genome with these settings', 'offtarget-only': 'the expected product is not formed, but other products are: do not use this pair',
+      multiple: `${1 + extra.length} products: the expected one (${hit && hit.size} bp) plus ${extra.length} more (${extra.slice(0, 4).map(x => x.size + ' bp, ' + x.mm + ' mm').join('; ')}${extra.length > 4 ? '; ...' : ''}): expect extra bands`, unique: `a single band of ${hit && hit.size} bp (${hit && hit.mm} mismatches in total)` }[verdict];
+    return { verdict, say, intended: hit, products: prods, sitesFwd: sf, sitesRev: sr, settings: { maxMM, strict3, maxSize } };
   }
 
   /* ---------- gene lookup by name (Ensembl REST; works only where the browser may call rest.ensembl.org) ---------- */
@@ -1621,7 +1750,7 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
     classify, explain, sortKey, cmpArr, TIER_ORDER, ENZYMES, findSites, fragments, spanningEnzymes, cutAfter, cutIndex, PRESETS, designOligos, TYPE_IIS, scanSlot, slotOk,
     vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, primerHits, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
     GG, ggProgram, pmolOf, ngOf, ggCalc, internalSites, ggPrimers, slotGeometry, simulateGG, pcrProducts, colonyPcr, digestSizes, deletionPlan, knockinPlan, ADVICE, cdsInfo,
-    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelLayout, gelMarkerSvg, bracket, suggestGel, gelLanesText, protocolSheet, multiplexPrimers, multiplexPlan, multiplexMapSvg, MX, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
+    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelLayout, gelMarkerSvg, bracket, primerSites, insilicoPcr, sheetToHtml, sheetToMd, emptyStore, normaliseStore, parseBackup, mergeStores, addReport, newId, suggestGel, gelLanesText, protocolSheet, multiplexPrimers, multiplexPlan, multiplexMapSvg, MX, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
 });
 
 </script>
@@ -1857,11 +1986,11 @@ function setLang(l) {
 $('l-en').onclick = () => setLang('en'); $('l-es').onclick = () => setLang('es');
 function setTheme(t) { document.documentElement.setAttribute('data-theme', t); store.set('gl_theme', t); }
 $('theme').onclick = () => { const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); setTheme(cur === 'dark' ? 'light' : 'dark'); };
-const VIEWS = ['home', 'guides', 'insert', 'primers', 'pcr', 'gel', 'route', 'about'];
+const VIEWS = ['home', 'guides', 'insert', 'primers', 'pcr', 'gel', 'projects', 'route', 'about'];
 function go(v) {
   VIEWS.forEach(u => $('view-' + u).classList.toggle('on', u === v));
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-  if (v === 'insert') refreshInsert(); if (v === 'primers') refreshPrimers(); if (v === 'route') renderRoute();
+  if (v === 'insert') refreshInsert(); if (v === 'primers') refreshPrimers(); if (v === 'route') renderRoute(); if (v === 'projects') renderProjects();
   window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(observeReveal, 60); startCounters();
 }
 document.querySelectorAll('[data-view],[data-go]').forEach(el => el.onclick = () => go(el.dataset.view || el.dataset.go));
@@ -1964,7 +2093,8 @@ function makeApi(GL) {
     },
     async buildAssay(a) { return GL.buildAssay(a.g, a.ctx, a.ctxStart, genome, a.pol); },
     async knockinPlan(a) { return GL.knockinPlan(a.ctx, a.cutLocal, a.ins, a.al, a.ar, genome); },
-    async deletionPlan(a) { return GL.deletionPlan(a.ctx, a.ca, a.cb, genome); }
+    async deletionPlan(a) { return GL.deletionPlan(a.ctx, a.ca, a.cb, genome); },
+    async insilicoPcr(a) { if (!genome) throw new Error('Load a genome first (Guides tab, "Optional: genome").'); return GL.insilicoPcr(genome, a.fwd, a.rev, a.opts); }
   };
 }
 const Heavy = (() => {
@@ -2114,37 +2244,135 @@ function copyBtn(text) { return `<button class="copy" onclick="try{navigator.cli
 function planHtml(plan) {
   return `<pre>${esc(plan.steps.map(tx).join('\n'))}</pre>` + (plan.warnings.length ? `<div class="note">${plan.warnings.map(w => '⚠ ' + esc(w)).join('<br>')}</div>` : '') + `<details><summary>Notes and sources</summary><ul class="n">${plan.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>`;
 }
-/* ---------- printable protocol sheet ---------- */
-let sheetText = '';
+/* ---------- saved projects (browser storage, with JSON backup) ---------- */
+const kstore = (() => {
+  let data = null, ok = true;
+  try { const k = '__kerf_t'; localStorage.setItem(k, '1'); localStorage.removeItem(k); } catch (e) { ok = false; }
+  const load = () => { if (data) return data; try { const t = ok ? localStorage.getItem('kerf.v1') : null; data = t ? GL.parseBackup(t) : GL.emptyStore(); } catch (e) { data = GL.emptyStore(); } return data; };
+  const save = () => { if (!ok) return false; try { localStorage.setItem('kerf.v1', JSON.stringify(data)); return true; } catch (e) { ok = false; return false; } };
+  return { load, save, set: d => { data = d; return save(); }, get ok() { return ok; } };
+})();
+function download(name, text, mime) {
+  const url = URL.createObjectURL(new Blob([text], { type: mime || 'text/plain' })), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+const fileSafe = x => String(x || 'kerf').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'kerf';
+const today = () => new Date().toISOString().slice(0, 10);
+
+/* ---------- printable protocol sheet / editing report ---------- */
+let sheetCur = null, sheetCtx = null;
+function activeProject() { const d = kstore.load(); return d.projects.find(p => p.id === d.profile.active) || null; }
+function buildSheet() {
+  const { r, g, vec } = sheetCtx, a = app.sel && app.sel.row === r ? app.sel.assay : null;
+  let oligos = null, gg = null;
+  if (vec) { try { oligos = GL.designOligos(g.seq, vec, g.id); } catch (e) { oligos = null; }
+    const en = String(vec.enzyme || '').match(/^[A-Za-z0-9]+/); if (en) { try { gg = GL.ggProgram(en[0], 1); } catch (e) { gg = null; } } }
+  const polEl = $('apol'), pj = activeProject(), d0 = kstore.load();
+  const pair = a ? a.pair.fwd.seq + '/' + a.pair.rev.seq : '';
+  const sh = GL.protocolSheet({ guide: { seq: g.seq, pam: g.pam, id: g.id, locus: GL.locus(g), tier: r.tier, designScore: g.designScore, specificity: r.s ? r.s.specificity : null, rflp: g.rflp },
+    oligos, vector: vec ? { name: vec.name, enzyme: vec.enzyme } : null, gg,
+    assay: a ? { polymerase: polEl ? polEl.value : '', pair: a.pair, ampliconBp: a.ampliconSeq.length, pcr: a.pcr, chosen: a.chosen } : null,
+    isp: a && lastIsp && lastIsp.key === pair ? lastIsp.r : null, multiplex: lastMx && lastMx.seqs.includes(g.seq) ? lastMx.plan : null,
+    project: pj ? { name: pj.name, species: pj.species, notes: pj.notes } : null, author: d0.profile.name,
+    version: GL.VERSION, date: today() });
+  let html = sh.html;
+  if (a && a.chosen) { const c = a.chosen;
+    const gel = GL.gelLanesSvg([{ label: T('wild type', 'silvestre'), sizes: c.wt }, { label: T('heterozyg.', 'heterocigoto'), sizes: [...c.wt, ...c.edited] }, { label: T('edited', 'editado'), sizes: c.edited }]);
+    html = html.replace('<p class="foot">', `<h2>${T('Expected gel (simulation)', 'Gel esperado (simulación)')}</h2><div class="gel">${gel}</div><p class="foot">`); }
+  return { sh, html, hasAssay: !!a };
+}
+function fillSheetProjects() {
+  const d = kstore.load(), sel = $('sheet-proj');
+  sel.innerHTML = `<option value="">${T('No project', 'Sin proyecto')}</option>` + d.projects.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('') + `<option value="__new">${T('+ New project...', '+ Nuevo proyecto...')}</option>`;
+  sel.value = d.profile.active || '';
+}
+function showSheet() {
+  const b = buildSheet(); sheetCur = b.sh; $('sheet-body').innerHTML = b.html;
+  $('sheet-hint').textContent = b.hasAssay ? '' : T('The genotyping assay was not ready, so this sheet has no PCR section.', 'El ensayo de genotipado no estaba listo, así que la hoja no incluye la PCR.');
+}
 function openSheet(r, g, vec) {
   try {
-    const a = app.sel && app.sel.row === r ? app.sel.assay : null;
-    let oligos = null, gg = null;
-    if (vec) { try { oligos = GL.designOligos(g.seq, vec, g.id); } catch (e) { oligos = null; }
-      const en = String(vec.enzyme || '').match(/^[A-Za-z0-9]+/); if (en) { try { gg = GL.ggProgram(en[0], 1); } catch (e) { gg = null; } } }
-    const polEl = $('apol');
-    const sh = GL.protocolSheet({ guide: { seq: g.seq, pam: g.pam, id: g.id, locus: GL.locus(g), tier: r.tier, designScore: g.designScore, specificity: r.s ? r.s.specificity : null, rflp: g.rflp },
-      oligos, vector: vec ? { name: vec.name, enzyme: vec.enzyme } : null, gg,
-      assay: a ? { polymerase: polEl ? polEl.value : '', pair: a.pair, ampliconBp: a.ampliconSeq.length, pcr: a.pcr, chosen: a.chosen } : null,
-      version: GL.VERSION, date: new Date().toISOString().slice(0, 10) });
-    let html = sh.html;
-    if (a && a.chosen) { const c = a.chosen;
-      const gel = GL.gelLanesSvg([{ label: T('wild type', 'silvestre'), sizes: c.wt }, { label: T('heterozyg.', 'heterocigoto'), sizes: [...c.wt, ...c.edited] }, { label: T('edited', 'editado'), sizes: c.edited }]);
-      html = html.replace('<p class="foot">', `<h2>${T('Expected gel (simulation)', 'Gel esperado (simulación)')}</h2><div class="gel">${gel}</div><p class="foot">`); }
-    sheetText = sh.text; $('sheet-body').innerHTML = html; $('sheet').classList.remove('hidden'); $('sheet').scrollTop = 0; document.body.style.overflow = 'hidden';
-    $('sheet-hint').textContent = a ? '' : T('The genotyping assay was not ready, so this sheet has no PCR section.', 'El ensayo de genotipado no estaba listo, así que la hoja no incluye la PCR.');
+    sheetCtx = { r, g, vec }; fillSheetProjects(); showSheet();
+    $('sheet').classList.remove('hidden'); $('sheet').scrollTop = 0; document.body.style.overflow = 'hidden';
   } catch (e) { toast(esc(tx(e.message))); }
 }
 function closeSheet() { $('sheet').classList.add('hidden'); document.body.style.overflow = ''; }
 $('sheet-close').onclick = closeSheet;
-$('sheet-copy').onclick = () => copyText(sheetText);
+$('sheet-copy').onclick = () => copyText(sheetCur ? sheetCur.text : '');
+$('sheet-md').onclick = () => { if (!sheetCur) return; download(fileSafe(sheetCur.title) + '.md', sheetCur.md, 'text/markdown'); };
+$('sheet-proj').onchange = () => {
+  const sel = $('sheet-proj'), d = kstore.load();
+  if (sel.value === '__new') { closeSheet(); go('projects'); $('pj-new-name').focus(); return; }
+  d.profile.active = sel.value; kstore.save(); showSheet();
+};
+$('sheet-save').onclick = () => {
+  try {
+    const d = kstore.load(); if (!d.profile.active) throw new Error(T('choose or create a project first', 'elige o crea primero un proyecto'));
+    GL.addReport(d, d.profile.active, sheetCur, today()); const ok = kstore.save();
+    toast(ok ? T('Saved in your project.', 'Guardado en tu proyecto.') : T('Saved for this session only: this browser does not allow storing data. Export a backup from the Projects tab.', 'Guardado solo en esta sesión: este navegador no permite almacenar datos. Exporta una copia desde Proyectos.'));
+  } catch (e) { toast(esc(tx(e.message))); }
+};
 $('sheet-print').onclick = () => {
   document.body.classList.add('printing-sheet');
   const done = () => document.body.classList.remove('printing-sheet'); window.addEventListener('afterprint', done, { once: true });
-  try { window.print(); } catch (e) { done(); toast(T('Printing is blocked here: use Copy as text, or open the page in its own tab.', 'Aquí está bloqueada la impresión: usa Copiar como texto, o abre la página en su propia pestaña.')); }
+  try { window.print(); } catch (e) { done(); toast(T('Printing is blocked here: use Download .md or Copy as text, or open the page in its own tab.', 'Aquí está bloqueada la impresión: usa Descargar .md o Copiar como texto, o abre la página en su propia pestaña.')); }
   setTimeout(done, 4000);
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').classList.contains('hidden')) closeSheet(); });
+
+/* ---------- Projects tab ---------- */
+let pjOpen = null;
+function renderProjects() {
+  const d = kstore.load();
+  $('pj-where').className = 'note' + (kstore.ok ? '' : ' err');
+  $('pj-where').textContent = kstore.ok ? T('There is no account or server: your projects are saved only in this browser, on this device. Export a backup now and then (and to move to another device).', 'No hay cuenta ni servidor: tus proyectos se guardan solo en este navegador, en este dispositivo. Exporta una copia de vez en cuando (y para pasarlos a otro dispositivo).')
+    : T('This browser (or viewer) does not allow saving data, so projects last only until you close the page. Export a backup before leaving.', 'Este navegador (o visor) no permite guardar datos, así que los proyectos duran solo hasta cerrar la página. Exporta una copia antes de salir.');
+  if (document.activeElement !== $('pj-name')) $('pj-name').value = d.profile.name;
+  $('pj-list').innerHTML = d.projects.length ? d.projects.map(p => `<section class="panel" data-pid="${esc(p.id)}"><h2>${esc(p.name)} ${d.profile.active === p.id ? `<span class="tag v">${T('active', 'activo')}</span>` : ''}</h2>
+    <p class="small">${esc(p.species)}${p.species && p.created ? ' · ' : ''}${esc(p.created)}</p>${p.notes ? `<p>${esc(p.notes)}</p>` : ''}
+    <div class="actions"><button class="btn ghost" data-act="activate">${T('Make active', 'Hacer activo')}</button><button class="btn ghost" data-act="delp">${T('Delete project', 'Borrar proyecto')}</button></div>
+    ${p.items.length ? `<table><tr><th>${T('Saved report', 'Informe guardado')}</th><th>${T('Date', 'Fecha')}</th><th></th></tr>${p.items.map(it => `<tr data-iid="${esc(it.id)}"><td>${esc(it.title)}</td><td>${esc(it.ts)}</td><td><button class="btn ghost" data-act="view">${T('View', 'Ver')}</button> <button class="btn ghost" data-act="md">.md</button> <button class="btn ghost" data-act="deli">${T('Delete', 'Borrar')}</button></td></tr>`).join('')}</table>` : `<p class="small">${T('No saved reports yet. Open a guide, press "Protocol sheet" and "Save to project".', 'Aún no hay informes guardados. Abre una guía, pulsa "Hoja de protocolo" y "Guardar en proyecto".')}</p>`}</section>`).join('')
+    : `<div class="note">${T('No projects yet. Create one above.', 'Aún no hay proyectos. Crea uno arriba.')}</div>`;
+}
+$('pj-list').onclick = e => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  const pe = btn.closest('[data-pid]'), d = kstore.load(), p = d.projects.find(x => x.id === pe.dataset.pid); if (!p) return;
+  const ie = btn.closest('[data-iid]'), it = ie && p.items.find(x => x.id === ie.dataset.iid), act = btn.dataset.act;
+  if (act === 'activate') { d.profile.active = p.id; kstore.save(); }
+  else if (act === 'view' && it) { sheetCur = { title: it.title, sections: it.sections, foot: it.foot, md: GL.sheetToMd(it.title, it.sections, it.foot), text: it.sections.reduce((a, x) => a + `== ${x.h} ==\n${x.lines.join('\n')}\n\n`, it.title + '\n\n') + it.foot };
+    sheetCtx = null; $('sheet-body').innerHTML = GL.sheetToHtml(it.title, it.sections, it.foot); fillSheetProjects(); $('sheet-hint').textContent = T('Saved report (read only).', 'Informe guardado (solo lectura).'); $('sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden'; return; }
+  else if (act === 'md' && it) download(fileSafe(p.name + '-' + it.title) + '.md', GL.sheetToMd(it.title, it.sections, it.foot), 'text/markdown');
+  else if (act === 'deli' || act === 'delp') { if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = T('Sure? Click again', '¿Seguro? Pulsa otra vez'); setTimeout(() => { btn.dataset.sure = ''; renderProjects(); }, 4000); return; }
+    if (act === 'delp') { d.projects = d.projects.filter(x => x !== p); if (d.profile.active === p.id) d.profile.active = ''; } else p.items = p.items.filter(x => x !== it); kstore.save(); }
+  renderProjects();
+};
+$('pj-create').onclick = () => {
+  const m = $('pj-msg'), name = $('pj-new-name').value.trim();
+  try {
+    if (!name) throw new Error(T('give the project a name', 'ponle un nombre al proyecto'));
+    const d = kstore.load(); if (d.projects.length >= 200) throw new Error(T('there are already 200 projects: delete some first', 'ya hay 200 proyectos: borra alguno primero'));
+    const p = { id: GL.newId(), name: name.slice(0, 80), species: $('pj-new-sp').value.trim().slice(0, 80), notes: $('pj-new-notes').value.trim().slice(0, 600), created: today(), items: [] };
+    d.projects.push(p); d.profile.active = p.id; const ok = kstore.save();
+    $('pj-new-name').value = $('pj-new-sp').value = $('pj-new-notes').value = ''; m.innerHTML = ok ? '' : `<div class="note err">${T('Created, but this browser does not allow storing data: export a backup before leaving.', 'Creado, pero este navegador no permite guardar datos: exporta una copia antes de salir.')}</div>`; renderProjects();
+  } catch (e) { m.innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
+};
+$('pj-name').oninput = () => { const d = kstore.load(); d.profile.name = $('pj-name').value.slice(0, 60); kstore.save(); };
+$('pj-export').onclick = () => download('kerf-backup-' + today() + '.json', JSON.stringify(kstore.load(), null, 1), 'application/json');
+$('pj-import').onchange = async e => {
+  const f = e.target.files[0], m = $('pj-msg'); e.target.value = ''; if (!f) return;
+  try {
+    if (f.size > 5e6) throw new Error(T('the file is larger than 5 MB: it is not a Kerf backup', 'el archivo pesa más de 5 MB: no es una copia de Kerf'));
+    const inc = GL.parseBackup(await f.text()), merged = GL.mergeStores(kstore.load(), inc); kstore.set(merged);
+    m.innerHTML = `<div class="note">${T('Imported', 'Importado')}: ${inc.projects.length} ${T('projects', 'proyectos')}.</div>`; renderProjects();
+  } catch (err) { m.innerHTML = `<div class="note err">${esc(tx(err.message))}</div>`; }
+};
+const SUPPORT = { repo: 'https://github.com/Print-Samuel/kerf', sponsors: '', kofi: '', other: '' };
+(function () {
+  const L = [`<a class="btn" href="${SUPPORT.repo}" target="_blank" rel="noopener">★ ${T('Star on GitHub', 'Dar una estrella en GitHub')}</a>`];
+  if (SUPPORT.sponsors) L.push(`<a class="btn ghost" href="${SUPPORT.sponsors}" target="_blank" rel="noopener">${T('Sponsor on GitHub', 'Patrocinar en GitHub')}</a>`);
+  if (SUPPORT.kofi) L.push(`<a class="btn ghost" href="${SUPPORT.kofi}" target="_blank" rel="noopener">${T('Leave a tip', 'Dejar una propina')}</a>`);
+  $('support-links').innerHTML = L.join(' ');
+})();
 /* ---------- guide detail ---------- */
 const app = { sel: null, pasteVec: '' };
 async function ctxFor(gs) {
@@ -2153,6 +2381,28 @@ async function ctxFor(gs) {
   return { ctx: state.records.find(x => x.name === g0.chrom).seq, ctxStart: 1 };
 }
 const cutLocalOf = (g, ctxStart) => GL.cutAfter(g.start, g.strand) - ctxStart + 1;
+/* ---------- in silico PCR on the loaded genome ---------- */
+function ispControls(id) {
+  return `<div class="isp-box" id="${id}-box"><div class="row" style="align-items:end"><div><label>${T('Mismatches allowed', 'Mismatches permitidos')}</label><select id="${id}-mm"><option>0</option><option>1</option><option selected>2</option><option>3</option></select></div><div><label>${T('Largest product (bp)', 'Producto máximo (pb)')}</label><input id="${id}-max" type="number" value="5000" min="50"></div><div><button type="button" class="btn ghost" id="${id}" data-en="Check on the genome" data-es="Comprobar en el genoma">${T('Check on the genome', 'Comprobar en el genoma')}</button></div></div><div id="${id}-out"></div></div>`;
+}
+function ispRender(r) {
+  const cls = r.verdict === 'unique' ? 'ok' : r.verdict === 'none' ? 'err' : 'warn';
+  let h = `<div class="note ${cls === 'ok' ? '' : cls}"><b>${{ unique: T('One band', 'Una banda'), multiple: T('More than one band', 'Más de una banda'), none: T('No band', 'Ninguna banda'), 'offtarget-only': T('Wrong product', 'Producto equivocado') }[r.verdict]}</b>: ${esc(tx(r.say))}</div>`;
+  h += `<p class="small">${T('Binding sites', 'Sitios de unión')}: fwd ${r.sitesFwd.length} · rev ${r.sitesRev.length} (${T('exact 3\' end of 4 nt, up to', 'extremo 3\' exacto de 4 nt, hasta')} ${r.settings.maxMM} mismatches).</p>`;
+  if (r.products.length) h += `<table class="tbl"><tr><th>${T('Product', 'Producto')}</th><th>bp</th><th>mm</th><th>${T('Where', 'Dónde')}</th></tr>${r.products.slice(0, 12).map(x => `<tr><td>${x === r.intended ? T('expected', 'esperado') : T('extra', 'extra')}</td><td>${x.size}</td><td>${x.mm}</td><td class="mono">${esc(x.chrom)}:${x.start}-${x.end}</td></tr>`).join('')}</table>${r.products.length > 12 ? `<p class="small">+${r.products.length - 12} ${T('more', 'más')}</p>` : ''}`;
+  return h;
+}
+function ispBind(id, getArgs) {
+  $(id).onclick = async () => {
+    const out = $(id + '-out'); out.innerHTML = `<p class="small">${T('Searching the genome...', 'Buscando en el genoma...')}</p>`;
+    try {
+      if (!ginfo) throw new Error(T('Load a genome first (Guides tab, "Optional: genome").', 'Carga primero un genoma (pestaña Guías, "Opcional: genoma").'));
+      const a = getArgs(), r = await Heavy.call('insilicoPcr', { fwd: a.fwd, rev: a.rev, opts: { maxMM: +$(id + '-mm').value, maxSize: +$(id + '-max').value, expect: a.expect, fwdTail: a.fwdTail, revTail: a.revTail } });
+      lastIsp = { key: a.fwd + '/' + a.rev, r }; out.innerHTML = ispRender(r);
+    } catch (e) { out.innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
+  };
+}
+let lastIsp = null, lastMx = null;
 /* ---------- hand a set of lanes to the gel simulator ---------- */
 function viewInGel(lanes) {
   try {
@@ -2175,7 +2425,7 @@ async function selectGuide(i) {
     const inserted = o.inserted[0] !== g.seq[0] ? `<span class="mm">${o.inserted[0]}</span>${o.inserted.slice(1)}` : o.inserted;
     oligo = `<div class="seqline"><span class="lab">forward</span><span class="mono">5'-${o.forward}-3'</span>${copyBtn(o.forward)}</div><div class="seqline"><span class="lab">reverse</span><span class="mono">5'-${o.reverse}-3'</span>${copyBtn(o.reverse)}</div><p class="small">Vector: ${esc(currentVector.name)} · ${T('transcribed guide', 'guía transcrita')} ${inserted}</p>` + o.notes.map(n => `<div class="note">${esc(n)}</div>`).join('');
   } catch (e) { oligo = `<div class="note err">${esc(e.message)}</div>`; } }
-  d.innerHTML = `<h2>${g.seq} <span class="small">${g.pam} · ${esc(GL.locus(g))}</span></h2><span class="pill ${r.tier}">${r.tier}</span> <span class="small">design ${g.designScore}${r.s ? ' · specificity ' + r.s.specificity.toFixed(0) : ''}</span> <button type="button" class="btn ghost" id="sheet-open" style="margin-left:8px" data-en="Protocol sheet" data-es="Hoja de protocolo">${T('Protocol sheet', 'Hoja de protocolo')}</button>
+  d.innerHTML = `<h2>${g.seq} <span class="small">${g.pam} · ${esc(GL.locus(g))}</span></h2><span class="pill ${r.tier}">${r.tier}</span> <span class="small">design ${g.designScore}${r.s ? ' · specificity ' + r.s.specificity.toFixed(0) : ''}</span> <button type="button" class="btn ghost" id="sheet-open" style="margin-left:8px" data-en="Report &amp; protocol" data-es="Informe y protocolo">${T('Report & protocol', 'Informe y protocolo')}</button>
   <div id="map" style="margin-top:10px"></div><div id="cdsbox"></div>
   <div class="detail two" style="margin-top:12px"><div class="card"><h3>${T('Oligos to order', 'Oligos para pedir')}</h3>${oligo}</div><div class="card" id="assay"><h3>${T('Genotyping assay', 'Ensayo de genotipado')}</h3><p class="small">${T('Designing primers...', 'Diseñando cebadores...')}</p></div></div><div id="gclone"></div>`;
   d.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2216,7 +2466,9 @@ async function selectGuide(i) {
       } else h += `<div class="note">${T('No enzyme in the list gives a clean digest for this guide. Genotype the amplicon by sequencing, or pick a guide marked digest-genotypable.', 'Ninguna enzima de la lista da una digestión limpia para esta guía. Genotipa el amplicón por secuenciación o elige una guía marcada como genotipable por digestión.')}</div>`;
       h += `<h3 style="margin-top:12px">${T('PCR programme', 'Programa de PCR')}</h3>` + planHtml(a.pcr) + warnList(p.warnings);
       h += `<p class="small">${T('The gel is a simulation. Confirm edited plants by sequencing.', 'El gel es una simulación. Confirma las plantas editadas por secuenciación.')}</p>`;
+      h += `<h3 style="margin-top:14px">${T('Do the primers give one band on the genome?', '¿Dan los cebadores una sola banda en el genoma?')}</h3>` + ispControls('isp-a');
       box.innerHTML = h; const sel = $('apol'); sel.value = pol; sel.onchange = () => render(sel.value);
+      ispBind('isp-a', () => ({ fwd: p.fwd.seq, rev: p.rev.seq, expect: state && state.region ? { chrom: g.chrom, pos: g.start } : undefined }));
       if ($('gel-assay') && a.chosen) $('gel-assay').onclick = () => { const o = a.chosen, n = a.ampliconSeq.length;
         viewInGel([{ label: T('undigested', 'sin cortar'), sizes: [n] }, { label: T('wild type', 'silvestre'), sizes: o.wt }, { label: T('heterozyg.', 'heterocigoto'), sizes: [...o.wt, ...o.edited] }, { label: T('edited', 'editado'), sizes: o.edited }]); };
       // locus map around the amplicon
@@ -2372,7 +2624,7 @@ $('mx-go').onclick = () => {
     h += `<div class="note">${tagHtml('l')} ${T('The primer layout was rebuilt from published sets of this scheme (it reproduces two of them exactly); the original supplementary table could not be read, and the template plasmid sequence is behind a login, so the map below is a schematic and there is no GenBank export.', 'La estructura de los cebadores se reconstruyó a partir de conjuntos publicados de este esquema (reproduce exactamente dos de ellos); no se pudo leer la tabla suplementaria original y la secuencia del plásmido molde está tras un login, así que el mapa es un esquema y no hay exportación GenBank.')}</div>`;
     h += `<div class="actions">${gelBtn('gel-mx')}</div>${GL.multiplexMapSvg(pl)}</section>`;
     h += `<section class="panel reveal in"><h2>${T('Golden Gate into the vector', 'Golden Gate en el vector')} ${tagHtml(pl.gg.verified ? 'v' : 'h')}</h2><pre>${esc(pl.gg.steps.map(tx).join('\n'))}</pre><p class="small">${esc(tx(pl.gg.source))}</p><p class="small">${T('Run the PCR first, clean it up, then use it as the insert (about 2:1 insert:vector, as in the Insert tab). The Plan-a-PCR tab can size the reaction with the two inner primers, F0 and R0.', 'Haz primero la PCR, límpiala y úsala como inserto (aprox. 2:1 inserto:vector, como en la pestaña Inserto). La pestaña Planificar PCR puede dimensionar la reacción con los dos cebadores internos, F0 y R0.')}</p></section>`;
-    out.innerHTML = h; observeReveal();
+    out.innerHTML = h; observeReveal(); lastMx = { plan: pl, seqs: [a.seq, b.seq] };
     $('mx-copy').onclick = () => copyText(Object.entries(pl.primers).map(([k, v]) => `${k}_${a.id}_${b.id}\t${v}`).join('\n'));
     $('gel-mx').onclick = () => viewInGel([{ label: T('cassette PCR', 'PCR casete'), sizes: [pl.amplicon] }]);
   } catch (e) { $('mx-out').innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
@@ -2590,6 +2842,8 @@ window.addEventListener('dragover', e => e.preventDefault()); window.addEventLis
   buildHelix(); buildTicker(); setLang(lang); renderRoute(); renderUniversal(); refreshInsert(); refreshPrimers(); observeReveal(); startCounters();
 })();
 
+
+$('p-isp-ui').innerHTML = ispControls('isp-p'); ispBind('isp-p', () => ({ fwd: $('pf').value, rev: $('pr').value, fwdTail: +$('pft').value || 0, revTail: +$('prt').value || 0 }));
 
 </script>
 </body>

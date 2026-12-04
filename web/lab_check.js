@@ -234,4 +234,56 @@ G.fetchGene('at1g01040', 'arabidopsis_thaliana', 500, mock).then(res => {
   assert.throws(() => G.multiplexPlan(null, undefined), /guide 1 must be a 20-nt/);
   assert.throws(() => G.multiplexPrimers('ACGT', 'ACGTACGTACGTACGTACGT'), /15-25 nt/);
 }
+
+// ---- in silico PCR with mismatches ----
+{
+  const rnd = (n, s) => { let o = ''; for (let i = 0; i < n; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; o += 'ACGT'[(s >> 16) & 3]; } return o; };
+  const chr = rnd(5000, 7), F = chr.slice(1000, 1020), R = G.revcomp(chr.slice(1400, 1420)), mk = (seq) => [{ name: 'c1', seq }];
+  let r = G.insilicoPcr(mk(chr), F, R, { expect: { chrom: 'c1', pos: 1200 } }); assert.strictEqual(r.verdict, 'unique'); assert.strictEqual(r.intended.size, 420);
+  r = G.insilicoPcr(mk(chr), F, R); assert.strictEqual(r.intended.size, 420);
+  // a mutated second copy of F (1 mismatch, away from the 3' end) and a second R site -> extra bands, found with 1 mm but not with 0
+  const mut = F.slice(0, 8) + (F[8] === 'A' ? 'C' : 'A') + F.slice(9), chr2 = chr.slice(0, 3000) + mut + chr.slice(3020, 3300) + chr.slice(1400, 1420) + chr.slice(3320);
+  r = G.insilicoPcr(mk(chr2), F, R, { maxMM: 2 }); assert.strictEqual(r.verdict, 'multiple'); assert(r.products.some(x => x.size === 320 && x.mm === 1), 'mismatched site gives a 320 bp product');
+  r = G.insilicoPcr(mk(chr2), F, R, { maxMM: 0 }); assert(!r.products.some(x => x.mm > 0)); assert(r.products.some(x => x.size === 2320));
+  // 3' mismatch must never prime
+  const m3 = F.slice(0, 19) + (F[19] === 'A' ? 'C' : 'A'); assert.strictEqual(G.primerSites(mk(chr.slice(0, 3000) + m3 + chr.slice(3020)), F, 2).filter(x => x.start === 3001).length, 0);
+  // reverse-strand genome gives the same answer
+  r = G.insilicoPcr(mk(G.revcomp(chr)), F, R); assert.strictEqual(r.verdict, 'unique'); assert.strictEqual(r.intended.size, 420);
+  // no product, wrong product, largest-size filter, two chromosomes
+  assert.strictEqual(G.insilicoPcr(mk(rnd(3000, 99)), F, R).verdict, 'none');
+  assert.strictEqual(G.insilicoPcr(mk(chr), F, R, { maxSize: 300 }).verdict, 'none');
+  assert.strictEqual(G.insilicoPcr([{ name: 'a', seq: chr.slice(0, 1300) }, { name: 'b', seq: chr.slice(1300) }], F, R).verdict, 'none', 'product cannot span chromosomes');
+  assert.strictEqual(G.insilicoPcr(mk(chr), F, R, { expect: { chrom: 'c1', pos: 4000 } }).verdict, 'offtarget-only');
+  // tails are ignored for matching and added to the size
+  r = G.insilicoPcr(mk(chr), 'GGGGGG' + F, 'TTTTTT' + R, { fwdTail: 6, revTail: 6 }); assert.strictEqual(r.intended.size, 432);
+  // contratests
+  assert.throws(() => G.insilicoPcr([], F, R), /load a genome first/); assert.throws(() => G.insilicoPcr(null, F, R), /load a genome first/);
+  assert.throws(() => G.insilicoPcr(mk(chr), '', R), /primer fwd is empty/); assert.throws(() => G.insilicoPcr(mk(chr), F, 'ACGN'), /primer rev has letters other than/);
+  assert.throws(() => G.insilicoPcr(mk(chr), 'ACGTACGT', R), /too short to search with 2 mismatches \(it needs at least 12 nt\)/);
+  assert.throws(() => G.insilicoPcr(mk(chr), F, R, { maxMM: 5 }), /0 to 4/); assert.throws(() => G.insilicoPcr(mk(chr), F, R, { maxMM: 1.5 }), /whole number/);
+  assert.throws(() => G.insilicoPcr(mk(chr), F, R, { maxSize: 10 }), /between 50 and 1000000/);
+  assert.throws(() => G.insilicoPcr(mk(chr), F, R, { fwdTail: 15 }), /at least 8 nt/);
+  assert.throws(() => G.primerSites(mk('A'.repeat(500)), 'AAAAAAAAAAAAAAAA', 3, 4, 3), /too many candidate sites/);
+}
+
+// ---- saved projects: validation, merge, report saving ----
+{
+  const sh = G.protocolSheet({ guide: { seq: 'GACCTAACCTGAGGTAAACC' } });
+  let st = G.emptyStore(); st.projects.push({ id: 'p1', name: 'A', species: '', notes: '', created: '', items: [] });
+  G.addReport(st, 'p1', sh, '2026-01-01'); assert.strictEqual(st.projects[0].items.length, 1);
+  assert.throws(() => G.addReport(st, 'nope', sh, ''), /choose or create a project first/);
+  const back = G.parseBackup(JSON.stringify(st)); assert.strictEqual(back.projects[0].items[0].title, sh.title);
+  assert.strictEqual(G.sheetToMd(sh.title, sh.sections, sh.foot), sh.md); assert.strictEqual(G.sheetToHtml(sh.title, sh.sections, sh.foot), sh.html);
+  for (const [txt, re] of [['x{', /not valid JSON/], ['[]', /not a JSON object/], ['null', /not a JSON object/], ['{"v":2,"projects":[]}', /"v": 1/], ['{"v":1}', /no project list/], ['{"v":1,"projects":[5]}', /project 1 is damaged/]]) assert.throws(() => G.parseBackup(txt), re);
+  assert.throws(() => G.parseBackup(JSON.stringify({ v: 1, projects: new Array(201).fill({ name: 'x' }) })), /more than 200 projects/);
+  assert.throws(() => G.parseBackup(JSON.stringify({ v: 1, projects: [{ name: 'x', items: new Array(201).fill({}) }] })), /more than 200 saved reports/);
+  const long = G.parseBackup(JSON.stringify({ v: 1, projects: [{ id: 'a b!', name: 'n'.repeat(500), notes: 'z'.repeat(5000), items: [{ title: 't'.repeat(900), sections: [{ h: 'h', lines: new Array(500).fill('l'.repeat(2000)) }], html: '<script>' }] }] }));
+  assert.strictEqual(long.projects[0].name.length, 80); assert.strictEqual(long.projects[0].notes.length, 600); assert.strictEqual(long.projects[0].items[0].sections[0].lines.length, 200);
+  assert.strictEqual(long.projects[0].items[0].sections[0].lines[0].length, 600); assert(!('html' in long.projects[0].items[0]), 'unknown fields (html) are dropped'); assert(/^[\w-]+$/.test(long.projects[0].id));
+  const dup = G.parseBackup(JSON.stringify({ v: 1, projects: [{ id: 'same', name: 'a' }, { id: 'same', name: 'b' }] })); assert.notStrictEqual(dup.projects[0].id, dup.projects[1].id, 'duplicate ids are repaired');
+  const m = G.mergeStores(st, back); assert.strictEqual(m.projects.length, 1); assert.strictEqual(m.projects[0].items.length, 1, 'same backup twice does not duplicate');
+  const other = G.emptyStore(); other.projects.push({ id: 'p2', name: 'B', species: '', notes: '', created: '', items: [] }); assert.strictEqual(G.mergeStores(st, other).projects.length, 2);
+  assert.strictEqual(G.normaliseStore({ v: 1, profile: { active: 'ghost' }, projects: [] }).profile.active, '', 'active project that does not exist is cleared');
+  assert(/author: Ana/.test(G.protocolSheet({ guide: { seq: 'GACCTAACCTGAGGTAAACC' }, author: 'Ana' }).text));
+}
 console.log('CONTRATESTS OK');

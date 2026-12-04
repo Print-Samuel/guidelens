@@ -25,3 +25,18 @@ def test_web_sheet():
 def test_web_multiplex():
     r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_multiplex.py")], capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if l.startswith("FAIL")) or r.stderr[-800:]
+
+
+def test_web_isp():
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_isp.py")], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if l.startswith("FAIL") or l.startswith(" -")) or r.stderr[-800:]
+
+
+def test_web_projects():
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_projects.py")], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if l.startswith("FAIL") or l.startswith(" -")) or r.stderr[-800:]
+
+
+def test_web_matrix():
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_matrix.py")], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if l.startswith("FAIL") or l.startswith(" -")) or r.stderr[-800:]

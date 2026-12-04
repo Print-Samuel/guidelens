@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.click('#tbody tr[data-i] >> nth=0')
     # 1. opened before the assay is ready: must not crash and must say so
     pg.click('#sheet-open'); pg.wait_for_timeout(300)
-    early = pg.inner_text('#sheet-body'); rec('sheet opens at any time', 'Protocol sheet' in early and 'NaN' not in early and 'undefined' not in early, early[:60].replace('\n', ' '))
+    early = pg.inner_text('#sheet-body'); rec('sheet opens at any time', 'Editing report' in early and 'NaN' not in early and 'undefined' not in early, early[:60].replace('\n', ' '))
     pg.keyboard.press('Escape'); rec('Escape closes the sheet', pg.locator('#sheet.hidden').count() == 1)
     pg.wait_for_function("!document.querySelector('#detail').innerText.includes('Designing primers')", timeout=60000)
     # 2. full sheet
@@ -48,7 +48,7 @@ with sync_playwright() as p:
         pg.click('#tbody tr[data-i] >> nth=1'); pg.wait_for_function("!document.querySelector('#detail').innerText.includes('Designing primers')", timeout=60000)
         g2 = pg.evaluate("document.querySelector('#detail h2').innerText.split(' ')[0]"); pg.click('#sheet-open'); pg.wait_for_timeout(300)
         rec('second guide: sheet follows the new guide', g2 in pg.inner_text('#sheet-body') and g2 != g, g2); pg.click('#sheet-close')
-    pg.click('#l-es'); pg.wait_for_timeout(200); lab = pg.inner_text('#sheet-open'); rec('Spanish label on the button', 'protocolo' in lab.lower(), lab); pg.click('#l-en')
+    pg.click('#l-es'); pg.wait_for_timeout(200); lab = pg.inner_text('#sheet-open'); rec('Spanish label on the button', 'informe' in lab.lower(), lab); pg.click('#l-en')
     # 8. polymerase change updates the sheet
     pg.select_option('#apol', 'q5'); pg.wait_for_function("!document.querySelector('#detail').innerText.includes('Designing primers')", timeout=60000); pg.wait_for_timeout(300)
     pg.click('#sheet-open'); pg.wait_for_timeout(200); rec('sheet uses the selected polymerase', 'polymerase q5' in pg.inner_text('#sheet-body').lower(), '')

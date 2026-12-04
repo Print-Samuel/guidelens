@@ -5,7 +5,7 @@
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.9.0';
+  const VERSION = '0.10.0';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -868,11 +868,50 @@
     }).join('\n');
   }
 
+  const escHtml = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function sheetToHtml(title, S, foot) { return '<h1>' + escHtml(title) + '</h1>' + S.map(x => '<h2>' + escHtml(x.h) + '</h2><ul>' + x.lines.map(l => '<li>' + escHtml(l) + '</li>').join('') + '</ul>').join('') + '<p class="foot">' + escHtml(foot) + '</p>'; }
+  function sheetToMd(title, S, foot) { return ['# ' + title, ''].concat(...S.map(x => ['## ' + x.h, ...x.lines.map(l => '- ' + l), ''])).concat('_' + foot + '_', '').join('\n'); }
+
+  /* ---------- saved projects (kept in the browser; backup/restore as JSON). Everything read from a file is re-validated and only ever shown escaped. ---------- */
+  const STORE_LIMITS = { projects: 200, items: 200, sections: 40, lines: 200, text: 600, line: 600 };
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  const clip = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n);
+  function emptyStore() { return { v: 1, profile: { name: '', active: '' }, projects: [] }; }
+  function normaliseStore(o) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('this is not a Kerf backup file (it is not a JSON object)');
+    if (o.v !== 1) throw new Error('this is not a Kerf backup file (missing "v": 1)');
+    if (!Array.isArray(o.projects)) throw new Error('this is not a Kerf backup file (no project list)');
+    if (o.projects.length > STORE_LIMITS.projects) throw new Error('the backup has more than ' + STORE_LIMITS.projects + ' projects');
+    const seen = new Set(), uid = id => { let x = clip(id, 40).replace(/[^\w-]/g, ''); if (!x || seen.has(x)) x = newId(); seen.add(x); return x; };
+    const projects = o.projects.map((p, i) => {
+      if (!p || typeof p !== 'object') throw new Error('project ' + (i + 1) + ' is damaged');
+      const items = Array.isArray(p.items) ? p.items : []; if (items.length > STORE_LIMITS.items) throw new Error('project ' + (i + 1) + ' has more than ' + STORE_LIMITS.items + ' saved reports');
+      return { id: uid(p.id), name: clip(p.name, 80) || 'Untitled', species: clip(p.species, 80), notes: clip(p.notes, STORE_LIMITS.text), created: clip(p.created, 30),
+        items: items.map(it => ({ id: uid(it && it.id), ts: clip(it && it.ts, 30), title: clip(it && it.title, 200) || 'Report',
+          sections: (Array.isArray(it && it.sections) ? it.sections : []).slice(0, STORE_LIMITS.sections).map(sc => ({ h: clip(sc && sc.h, 120), lines: (Array.isArray(sc && sc.lines) ? sc.lines : []).slice(0, STORE_LIMITS.lines).map(l => clip(l, STORE_LIMITS.line)) })),
+          foot: clip(it && it.foot, 400) })) };
+    });
+    const active = clip(o.profile && o.profile.active, 40).replace(/[^\w-]/g, '');
+    return { v: 1, profile: { name: clip(o.profile && o.profile.name, 60), active: projects.some(p => p.id === active) ? active : '' }, projects };
+  }
+  function parseBackup(text) { let o; try { o = JSON.parse(text); } catch (e) { throw new Error('this is not a Kerf backup file (it is not valid JSON)'); } return normaliseStore(o); }
+  function mergeStores(a, b) {   // b into a: same project id keeps the union of reports; names never overwrite
+    const out = normaliseStore(JSON.parse(JSON.stringify(a))), inc = normaliseStore(JSON.parse(JSON.stringify(b)));
+    for (const p of inc.projects) { const q = out.projects.find(x => x.id === p.id); if (!q) out.projects.push(p); else for (const it of p.items) if (!q.items.some(x => x.id === it.id)) q.items.push(it); }
+    return normaliseStore(out);
+  }
+  function addReport(store, projectId, sh, ts) {
+    const p = store.projects.find(x => x.id === projectId); if (!p) throw new Error('choose or create a project first');
+    if (p.items.length >= STORE_LIMITS.items) throw new Error('this project already has ' + STORE_LIMITS.items + ' reports: delete some first');
+    p.items.push({ id: newId(), ts: ts || '', title: clip(sh.title, 200), sections: sh.sections.map(x => ({ h: x.h, lines: x.lines.slice() })), foot: sh.foot }); return store;
+  }
+
   /* ---------- printable protocol sheet (pure: returns structured sections, plain text and HTML) ---------- */
   function protocolSheet(d) {
     if (!d || !d.guide || !/^[ACGT]{20}$/.test(String(d.guide.seq || '').toUpperCase())) throw new Error('the protocol sheet needs a 20-nt guide sequence (A/C/G/T)');
     const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const g = d.guide, S = [], num = (v, n = 1) => (Number.isFinite(+v) ? (+v).toFixed(n) : '?');
+    if ((d.project && (d.project.name || d.project.species || d.project.notes)) || d.author) S.push({ h: 'Project', lines: [d.author && 'author: ' + d.author, d.project && d.project.name && 'name: ' + d.project.name, d.project && d.project.species && 'species / target: ' + d.project.species, d.project && d.project.notes && 'notes: ' + d.project.notes].filter(Boolean) });
     const L = ['sequence 5\'-' + g.seq.toUpperCase() + '-3\' + PAM ' + (g.pam || '?')];
     if (g.locus) L.push('locus ' + g.locus);
     L.push('tier ' + (g.tier || '?') + ' · design score ' + (g.designScore ?? '?') + (g.specificity != null ? ' · specificity ' + num(g.specificity, 0) : ''));
@@ -896,11 +935,14 @@
           'wild type: ' + c.wt.join(' + ') + ' bp', 'heterozygote: ' + hz.join(' + ') + ' bp', 'edited (site lost): ' + c.edited.join(' + ') + ' bp'] });
       } else S.push({ h: 'Digest of the PCR product', lines: ['no enzyme gives a clean digest for this guide: genotype the amplicon by sequencing'] });
     } else S.push({ h: 'Genotyping PCR', lines: ['not available (no primer pair or the assay was not computed)'] });
+    if (d.isp) { const r = d.isp; S.push({ h: 'In silico PCR on the loaded genome', lines: [r.say, 'settings: up to ' + r.settings.maxMM + ' mismatches, exact 3\' end of ' + r.settings.strict3 + ' nt, products up to ' + r.settings.maxSize + ' bp', 'binding sites: fwd ' + r.sitesFwd.length + ', rev ' + r.sitesRev.length].concat(r.products.slice(0, 8).map(x => (x.intended ? 'product ' : 'extra ') + x.size + ' bp, ' + x.mm + ' mm, ' + x.chrom + ':' + x.start + '-' + x.end)) }); }
+    if (d.multiplex) { const m = d.multiplex; S.push({ h: 'Two guides in one vector (multiplex)', lines: ['template: ' + m.template, 'product about ' + m.amplicon + ' bp; BsaI overhangs ' + m.overhangs.join(' / ')].concat(Object.entries(m.primers).map(([k, v]) => k + ' 5\'-' + v + '-3\''), m.warnings.map(w => 'warning: ' + w), ['primer layout rebuilt from published sets of this scheme; template sequence not checked']) }); }
     const foot = 'Made with Kerf' + (d.version ? ' v' + d.version : '') + (d.date ? ' · ' + d.date : '') + '. Sizes are simulated: confirm edited plants by sequencing. Temperatures marked "usual value" or "heuristic" are not verified.';
-    const title = 'Protocol sheet · guide ' + (g.id || g.seq.toUpperCase());
+    const title = 'Editing report · guide ' + (g.id || g.seq.toUpperCase());
     const text = [title, ''].concat(...S.map(x => ['== ' + x.h + ' ==', ...x.lines, ''])).concat(foot).join('\n');
-    const html = '<h1>' + esc(title) + '</h1>' + S.map(x => '<h2>' + esc(x.h) + '</h2><ul>' + x.lines.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>').join('') + '<p class="foot">' + esc(foot) + '</p>';
-    return { title, sections: S, text, html, foot };
+    const html = sheetToHtml(title, S, foot);
+    const md = sheetToMd(title, S, foot);
+    return { title, sections: S, text, html, md, foot };
   }
 
   /* ---------- two guides in one vector (Xing et al. 2014, BMC Plant Biol 14:327) ----------
@@ -934,6 +976,73 @@
     parts.forEach((p, i) => { s += `<rect x="${x}" y="24" width="${w[i]}" height="34" rx="6" fill="${p[1]}" opacity=".85"/><text x="${x + w[i] / 2}" y="46" text-anchor="middle" font-size="11" fill="#fff" font-family="system-ui,sans-serif">${p[0]}</text>`; x += w[i] + gap; });
     const bs = `<text x="8" y="14" font-size="11" fill="currentColor" font-family="system-ui,sans-serif">BsaI Golden Gate: cassette ≈ ${plan.amplicon} bp (not to scale)</text>`;
     return `<svg viewBox="0 0 ${x + 8} 72" width="100%" role="img" aria-label="Two-guide cassette">${bs}${s}</svg>`;
+  }
+
+  /* ---------- in silico PCR on a loaded genome, with mismatches ----------
+     A primer binds where it matches with at most maxMM mismatches and an exact 3' end (the last strict3 nt).
+     Seeds: with maxMM mismatches at least one of maxMM+1 equal chunks of the primer is exact, so every site is found. */
+  function primerSites(chroms, primer, maxMM = 2, strict3 = 4, cap = 4e6) {
+    const p = String(primer || '').toUpperCase().replace(/\s/g, '');
+    if (!/^[ACGT]+$/.test(p)) throw new Error('primer must contain only A, C, G, T');
+    if (!Number.isInteger(maxMM) || maxMM < 0 || maxMM > 4) throw new Error('mismatches must be a whole number from 0 to 4');
+    const L = p.length, k = Math.floor(L / (maxMM + 1));
+    if (k < 4) throw new Error(`primer of ${L} nt is too short to search with ${maxMM} mismatches (it needs at least ${4 * (maxMM + 1)} nt)`);
+    if (strict3 >= L) strict3 = L - 1;
+    const rp = revcomp(p), out = new Map(); let checked = 0;
+    for (const { name, seq } of chroms) {
+      for (const strand of ['+', '-']) {
+        const q = strand === '+' ? p : rp;                     // what the genome (+ strand) must look like
+        for (let c = 0; c <= maxMM; c++) {
+          const o = c * k, chunk = q.slice(o, o + k);
+          let j = seq.indexOf(chunk);
+          while (j !== -1) {
+            if (++checked > cap) throw new Error('too many candidate sites: lower the number of mismatches or use a longer primer');
+            const st = j - o;
+            if (st >= 0 && st + L <= seq.length) {
+              let mm = 0; const pos = [];
+              for (let i = 0; i < L; i++) if (seq[st + i] !== q[i]) { mm++; pos.push(strand === '+' ? i : L - 1 - i); if (mm > maxMM) break; }
+              if (mm <= maxMM) {
+                const bad3 = pos.some(i => i >= L - strict3);   // positions are in primer coordinates, 3' end = high index
+                if (!bad3) { const key = name + ':' + st + strand; if (!out.has(key)) out.set(key, { chrom: name, start: st + 1, end: st + L, strand, mm, mmPos: pos.sort((a, b) => a - b) }); }
+              }
+            }
+            j = seq.indexOf(chunk, j + 1);
+          }
+        }
+      }
+    }
+    return [...out.values()].sort((a, b) => a.mm - b.mm || (a.chrom < b.chrom ? -1 : a.chrom > b.chrom ? 1 : a.start - b.start));
+  }
+  function insilicoPcr(chroms, fwd, rev, o = {}) {
+    const maxMM = o.maxMM ?? 2, maxSize = o.maxSize ?? 5000, strict3 = o.strict3 ?? 4, fT = o.fwdTail || 0, rT = o.revTail || 0;
+    if (!Array.isArray(chroms) || !chroms.length) throw new Error('load a genome first (Guides tab, "Optional: genome")');
+    if (!Number.isInteger(maxSize) || maxSize < 50 || maxSize > 1e6) throw new Error('maximum product size must be between 50 and 1000000 bp');
+    const clean = (x, nm) => { const v = String(x || '').toUpperCase().replace(/\s/g, ''); if (!v) throw new Error(`primer ${nm} is empty`); if (!/^[ACGT]+$/.test(v)) throw new Error(`primer ${nm} has letters other than A, C, G, T`); return v; };
+    const F = clean(fwd, 'fwd'), R = clean(rev, 'rev');
+    if (fT < 0 || rT < 0 || fT > F.length - 8 || rT > R.length - 8) throw new Error('a 5\' tail must leave at least 8 nt of primer that anneals');
+    const sf = primerSites(chroms, F.slice(fT), maxMM, strict3).map(x => ({ ...x, primer: 'fwd' })), sr = primerSites(chroms, R.slice(rT), maxMM, strict3).map(x => ({ ...x, primer: 'rev' }));
+    const all = sf.concat(sr), plus = all.filter(x => x.strand === '+'), minus = all.filter(x => x.strand === '-'), prods = [];
+    const byChrom = new Map(); for (const b of minus) { if (!byChrom.has(b.chrom)) byChrom.set(b.chrom, []); byChrom.get(b.chrom).push(b); }
+    for (const arr of byChrom.values()) arr.sort((x, y) => x.end - y.end);
+    for (const a of plus) {
+      const arr = byChrom.get(a.chrom); if (!arr) continue;
+      let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].end < a.start + 1) lo = m + 1; else hi = m; }
+      for (let i = lo; i < arr.length; i++) {
+        const b = arr[i], size = b.end - a.start + 1 + (a.primer === 'fwd' ? fT : rT) + (b.primer === 'fwd' ? fT : rT);
+        if (b.end - a.start + 1 > maxSize) break;
+        if (prods.length >= 20000) throw new Error('more than 20000 possible products: the primers bind in repeats, so they will not give a clean band');
+        prods.push({ chrom: a.chrom, start: a.start, end: b.end, size, pair: a.primer + '+' + b.primer, mm: a.mm + b.mm, intended: a.primer !== b.primer });
+      }
+    }
+    prods.sort((x, y) => x.mm - y.mm || x.size - y.size);
+    let hit = null;
+    if (o.expect) hit = prods.find(x => x.intended && x.chrom === o.expect.chrom && x.start <= o.expect.pos && x.end >= o.expect.pos) || null;
+    else hit = prods.find(x => x.intended && x.mm === 0) || null;
+    const extra = prods.filter(x => x !== hit);
+    const verdict = !prods.length ? 'none' : !hit ? 'offtarget-only' : extra.length ? 'multiple' : 'unique';
+    const say = { none: 'no product: the primers do not amplify anything in this genome with these settings', 'offtarget-only': 'the expected product is not formed, but other products are: do not use this pair',
+      multiple: `${1 + extra.length} products: the expected one (${hit && hit.size} bp) plus ${extra.length} more (${extra.slice(0, 4).map(x => x.size + ' bp, ' + x.mm + ' mm').join('; ')}${extra.length > 4 ? '; ...' : ''}): expect extra bands`, unique: `a single band of ${hit && hit.size} bp (${hit && hit.mm} mismatches in total)` }[verdict];
+    return { verdict, say, intended: hit, products: prods, sitesFwd: sf, sitesRev: sr, settings: { maxMM, strict3, maxSize } };
   }
 
   /* ---------- gene lookup by name (Ensembl REST; works only where the browser may call rest.ensembl.org) ---------- */
@@ -1066,5 +1175,5 @@
     classify, explain, sortKey, cmpArr, TIER_ORDER, ENZYMES, findSites, fragments, spanningEnzymes, cutAfter, cutIndex, PRESETS, designOligos, TYPE_IIS, scanSlot, slotOk,
     vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, primerHits, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
     GG, ggProgram, pmolOf, ngOf, ggCalc, internalSites, ggPrimers, slotGeometry, simulateGG, pcrProducts, colonyPcr, digestSizes, deletionPlan, knockinPlan, ADVICE, cdsInfo,
-    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelLayout, gelMarkerSvg, bracket, suggestGel, gelLanesText, protocolSheet, multiplexPrimers, multiplexPlan, multiplexMapSvg, MX, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
+    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelLayout, gelMarkerSvg, bracket, primerSites, insilicoPcr, sheetToHtml, sheetToMd, emptyStore, normaliseStore, parseBackup, mergeStores, addReport, newId, suggestGel, gelLanesText, protocolSheet, multiplexPrimers, multiplexPlan, multiplexMapSvg, MX, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
 });
