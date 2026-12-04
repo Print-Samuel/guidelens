@@ -217,7 +217,7 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
     <div class="step"><b data-en="Genotype the plants" data-es="Genotipa las plantas"></b><span data-en="PCR, digest, read the gel, confirm by sequencing." data-es="PCR, digestión, lectura del gel y confirmación por secuenciación."></span></div>
    </div></div>
 
-  <div class="stats reveal"><div><b data-count="25">0</b><span data-en="restriction enzymes checked against NEB tables" data-es="enzimas de restricción comprobadas con tablas de NEB"></span></div><div><b data-count="3">0</b><span data-en="Type IIS enzymes for cloning" data-es="enzimas tipo IIS para clonar"></span></div><div><b data-count="3">0</b><span data-en="polymerases with NEB guidelines" data-es="polimerasas con guías de NEB"></span></div><div><b data-count="9">0</b><span data-en="universal sequencing primers" data-es="cebadores universales de secuenciación"></span></div></div>
+  <div class="stats reveal"><div><b data-count="142">0</b><span data-en="restriction enzymes for genotyping" data-es="enzimas de restricción para genotipar"></span></div><div><b data-count="14">0</b><span data-en="Type IIS enzymes for cloning" data-es="enzimas tipo IIS para clonar"></span></div><div><b data-count="3">0</b><span data-en="polymerases with NEB guidelines" data-es="polimerasas con guías de NEB"></span></div><div><b data-count="9">0</b><span data-en="universal sequencing primers" data-es="cebadores universales de secuenciación"></span></div></div>
  </div>
 </div>
 
@@ -261,7 +261,7 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
   <div class="row">
    <div><label data-en="Cloning system" data-es="Sistema de clonaje"></label>
     <select id="vsel"><option value="phee401e">pHEE401E (BsaI, checked against the published protocol)</option><option value="fasta">Read from my vector FASTA</option><option value="custom">Custom overhangs</option></select></div>
-   <div id="venzbox" class="hidden"><label data-en="Enzyme" data-es="Enzima"></label><select id="venz"><option>BsaI</option><option>BsmBI</option><option>BbsI</option></select></div>
+   <div id="venzbox" class="hidden"><label data-en="Enzyme" data-es="Enzima"></label><select id="venz"></select></div>
   </div>
   <div id="vfasta" class="hidden"><label data-en="Vector sequence (FASTA, circular)" data-es="Secuencia del vector (FASTA, circular)"></label><textarea id="vtext" spellcheck="false" placeholder=">my_vector&#10;..."></textarea>
    <div class="actions"><label class="drop"><input id="vfile" type="file" accept=".fa,.fasta,.txt,.fna"><svg class="dic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span class="dtxt"><b data-en="Open a vector file" data-es="Abrir un archivo del vector"></b><small data-en="Drop it here or click to browse · FA FASTA TXT FNA" data-es="Suéltalo aquí o haz clic para elegirlo · FA FASTA TXT FNA"></small><em class="dname"></em></span></label></div></div>
@@ -305,14 +305,14 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
  <div id="m-gg">
   <section class="panel">
    <h2 data-en="1. Your insert and vector" data-es="1. Tu inserto y tu vector"></h2>
-   <p class="sub" data-en="The insert is the DNA you want to amplify and clone (a promoter, a CDS, a tag...). The vector needs a Golden Gate slot (two sites of BsaI, BsmBI or BbsI pointing outwards)." data-es="El inserto es el ADN que quieres amplificar y clonar (un promotor, una CDS, una etiqueta...). El vector necesita una ranura Golden Gate (dos sitios de BsaI, BsmBI o BbsI apuntando hacia fuera)."></p>
+   <p class="sub" data-en="The insert is the DNA you want to amplify and clone (a promoter, a CDS, a tag...). The vector needs a Golden Gate slot (two sites of a Type IIS enzyme (BsaI, BsmBI, BbsI, SapI, PaqCI...) pointing outwards)." data-es="El inserto es el ADN que quieres amplificar y clonar (un promotor, una CDS, una etiqueta...). El vector necesita una ranura Golden Gate (dos sitios de BsaI, BsmBI o BbsI apuntando hacia fuera)."></p>
    <label data-en="Insert sequence (template region to amplify)" data-es="Secuencia del inserto (región del molde que se amplifica)"></label><textarea id="gg-ins" spellcheck="false" placeholder="ATGGCT..."></textarea>
    <div class="actions"><button class="btn ghost" id="gg-ex" data-en="Try an example" data-es="Probar un ejemplo"></button></div>
    <label data-en="Destination vector (FASTA, circular)" data-es="Vector de destino (FASTA, circular)"></label><textarea id="gg-vec" spellcheck="false" placeholder=">my_vector"></textarea>
    <div class="actions"><label class="drop"><input id="gg-vfile" type="file" accept=".fa,.fasta,.txt,.fna"><svg class="dic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span class="dtxt"><b data-en="Open a vector file" data-es="Abrir un archivo del vector"></b><small data-en="Drop it here or click to browse · FA FASTA TXT FNA" data-es="Suéltalo aquí o haz clic para elegirlo · FA FASTA TXT FNA"></small><em class="dname"></em></span></label></div>
-   <div class="row"><div><label data-en="Enzyme" data-es="Enzima"></label><select id="gg-enz"><option>BsaI</option><option>BsmBI</option><option>BbsI</option></select></div>
-    <div><label data-en="Left overhang (4 nt)" data-es="Extremo izquierdo (4 nt)"></label><input id="gg-L" type="text" class="mono" maxlength="4" placeholder="auto"></div>
-    <div><label data-en="Right overhang (4 nt)" data-es="Extremo derecho (4 nt)"></label><input id="gg-R" type="text" class="mono" maxlength="4" placeholder="auto"></div></div>
+   <div class="row"><div><label data-en="Enzyme" data-es="Enzima"></label><select id="gg-enz"></select></div>
+    <div><label data-en="Left overhang" data-es="Extremo izquierdo"></label><input id="gg-L" type="text" class="mono" maxlength="4" placeholder="auto"></div>
+    <div><label data-en="Right overhang" data-es="Extremo derecho"></label><input id="gg-R" type="text" class="mono" maxlength="4" placeholder="auto"></div></div>
    <div id="gg-slot"></div>
    <div class="actions"><button class="btn" id="gg-go" data-en="Design primers and plan the assembly" data-es="Diseñar cebadores y planificar el ensamblaje"></button></div>
   </section>
@@ -408,9 +408,9 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
  <section class="panel">
   <p><b data-en="Guides." data-es="Guías."></b> <span data-en="Every 20-nt protospacer followed by NGG on both strands. The design score is a list of transparent deductions (GC outside 30–80% −25, outside 40–70% −10, TTTT with U6/U3 −40, GGGG −15, wrong 5' base −10, hairpin −10)." data-es="Cada protoespaciador de 20 nt seguido de NGG en ambas hebras. La puntuación de diseño es una lista de penalizaciones visibles (GC fuera de 30–80% −25, fuera de 40–70% −10, TTTT con U6/U3 −40, GGGG −15, base 5' incorrecta −10, horquilla −10)."></span></p>
   <p><b data-en="Off-targets." data-es="Off-targets."></b> <span data-en="Whole-genome scan with a pigeonhole index (exact for the mismatch limit you pick) and the position-weighted MIT score (Hsu et al. 2013). Specificity = 10000 / (100 + Σ scores)." data-es="Búsqueda en todo el genoma con un índice 'pigeonhole' (exacta para el límite de mismatches elegido) y la puntuación MIT ponderada por posición (Hsu et al. 2013). Especificidad = 10000 / (100 + Σ puntuaciones)."></span></p>
-  <p><b data-en="Digest genotyping." data-es="Genotipado por digestión."></b> <span data-en="Cas9 cuts 3 bp from the PAM. If a restriction site spans the cut, small indels usually destroy it. 25 enzymes, checked against NEB's recognition table." data-es="Cas9 corta 3 pb antes de la PAM. Si un sitio de restricción abarca el corte, las indels pequeñas suelen destruirlo. 25 enzimas, comprobadas con la tabla de reconocimiento de NEB."></span></p>
+  <p><b data-en="Digest genotyping." data-es="Genotipado por digestión."></b> <span data-en="Cas9 cuts 3 bp from the PAM. If a restriction site spans the cut, small indels usually destroy it. 142 enzymes with palindromic NEB recognition sites (degenerate sites included)." data-es="Cas9 corta 3 pb antes de la PAM. Si un sitio de restricción abarca el corte, las indels pequeñas suelen destruirlo. 142 enzimas con sitios de reconocimiento palindrómicos de NEB (incluidos los degenerados)."></span></p>
   <p><b data-en="Primers and Tm." data-es="Cebadores y Tm."></b> <span data-en="SantaLucia 1998 nearest-neighbour Tm with salt correction (Mg²⁺ not modelled). Annealing, extension and cycles follow NEB guidelines for Q5, Phusion and OneTaq." data-es="Tm por vecinos próximos de SantaLucia 1998 con corrección de sal (Mg²⁺ no modelado). Anillamiento, extensión y ciclos siguen las guías de NEB para Q5, Phusion y OneTaq."></span></p>
-  <p><b data-en="Golden Gate." data-es="Golden Gate."></b> <span data-en="BsaI GGTCTC(1/5), BsmBI CGTCTC(1/5), BbsI GAAGAC(2/6). 75 ng of vector and inserts at 2:1 molar come from NEB's protocols; programmes are copied from NEB (the BbsI one is adapted and marked). The clone simulation cuts the slot exactly where the enzymes cut and joins the insert between the overhangs." data-es="BsaI GGTCTC(1/5), BsmBI CGTCTC(1/5), BbsI GAAGAC(2/6). Los 75 ng de vector y los insertos 2:1 molar vienen de los protocolos de NEB; los programas están copiados de NEB (el de BbsI es una adaptación y está marcado). La simulación del clon corta la ranura justo donde cortan las enzimas y une el inserto entre los extremos."></span></p>
+  <p><b data-en="Golden Gate." data-es="Golden Gate."></b> <span data-en="14 Type IIS enzymes: BsaI GGTCTC(1/5), BsmBI CGTCTC(1/5), BbsI GAAGAC(2/6), SapI GCTCTTC(1/4), PaqCI CACCTGC(4/8) and others, with their isoschizomers (Eco31I, Esp3I, BpiI, BspQI, AarI). 75 ng of vector and inserts at 2:1 molar come from NEB's protocols; the BsaI and BsmBI programmes are copied from NEB and the rest are adapted and marked as unverified. The clone simulation cuts the slot exactly where the enzymes cut and joins the insert between the overhangs." data-es="14 enzimas tipo IIS: BsaI GGTCTC(1/5), BsmBI CGTCTC(1/5), BbsI GAAGAC(2/6), SapI GCTCTTC(1/4), PaqCI CACCTGC(4/8) y otras, con sus isoesquizómeros (Eco31I, Esp3I, BpiI, BspQI, AarI). Los 75 ng de vector y los insertos 2:1 molar vienen de los protocolos de NEB; los programas están copiados de NEB (el de BbsI es una adaptación y está marcado). La simulación del clon corta la ranura justo donde cortan las enzimas y une el inserto entre los extremos."></span></p>
   <p><b data-en="Cycles from template amount." data-es="Ciclos según la cantidad de molde."></b> <span data-en="A heuristic: NEB states that about 10⁴ copies of target are needed to see a product in 25–30 cycles; each halving of the copies adds roughly one cycle at ~90% efficiency. It is clamped to NEB's 25–35 range." data-es="Una heurística: NEB indica que hacen falta unas 10⁴ copias de diana para ver producto en 25–30 ciclos; cada reducción a la mitad añade aproximadamente un ciclo con ~90% de eficiencia. Se limita al rango 25–35 de NEB."></span></p>
   <h2 style="margin-top:20px" data-en="Limits" data-es="Límites"></h2>
   <ul>
@@ -425,7 +425,7 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
  </section>
 </div></div>
 </main>
-<footer><div class="wrap">Kerf v0.5.1 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
+<footer><div class="wrap">Kerf v0.6.0 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -436,7 +436,7 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.5.1';
+  const VERSION = '0.6.0';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -586,11 +586,33 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
   function cmpArr(a, b) { for (let i = 0; i < a.length; i++) { if (a[i] < b[i]) return -1; if (a[i] > b[i]) return 1; } return 0; }
 
   /* ---------- restriction enzymes ---------- */
-  const IUPAC = { A: 'A', C: 'C', G: 'G', T: 'T', W: '[AT]', N: '[ACGT]' };
+  const IUPAC = { A: 'A', C: 'C', G: 'G', T: 'T', W: '[AT]', N: '[ACGT]', R: '[AG]', Y: '[CT]', S: '[CG]', K: '[GT]', M: '[AC]', B: '[CGT]', D: '[AGT]', H: '[ACT]', V: '[ACG]' };
   const ENZ_TABLE = {
-    AluI: 'AG/CT', BamHI: 'G/GATCC', BfaI: 'C/TAG', BglII: 'A/GATCT', BstNI: 'CC/WGG', ClaI: 'AT/CGAT', DdeI: 'C/TNAG', EcoRI: 'G/AATTC',
-    EcoRV: 'GAT/ATC', HaeIII: 'GG/CC', HhaI: 'GCG/C', HindIII: 'A/AGCTT', HinfI: 'G/ANTC', MspI: 'C/CGG', PstI: 'CTGCA/G', SacI: 'GAGCT/C',
-    ScaI: 'AGT/ACT', SphI: 'GCATG/C', SspI: 'AAT/ATT', StuI: 'AGG/CCT', XhoI: 'C/TCGAG', AvaII: 'G/GWCC', Sau96I: 'G/GNCC', ApaLI: 'G/TGCAC', HinP1I: 'G/CGC'
+    AluI: 'AG/CT', BamHI: 'G/GATCC', BfaI: 'C/TAG', BglII: 'A/GATCT', BstNI: 'CC/WGG', ClaI: 'AT/CGAT',
+    DdeI: 'C/TNAG', EcoRI: 'G/AATTC', EcoRV: 'GAT/ATC', HaeIII: 'GG/CC', HhaI: 'GCG/C', HindIII: 'A/AGCTT',
+    HinfI: 'G/ANTC', MspI: 'C/CGG', PstI: 'CTGCA/G', SacI: 'GAGCT/C', ScaI: 'AGT/ACT', SphI: 'GCATG/C',
+    SspI: 'AAT/ATT', StuI: 'AGG/CCT', XhoI: 'C/TCGAG', AvaII: 'G/GWCC', Sau96I: 'G/GNCC', ApaLI: 'G/TGCAC',
+    HinP1I: 'G/CGC', AatII: 'GACGT/C', AccI: 'GT/MKAC', AclI: 'AA/CGTT', AfeI: 'AGC/GCT', AflII: 'C/TTAAG',
+    AflIII: 'A/CRYGT', AgeI: 'A/CCGGT', AhdI: 'GACNNN/NNGTC', AleI: 'CACNN/NNGTG', AlwNI: 'CAGNNN/CTG',
+    ApaI: 'GGGCC/C', ApoI: 'R/AATTY', AscI: 'GG/CGCGCC', AseI: 'AT/TAAT', AsiSI: 'GCGAT/CGC', AvrII: 'C/CTAGG',
+    BanI: 'G/GYRCC', BanII: 'GRGCY/C', BclI: 'T/GATCA', BglI: 'GCCNNNN/NGGC', BmtI: 'GCTAG/C', BsaAI: 'YAC/GTR',
+    BsaBI: 'GATNN/NNATC', BsaHI: 'GR/CGYC', BsaJI: 'C/CNNGG', BsaWI: 'W/CCGGW', BsiEI: 'CGRY/CG',
+    BsiHKAI: 'GWGCW/C', BsiWI: 'C/GTACG', BspEI: 'T/CCGGA', BspHI: 'T/CATGA', BsrFI: 'R/CCGGY', BsrGI: 'T/GTACA',
+    BssHII: 'G/CGCGC', BstBI: 'TT/CGAA', BstEII: 'G/GTNACC', BstUI: 'CG/CG', BstXI: 'CCANNNNN/NTGG',
+    BstYI: 'R/GATCY', BstZ17I: 'GTA/TAC', Bsu36I: 'CC/TNAGG', BtgI: 'C/CRYGG', Cac8I: 'GCN/NGC', 'CviKI-1': 'RG/CY',
+    CviQI: 'G/TAC', DpnII: '/GATC', DraI: 'TTT/AAA', DraIII: 'CACNNN/GTG', DrdI: 'GACNNNN/NNGTC', EagI: 'C/GGCCG',
+    Eco53kI: 'GAG/CTC', EcoNI: 'CCTNN/NNNAGG', EcoO109I: 'RG/GNCCY', FatI: '/CATG', FseI: 'GGCCGG/CC',
+    FspI: 'TGC/GCA', HaeII: 'RGCGC/Y', HincII: 'GTY/RAC', HpaI: 'GTT/AAC', Hpy166II: 'GTN/NAC', Hpy188I: 'TCN/GA',
+    Hpy188III: 'TC/NNGA', HpyCH4III: 'ACN/GT', HpyCH4IV: 'A/CGT', HpyCH4V: 'TG/CA', KasI: 'G/GCGCC',
+    KpnI: 'GGTAC/C', MfeI: 'C/AATTG', MluCI: '/AATT', MluI: 'A/CGCGT', MscI: 'TGG/CCA', MseI: 'T/TAA',
+    MslI: 'CAYNN/NNRTG', NaeI: 'GCC/GGC', NarI: 'GG/CGCC', NciI: 'CC/SGG', NcoI: 'C/CATGG', NdeI: 'CA/TATG',
+    NheI: 'G/CTAGC', NlaIII: 'CATG/', NotI: 'GC/GGCCGC', NruI: 'TCG/CGA', NsiI: 'ATGCA/T', NspI: 'RCATG/Y',
+    PacI: 'TTAAT/TAA', PciI: 'A/CATGT', PflFI: 'GACN/NNGTC', PflMI: 'CCANNNN/NTGG', PmeI: 'GTTT/AAAC',
+    PmlI: 'CAC/GTG', PpuMI: 'RG/GWCCY', PshAI: 'GACNN/NNGTC', PsiI: 'TTA/TAA', PspGI: '/CCWGG', PspOMI: 'G/GGCCC',
+    PspXI: 'VC/TCGAGB', PvuI: 'CGAT/CG', PvuII: 'CAG/CTG', RsaI: 'GT/AC', SacII: 'CCGC/GG', SalI: 'G/TCGAC',
+    SbfI: 'CCTGCA/GG', ScrFI: 'CC/NGG', SexAI: 'A/CCWGGT', SfoI: 'GGC/GCC', SmaI: 'CCC/GGG', SnaBI: 'TAC/GTA',
+    SpeI: 'A/CTAGT', StyI: 'C/CWWGG', SwaI: 'ATTT/AAAT', TaqI: 'T/CGA', TfiI: 'G/AWTC', Tsp45I: '/GTSAC',
+    XbaI: 'T/CTAGA', XmaI: 'C/CCGGG', XmnI: 'GAANN/NNTTC', ZraI: 'GAC/GTC',
   };
   const ENZYMES = {};
   for (const [name, spec] of Object.entries(ENZ_TABLE)) {
@@ -632,7 +654,6 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
     if (!vec.verified) notes.push(vec.source.startsWith('overhangs read') ? 'overhangs were read from your vector sequence: check them against your protocol before ordering' : 'vector overhangs were supplied by the user and not verified by kerf');
     return { guideId, protospacer: seq, inserted, forward, reverse, notes };
   }
-  const TYPE_IIS = { BsaI: ['GGTCTC', 1, 5], BsmBI: ['CGTCTC', 1, 5], BbsI: ['GAAGAC', 2, 6] };
   function circSites(seq, motif) {
     const n = seq.length, ext = seq + seq.slice(0, motif.length - 1), out = []; let i = ext.indexOf(motif);
     while (i !== -1 && i < n) { out.push(i); i = ext.indexOf(motif, i + 1); }
@@ -854,21 +875,35 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
   }
 
   /* ---------- lab workflow: insert design, Golden Gate, inventory, PCR lab (v0.4) ---------- */
+  // Type IIS enzymes for Golden Gate: motif (top strand), c1/c2 = cut positions after the site on the top/bottom strand (NEB notation, e.g. GGTCTC(1/5)).
+  // overhang length = c2 - c1. 'alias' marks isoschizomers (same site and cut). 'neb' = programme taken from an NEB protocol page.
   const GG = {
-    BsaI: { motif: 'GGTCTC', c1: 1, c2: 5, tDigest: 37, kit: 'BsaI-HFv2' },
-    BsmBI: { motif: 'CGTCTC', c1: 1, c2: 5, tDigest: 42, kit: 'BsmBI-v2' },
-    BbsI: { motif: 'GAAGAC', c1: 2, c2: 6, tDigest: 37, kit: 'BbsI' }
+    BsaI:  { motif: 'GGTCTC',  c1: 1,  c2: 5,  tDigest: 37, kit: 'BsaI-HFv2' },
+    BsmBI: { motif: 'CGTCTC',  c1: 1,  c2: 5,  tDigest: 42, kit: 'BsmBI-v2' },
+    BbsI:  { motif: 'GAAGAC',  c1: 2,  c2: 6,  tDigest: 37, kit: 'BbsI' },
+    Eco31I: { motif: 'GGTCTC', c1: 1,  c2: 5,  tDigest: 37, kit: 'Eco31I', alias: 'BsaI' },
+    Esp3I: { motif: 'CGTCTC',  c1: 1,  c2: 5,  tDigest: 37, kit: 'Esp3I', alias: 'BsmBI' },
+    BpiI:  { motif: 'GAAGAC',  c1: 2,  c2: 6,  tDigest: 37, kit: 'BpiI', alias: 'BbsI' },
+    SapI:  { motif: 'GCTCTTC', c1: 1,  c2: 4,  tDigest: 37, kit: 'SapI' },
+    BspQI: { motif: 'GCTCTTC', c1: 1,  c2: 4,  tDigest: 50, kit: 'BspQI', alias: 'SapI' },
+    PaqCI: { motif: 'CACCTGC', c1: 4,  c2: 8,  tDigest: 37, kit: 'PaqCI' },
+    AarI:  { motif: 'CACCTGC', c1: 4,  c2: 8,  tDigest: 37, kit: 'AarI', alias: 'PaqCI' },
+    BspMI: { motif: 'ACCTGC',  c1: 4,  c2: 8,  tDigest: 37, kit: 'BspMI' },
+    BsmAI: { motif: 'GTCTC',   c1: 1,  c2: 5,  tDigest: 55, kit: 'BsmAI' },
+    BtgZI: { motif: 'GCGATG',  c1: 10, c2: 14, tDigest: 60, kit: 'BtgZI' },
+    BsmFI: { motif: 'GGGAC',   c1: 10, c2: 14, tDigest: 65, kit: 'BsmFI' }
   };
+  const TYPE_IIS = {}; for (const [k, v] of Object.entries(GG)) TYPE_IIS[k] = [v.motif, v.c1, v.c2];
   // NEB Golden Gate programmes. 'verified' = copied from an NEB protocol page; others are adapted and said so.
   function ggProgram(enzyme, nInserts = 1) {
-    const e = GG[enzyme]; if (!e) throw new Error('enzyme must be BsaI, BsmBI or BbsI');
+    const e = GG[enzyme]; if (!e) throw new Error('unknown Type IIS enzyme: ' + enzyme + ' (choose one of ' + Object.keys(GG).join(', ') + ')');
     const d = e.tDigest;
     if (enzyme === 'BsmBI' && nInserts === 1) return { steps: ['42 °C, 5 min', '60 °C, 5 min (enzyme inactivation)'], verified: true, source: 'NEB E1602 protocol (BsmBI-v2), 1 insert' };
     if (nInserts >= 2 && nInserts <= 10 && enzyme === 'BsmBI') return { steps: ['(42 °C, 1 min → 16 °C, 1 min) × 30', '60 °C, 5 min'], verified: true, source: 'NEB E1602 protocol (BsmBI-v2), 2–10 inserts' };
     if (enzyme === 'BsaI') return { steps: ['(37 °C, 5 min → 16 °C, 5 min) × 30', '60 °C, 5 min (enzyme inactivation)'], verified: true,
       source: 'NEB BsaI-HFv2 protocol (E1601 / R3733), cycling programme for complex assemblies; it also works for a single insert, only slower than a short single-step programme' };
     return { steps: [`(${d} °C, 5 min → 16 °C, 5 min) × 30`, '60 °C, 5 min'], verified: false,
-      source: `adapted from the NEB BsaI/BsmBI cycling programmes (NEB gives no kit programme for ${enzyme} here): check your enzyme's manual` };
+      source: `adapted from the NEB BsaI/BsmBI cycling programmes (this tool has no verified programme for ${enzyme}; the digestion temperature is the usual optimum for the enzyme): confirm both with your supplier's manual` };
   }
   // NEB: pmol = ng x 1000 / (bp x 650)
   const pmolOf = (ng, bp) => ng * 1000 / (bp * 650);
@@ -898,15 +933,15 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
     }
     return best;
   }
-  // Primers that add Golden Gate ends to an insert: pad + site + 1 nt + 4-nt overhang + annealing part
+  // Primers that add Golden Gate ends to an insert: pad + site + spacer (c1 nt) + overhang (c2-c1 nt) + annealing part
   function ggPrimers(insert, left, right, enzyme = 'BsaI', pad = PAD, targetTm = 60) {
-    const e = GG[enzyme]; if (!e) throw new Error('enzyme must be BsaI, BsmBI or BbsI');
+    const e = GG[enzyme]; if (!e) throw new Error('unknown Type IIS enzyme: ' + enzyme + ' (choose one of ' + Object.keys(GG).join(', ') + ')');
     insert = insert.toUpperCase().replace(/[^ACGTN]/g, '');
     left = left.toUpperCase(); right = right.toUpperCase();
     if (insert.length < 40) throw new Error('the insert (or the region to amplify) must be at least 40 nt');
     if (/[^ACGT]/.test(insert)) throw new Error('the insert has ambiguous bases (N): resolve them first');
-    if (left.length !== 4 || right.length !== 4 || /[^ACGT]/.test(left + right)) throw new Error('give the two 4-nt overhangs as A/C/G/T');
-    const w = [], spacer = 'A', nSp = enzyme === 'BbsI' ? 2 : 1;
+    const ovl = e.c2 - e.c1; if (left.length !== ovl || right.length !== ovl || /[^ACGT]/.test(left + right)) throw new Error(`give the two ${ovl}-nt overhangs as A/C/G/T (${enzyme} leaves ${ovl}-nt overhangs)`);
+    const w = [], nSp = e.c1; // the spacer must be as long as the distance from the site to the cut
     const sp = 'A'.repeat(nSp);
     const f = annealingPart(insert, true, targetTm), r = annealingPart(insert.slice(-40), false, targetTm);
     if (!f || !r) throw new Error('could not find annealing parts: the ends of the insert contain ambiguous bases');
@@ -1481,10 +1516,12 @@ const ES_FIX = [
   [/^GC (\d+)%: standard OneTaq buffer\./, 'GC $1%: tampón estándar de OneTaq.'],
   [/^Heuristic: anchored on NEB.*$/, 'Heurística: anclada en NEB (unas 10^4 copias visibles tras 25–30 ciclos) y ~90% de eficiencia por ciclo. Rango de NEB para Q5: 25–35 ciclos, 30–35 para amplicones genómicos. Demasiados ciclos aumentan errores y fondo.'],
   [/^NEB: 75 ng of destination plasmid.*$/, 'NEB: 75 ng de plásmido de destino e insertos en proporción molar 2:1 (inserto:vector), 20 µL, 1–2 µL de mezcla enzimática NEB; conversión pmol = ng × 1000 / (pb × 650).'],
-  [/^Tails: .*$/, 'Colas: relleno (pad) + sitio de la enzima + espaciador + extremo de 4 nt. La Tm se calcula solo sobre la parte que hibrida con el molde. El relleno y el espaciador son elecciones habituales, no de una fuente.'],
+  [/^Tails: .*$/, 'Colas: relleno (pad) + sitio de la enzima + espaciador + extremo (3 o 4 nt según la enzima). La Tm se calcula solo sobre la parte que hibrida con el molde. El relleno y el espaciador son elecciones habituales, no de una fuente.'],
   [/^NEB BsaI-HFv2 protocol.*$/, 'Protocolo NEB BsaI-HFv2 (E1601 / R3733), programa cíclico para ensamblajes complejos; también sirve para un solo inserto, solo que más lento que un programa corto de un paso.'],
   [/^NEB E1602 protocol \(BsmBI-v2\), (.*)$/, 'Protocolo NEB E1602 (BsmBI-v2), $1'],
-  [/^adapted from the NEB BsaI\/BsmBI.*$/, 'adaptado de los programas cíclicos de NEB para BsaI/BsmBI (NEB no da programa de kit para BbsI aquí): revisa el manual de tu enzima'],
+  [/^give the two (\d+)-nt overhangs as A\/C\/G\/T \((\w+) leaves \d+-nt overhangs\)$/, 'indica los dos extremos de $1 nt con A/C/G/T ($2 deja extremos de $1 nt)'],
+  [/^unknown Type IIS enzyme: (\w+).*$/, 'enzima tipo IIS desconocida: $1'],
+  [/^adapted from the NEB BsaI\/BsmBI.*$/, 'adaptado de los programas cíclicos de NEB para BsaI/BsmBI (esta herramienta no tiene un programa verificado para esta enzima; la temperatura de digestión es el óptimo habitual): confirma ambos en el manual de tu proveedor'],
   [/^Short ssDNA donors:.*$/, 'Donantes cortos de ssDNA: en un estudio de patata con RNP (PMC12491282) se compararon brazos de 30, 50 y 97 nt con una inserción de 6 pb (sitio BamHI); la mayor frecuencia de inserción dirigida vino del donante ssDNA con brazos de 30 nt (24,9% de las lecturas). Una especie, un locus y una inserción muy pequeña: úsalo como punto de partida, no como regla.'],
   [/^Plasmid \/ T-DNA donors in Arabidopsis:.*$/, 'Donantes plásmido / T-DNA en Arabidopsis: hay trabajos publicados de gene targeting (Miki et al. 2018; Li et al. 2024, BMC Biol 22:6). kerf no pudo verificar una longitud de brazo recomendada en las fuentes a las que llegó, así que no da cifra. Consulta esos artículos para ver las longitudes que usaron.'],
   [/^An indel that is not a multiple of 3.*$/, 'Una indel que no sea múltiplo de 3 cambia el marco de lectura. Para knockouts suele preferirse un corte en la primera mitad de la CDS, antes de dominios importantes (heurística general, no una regla medida).'],
@@ -1792,12 +1829,12 @@ let ggSlot = null;
 function scanGG() {
   const box = $('gg-slot'); ggSlot = null; box.innerHTML = '';
   const recs = GL.cleanSequence($('gg-vec').value); if (!recs.length) return;
-  const enz = $('gg-enz').value, rep = GL.scanSlot(recs[0].seq, enz);
+  const enz = $('gg-enz').value, rep = GL.scanSlot(recs[0].seq, enz); { const ov = GL.GG[enz].c2 - GL.GG[enz].c1; $('gg-L').maxLength = ov; $('gg-R').maxLength = ov; }
   box.innerHTML = `<div class="note ${GL.slotOk(rep) ? 'ok' : 'err'}"><b>${esc(recs[0].name)}</b>: ${rep.length} bp. ${GL.slotOk(rep) ? T('Slot found. Overhangs read: left', 'Ranura encontrada. Extremos leídos: izquierdo') + ` <code>${rep.leftOverhang}</code>, ${T('right', 'derecho')} <code>${rep.rightOverhang}</code>; ${T('piece released', 'fragmento liberado')} ${rep.removedBp} bp.` : rep.problems.map(p => '⚠ ' + esc(p)).join('<br>')}</div>`;
   if (GL.slotOk(rep)) { ggSlot = { seq: recs[0].seq.toUpperCase(), rep, enz, name: recs[0].name }; if (!$('gg-L').value) $('gg-L').placeholder = rep.leftOverhang; if (!$('gg-R').value) $('gg-R').placeholder = rep.rightOverhang; }
 }
 ['gg-vec', 'gg-enz'].forEach(id => $(id).addEventListener('input', scanGG));
-$('gg-ex').onclick = () => { $('gg-ins').value = 'ATGGCTAGCTAGGATCCGATCGATCGTAGCTAGCTAGCTAGGCTAGCTAGCATCGATCGATCGGATATCGCGCGATATAGCGCGTAGCTAGCTAGAAATTTGGGCCCGCTAGCATCGTAGCGGGATCTAGTAGCTAGTCGATCGAGGAGTCGATGCTAGTCGA'; $('gg-L').value = 'ATTG'; $('gg-R').value = 'GTTT'; toast(T('Example loaded: set your own vector for the simulation', 'Ejemplo cargado: pon tu vector para la simulación')); };
+$('gg-ex').onclick = () => { $('gg-ins').value = 'ATGGCTAGCTAGGATCCGATCGATCGTAGCTAGCTAGCTAGGCTAGCTAGCATCGATCGATCGGATATCGCGCGATATAGCGCGTAGCTAGCTAGAAATTTGGGCCCGCTAGCATCGTAGCGGGATCTAGTAGCTAGTCGATCGAGGAGTCGATGCTAGTCGA'; { const ov = GL.GG[$('gg-enz').value].c2 - GL.GG[$('gg-enz').value].c1; $('gg-L').value = ov === 4 ? 'ATTG' : 'ATTG'.slice(0, ov); $('gg-R').value = ov === 4 ? 'GTTT' : 'GTTT'.slice(0, ov); } toast(T('Example loaded: set your own vector for the simulation', 'Ejemplo cargado: pon tu vector para la simulación')); };
 function flankingUniversal(g) {
   const out = [];
   for (const u of GL.UNIVERSAL) for (const b of GL.bindingSites(g.vec, u.seq, 17)) out.push({ u, ...b });
@@ -1810,7 +1847,7 @@ $('gg-go').onclick = () => {
     const enz = $('gg-enz').value, ins = GL.cleanSequence($('gg-ins').value)[0];
     if (!ins) throw new Error(T('Paste the insert sequence first.', 'Pega primero la secuencia del inserto.'));
     const L = ($('gg-L').value || (ggSlot ? ggSlot.rep.leftOverhang : '')).toUpperCase(), R = ($('gg-R').value || (ggSlot ? ggSlot.rep.rightOverhang : '')).toUpperCase();
-    if (!L || !R) throw new Error(T('Give the two 4-nt overhangs, or load a vector so they can be read.', 'Indica los dos extremos de 4 nt, o carga un vector para que se lean solos.'));
+    if (!L || !R) throw new Error(T('Give the two overhangs, or load a vector so they can be read.', 'Indica los dos extremos, o carga un vector para que se lean solos.'));
     const pr = GL.ggPrimers(ins.seq, L, R, enz), prog = GL.ggProgram(enz, 1);
     const vecBp = ggSlot ? ggSlot.seq.length : 0;
     let h = `<section class="panel reveal in"><h2>${T('2. Primers with Golden Gate ends', '2. Cebadores con extremos Golden Gate')}</h2><p class="sub">${T('Amplify the insert with these. Capital letters are not used: the first part is the tail, the rest binds your template.', 'Amplifica el inserto con estos. La primera parte es la cola; el resto hibrida con tu molde.')}</p>`;
@@ -2041,6 +2078,7 @@ document.querySelectorAll('label.drop').forEach(z => {
 });
 window.addEventListener('dragover', e => e.preventDefault()); window.addEventListener('drop', e => e.preventDefault());
 
+['venz', 'gg-enz'].forEach(id => { $(id).innerHTML = Object.entries(GL.GG).map(([k, v]) => `<option value="${k}">${k}${v.alias ? ' (= ' + v.alias + ')' : ''}</option>`).join(''); });
 (function init() {
   const th = store.get('gl_theme'); if (th) setTheme(th);
   const sl = store.get('gl_lang'); lang = sl || ((navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es');

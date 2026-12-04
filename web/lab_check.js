@@ -47,6 +47,34 @@ const ins1 = /misc_feature\s+(\d+)\.\.(\d+)\n\s+\/label="my insert"/.exec(gb); a
 const ov = /misc_feature\s+(\d+)\.\.(\d+)\n\s+\/label="overhang ATTG"/.exec(gb); assert.strictEqual(cg.sim.product.slice(+ov[1] - 1, +ov[2]), 'ATTG');
 const pb = /primer_bind\s+(\d+)\.\.(\d+)\n\s+\/label="colF"/.exec(gb); assert.strictEqual(cg.sim.product.slice(+pb[1] - 1, +pb[2]), f);
 const pr2 = /primer_bind\s+complement\((\d+)\.\.(\d+)\)\n\s+\/label="colR"/.exec(gb); assert.strictEqual(G.revcomp(cg.sim.product.slice(+pr2[1] - 1, +pr2[2])), r);
+
+// ---- enzyme tables: every genotyping enzyme must be an IUPAC palindrome; every Type IIS enzyme must clone into a synthetic slot ----
+{
+  const comp = { A: 'T', T: 'A', C: 'G', G: 'C', R: 'Y', Y: 'R', K: 'M', M: 'K', S: 'S', W: 'W', B: 'V', V: 'B', D: 'H', H: 'D', N: 'N' };
+  const names = Object.keys(G.ENZYMES); assert.strictEqual(names.length, 142);
+  for (const n of names) { const e = G.ENZYMES[n]; assert.strictEqual([...e.site].reverse().map(c => comp[c]).join(''), e.site, n + ' is not palindromic'); assert.ok(e.cut >= 0 && e.cut <= e.site.length, n); }
+  // a degenerate site is found where expected
+  assert.deepStrictEqual(G.findSites('AAGGTACCAA', G.ENZYMES.BanI), [2]); assert.deepStrictEqual(G.findSites('TTGTCGACAA', G.ENZYMES.AccI), [2]);
+  assert.deepStrictEqual(G.findSites('AAGCCTTTTTGGCAA', G.ENZYMES.BglI), [2]);
+  const iis = Object.keys(G.GG); assert.strictEqual(iis.length, 14);
+  for (const k of iis) {
+    const { motif, c1, c2 } = G.GG[k], ovl = c2 - c1, L = 'ACGT'.slice(0, ovl), R = 'TGCA'.slice(0, ovl), rc = G.revcomp(motif), sp = 'A'.repeat(c1);
+    let bb = ''; { let x = 12345; const rnd2 = () => (x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; while (bb.length < 300) bb += 'ACGT'[Math.floor(rnd2() * 4)]; }
+    // random backbone must not contain any Type IIS site of this enzyme
+    for (let i = 0; i < 50 && (bb.includes(motif) || bb.includes(rc)); i++) bb = bb.replace(motif, 'CCCCC').replace(rc, 'CCCCC');
+    const vec = bb + L + sp + rc + 'TTTTTTTTTTTTTTTTTTTT' + motif + sp + R + bb.slice(0, 120);
+    const rep = G.scanSlot(vec, k); assert.deepStrictEqual(rep.problems, [], k); assert.strictEqual(rep.leftOverhang, L, k + ' left'); assert.strictEqual(rep.rightOverhang, R, k + ' right');
+    const body = 'GCGCATATGCGCATATGCGCATATGCGCATATGCGCATATGCGC';
+    const sim = G.simulateGG(vec, k, body); assert.strictEqual(sim.productBp, vec.length - sim.removedBp + ovl + body.length, k);
+    assert.ok(!sim.product.includes(motif) && !sim.product.includes(rc), k + ' product keeps a site');
+    assert.ok(sim.product.includes(L + body) && sim.product.startsWith(R), k + ' junctions');
+    const ins = 'ATGGCTAGCTAGGATCCGATCGATCGTAGCTAGCTAGCTAGGCTAGCTAGCATCGATCGATCGGATATC'.replace(new RegExp(motif + '|' + rc, 'g'), 'AAAAAA');
+    const pr = G.ggPrimers(ins, L, R, k); assert.ok(pr.fwdTail.includes(motif + sp + L), k + ' fwd tail'); assert.ok(pr.revTail.includes(motif + sp + G.revcomp(R)), k + ' rev tail');
+    assert.throws(() => G.ggPrimers(ins, 'ACGTAC', R, k), /overhangs/);
+    assert.ok(G.ggProgram(k, 1).steps.length >= 1);
+  }
+  assert.strictEqual(G.GG.SapI.c2 - G.GG.SapI.c1, 3); assert.strictEqual(G.GG.BsaI.c2 - G.GG.BsaI.c1, 4);
+}
 // gene model from an Ensembl-style record (+ strand and - strand)
 const mkGene = strand => ({ id: 'AT1G01040', display_name: 'DCL1', description: 'dicer-like 1 [Source:TAIR;Acc:AT1G01040]', species: 'arabidopsis_thaliana', object_type: 'Gene', seq_region_name: '1', start: 1000, end: 2000, strand,
   Transcript: [{ id: 'AT1G01040.2', is_canonical: 0, Translation: { start: 1100, end: 1300 }, Exon: [{ start: 1000, end: 1300 }] },

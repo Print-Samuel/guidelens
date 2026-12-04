@@ -5,7 +5,7 @@
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.5.1';
+  const VERSION = '0.6.0';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -155,11 +155,33 @@
   function cmpArr(a, b) { for (let i = 0; i < a.length; i++) { if (a[i] < b[i]) return -1; if (a[i] > b[i]) return 1; } return 0; }
 
   /* ---------- restriction enzymes ---------- */
-  const IUPAC = { A: 'A', C: 'C', G: 'G', T: 'T', W: '[AT]', N: '[ACGT]' };
+  const IUPAC = { A: 'A', C: 'C', G: 'G', T: 'T', W: '[AT]', N: '[ACGT]', R: '[AG]', Y: '[CT]', S: '[CG]', K: '[GT]', M: '[AC]', B: '[CGT]', D: '[AGT]', H: '[ACT]', V: '[ACG]' };
   const ENZ_TABLE = {
-    AluI: 'AG/CT', BamHI: 'G/GATCC', BfaI: 'C/TAG', BglII: 'A/GATCT', BstNI: 'CC/WGG', ClaI: 'AT/CGAT', DdeI: 'C/TNAG', EcoRI: 'G/AATTC',
-    EcoRV: 'GAT/ATC', HaeIII: 'GG/CC', HhaI: 'GCG/C', HindIII: 'A/AGCTT', HinfI: 'G/ANTC', MspI: 'C/CGG', PstI: 'CTGCA/G', SacI: 'GAGCT/C',
-    ScaI: 'AGT/ACT', SphI: 'GCATG/C', SspI: 'AAT/ATT', StuI: 'AGG/CCT', XhoI: 'C/TCGAG', AvaII: 'G/GWCC', Sau96I: 'G/GNCC', ApaLI: 'G/TGCAC', HinP1I: 'G/CGC'
+    AluI: 'AG/CT', BamHI: 'G/GATCC', BfaI: 'C/TAG', BglII: 'A/GATCT', BstNI: 'CC/WGG', ClaI: 'AT/CGAT',
+    DdeI: 'C/TNAG', EcoRI: 'G/AATTC', EcoRV: 'GAT/ATC', HaeIII: 'GG/CC', HhaI: 'GCG/C', HindIII: 'A/AGCTT',
+    HinfI: 'G/ANTC', MspI: 'C/CGG', PstI: 'CTGCA/G', SacI: 'GAGCT/C', ScaI: 'AGT/ACT', SphI: 'GCATG/C',
+    SspI: 'AAT/ATT', StuI: 'AGG/CCT', XhoI: 'C/TCGAG', AvaII: 'G/GWCC', Sau96I: 'G/GNCC', ApaLI: 'G/TGCAC',
+    HinP1I: 'G/CGC', AatII: 'GACGT/C', AccI: 'GT/MKAC', AclI: 'AA/CGTT', AfeI: 'AGC/GCT', AflII: 'C/TTAAG',
+    AflIII: 'A/CRYGT', AgeI: 'A/CCGGT', AhdI: 'GACNNN/NNGTC', AleI: 'CACNN/NNGTG', AlwNI: 'CAGNNN/CTG',
+    ApaI: 'GGGCC/C', ApoI: 'R/AATTY', AscI: 'GG/CGCGCC', AseI: 'AT/TAAT', AsiSI: 'GCGAT/CGC', AvrII: 'C/CTAGG',
+    BanI: 'G/GYRCC', BanII: 'GRGCY/C', BclI: 'T/GATCA', BglI: 'GCCNNNN/NGGC', BmtI: 'GCTAG/C', BsaAI: 'YAC/GTR',
+    BsaBI: 'GATNN/NNATC', BsaHI: 'GR/CGYC', BsaJI: 'C/CNNGG', BsaWI: 'W/CCGGW', BsiEI: 'CGRY/CG',
+    BsiHKAI: 'GWGCW/C', BsiWI: 'C/GTACG', BspEI: 'T/CCGGA', BspHI: 'T/CATGA', BsrFI: 'R/CCGGY', BsrGI: 'T/GTACA',
+    BssHII: 'G/CGCGC', BstBI: 'TT/CGAA', BstEII: 'G/GTNACC', BstUI: 'CG/CG', BstXI: 'CCANNNNN/NTGG',
+    BstYI: 'R/GATCY', BstZ17I: 'GTA/TAC', Bsu36I: 'CC/TNAGG', BtgI: 'C/CRYGG', Cac8I: 'GCN/NGC', 'CviKI-1': 'RG/CY',
+    CviQI: 'G/TAC', DpnII: '/GATC', DraI: 'TTT/AAA', DraIII: 'CACNNN/GTG', DrdI: 'GACNNNN/NNGTC', EagI: 'C/GGCCG',
+    Eco53kI: 'GAG/CTC', EcoNI: 'CCTNN/NNNAGG', EcoO109I: 'RG/GNCCY', FatI: '/CATG', FseI: 'GGCCGG/CC',
+    FspI: 'TGC/GCA', HaeII: 'RGCGC/Y', HincII: 'GTY/RAC', HpaI: 'GTT/AAC', Hpy166II: 'GTN/NAC', Hpy188I: 'TCN/GA',
+    Hpy188III: 'TC/NNGA', HpyCH4III: 'ACN/GT', HpyCH4IV: 'A/CGT', HpyCH4V: 'TG/CA', KasI: 'G/GCGCC',
+    KpnI: 'GGTAC/C', MfeI: 'C/AATTG', MluCI: '/AATT', MluI: 'A/CGCGT', MscI: 'TGG/CCA', MseI: 'T/TAA',
+    MslI: 'CAYNN/NNRTG', NaeI: 'GCC/GGC', NarI: 'GG/CGCC', NciI: 'CC/SGG', NcoI: 'C/CATGG', NdeI: 'CA/TATG',
+    NheI: 'G/CTAGC', NlaIII: 'CATG/', NotI: 'GC/GGCCGC', NruI: 'TCG/CGA', NsiI: 'ATGCA/T', NspI: 'RCATG/Y',
+    PacI: 'TTAAT/TAA', PciI: 'A/CATGT', PflFI: 'GACN/NNGTC', PflMI: 'CCANNNN/NTGG', PmeI: 'GTTT/AAAC',
+    PmlI: 'CAC/GTG', PpuMI: 'RG/GWCCY', PshAI: 'GACNN/NNGTC', PsiI: 'TTA/TAA', PspGI: '/CCWGG', PspOMI: 'G/GGCCC',
+    PspXI: 'VC/TCGAGB', PvuI: 'CGAT/CG', PvuII: 'CAG/CTG', RsaI: 'GT/AC', SacII: 'CCGC/GG', SalI: 'G/TCGAC',
+    SbfI: 'CCTGCA/GG', ScrFI: 'CC/NGG', SexAI: 'A/CCWGGT', SfoI: 'GGC/GCC', SmaI: 'CCC/GGG', SnaBI: 'TAC/GTA',
+    SpeI: 'A/CTAGT', StyI: 'C/CWWGG', SwaI: 'ATTT/AAAT', TaqI: 'T/CGA', TfiI: 'G/AWTC', Tsp45I: '/GTSAC',
+    XbaI: 'T/CTAGA', XmaI: 'C/CCGGG', XmnI: 'GAANN/NNTTC', ZraI: 'GAC/GTC',
   };
   const ENZYMES = {};
   for (const [name, spec] of Object.entries(ENZ_TABLE)) {
@@ -201,7 +223,6 @@
     if (!vec.verified) notes.push(vec.source.startsWith('overhangs read') ? 'overhangs were read from your vector sequence: check them against your protocol before ordering' : 'vector overhangs were supplied by the user and not verified by kerf');
     return { guideId, protospacer: seq, inserted, forward, reverse, notes };
   }
-  const TYPE_IIS = { BsaI: ['GGTCTC', 1, 5], BsmBI: ['CGTCTC', 1, 5], BbsI: ['GAAGAC', 2, 6] };
   function circSites(seq, motif) {
     const n = seq.length, ext = seq + seq.slice(0, motif.length - 1), out = []; let i = ext.indexOf(motif);
     while (i !== -1 && i < n) { out.push(i); i = ext.indexOf(motif, i + 1); }
@@ -423,21 +444,35 @@
   }
 
   /* ---------- lab workflow: insert design, Golden Gate, inventory, PCR lab (v0.4) ---------- */
+  // Type IIS enzymes for Golden Gate: motif (top strand), c1/c2 = cut positions after the site on the top/bottom strand (NEB notation, e.g. GGTCTC(1/5)).
+  // overhang length = c2 - c1. 'alias' marks isoschizomers (same site and cut). 'neb' = programme taken from an NEB protocol page.
   const GG = {
-    BsaI: { motif: 'GGTCTC', c1: 1, c2: 5, tDigest: 37, kit: 'BsaI-HFv2' },
-    BsmBI: { motif: 'CGTCTC', c1: 1, c2: 5, tDigest: 42, kit: 'BsmBI-v2' },
-    BbsI: { motif: 'GAAGAC', c1: 2, c2: 6, tDigest: 37, kit: 'BbsI' }
+    BsaI:  { motif: 'GGTCTC',  c1: 1,  c2: 5,  tDigest: 37, kit: 'BsaI-HFv2' },
+    BsmBI: { motif: 'CGTCTC',  c1: 1,  c2: 5,  tDigest: 42, kit: 'BsmBI-v2' },
+    BbsI:  { motif: 'GAAGAC',  c1: 2,  c2: 6,  tDigest: 37, kit: 'BbsI' },
+    Eco31I: { motif: 'GGTCTC', c1: 1,  c2: 5,  tDigest: 37, kit: 'Eco31I', alias: 'BsaI' },
+    Esp3I: { motif: 'CGTCTC',  c1: 1,  c2: 5,  tDigest: 37, kit: 'Esp3I', alias: 'BsmBI' },
+    BpiI:  { motif: 'GAAGAC',  c1: 2,  c2: 6,  tDigest: 37, kit: 'BpiI', alias: 'BbsI' },
+    SapI:  { motif: 'GCTCTTC', c1: 1,  c2: 4,  tDigest: 37, kit: 'SapI' },
+    BspQI: { motif: 'GCTCTTC', c1: 1,  c2: 4,  tDigest: 50, kit: 'BspQI', alias: 'SapI' },
+    PaqCI: { motif: 'CACCTGC', c1: 4,  c2: 8,  tDigest: 37, kit: 'PaqCI' },
+    AarI:  { motif: 'CACCTGC', c1: 4,  c2: 8,  tDigest: 37, kit: 'AarI', alias: 'PaqCI' },
+    BspMI: { motif: 'ACCTGC',  c1: 4,  c2: 8,  tDigest: 37, kit: 'BspMI' },
+    BsmAI: { motif: 'GTCTC',   c1: 1,  c2: 5,  tDigest: 55, kit: 'BsmAI' },
+    BtgZI: { motif: 'GCGATG',  c1: 10, c2: 14, tDigest: 60, kit: 'BtgZI' },
+    BsmFI: { motif: 'GGGAC',   c1: 10, c2: 14, tDigest: 65, kit: 'BsmFI' }
   };
+  const TYPE_IIS = {}; for (const [k, v] of Object.entries(GG)) TYPE_IIS[k] = [v.motif, v.c1, v.c2];
   // NEB Golden Gate programmes. 'verified' = copied from an NEB protocol page; others are adapted and said so.
   function ggProgram(enzyme, nInserts = 1) {
-    const e = GG[enzyme]; if (!e) throw new Error('enzyme must be BsaI, BsmBI or BbsI');
+    const e = GG[enzyme]; if (!e) throw new Error('unknown Type IIS enzyme: ' + enzyme + ' (choose one of ' + Object.keys(GG).join(', ') + ')');
     const d = e.tDigest;
     if (enzyme === 'BsmBI' && nInserts === 1) return { steps: ['42 °C, 5 min', '60 °C, 5 min (enzyme inactivation)'], verified: true, source: 'NEB E1602 protocol (BsmBI-v2), 1 insert' };
     if (nInserts >= 2 && nInserts <= 10 && enzyme === 'BsmBI') return { steps: ['(42 °C, 1 min → 16 °C, 1 min) × 30', '60 °C, 5 min'], verified: true, source: 'NEB E1602 protocol (BsmBI-v2), 2–10 inserts' };
     if (enzyme === 'BsaI') return { steps: ['(37 °C, 5 min → 16 °C, 5 min) × 30', '60 °C, 5 min (enzyme inactivation)'], verified: true,
       source: 'NEB BsaI-HFv2 protocol (E1601 / R3733), cycling programme for complex assemblies; it also works for a single insert, only slower than a short single-step programme' };
     return { steps: [`(${d} °C, 5 min → 16 °C, 5 min) × 30`, '60 °C, 5 min'], verified: false,
-      source: `adapted from the NEB BsaI/BsmBI cycling programmes (NEB gives no kit programme for ${enzyme} here): check your enzyme's manual` };
+      source: `adapted from the NEB BsaI/BsmBI cycling programmes (this tool has no verified programme for ${enzyme}; the digestion temperature is the usual optimum for the enzyme): confirm both with your supplier's manual` };
   }
   // NEB: pmol = ng x 1000 / (bp x 650)
   const pmolOf = (ng, bp) => ng * 1000 / (bp * 650);
@@ -467,15 +502,15 @@
     }
     return best;
   }
-  // Primers that add Golden Gate ends to an insert: pad + site + 1 nt + 4-nt overhang + annealing part
+  // Primers that add Golden Gate ends to an insert: pad + site + spacer (c1 nt) + overhang (c2-c1 nt) + annealing part
   function ggPrimers(insert, left, right, enzyme = 'BsaI', pad = PAD, targetTm = 60) {
-    const e = GG[enzyme]; if (!e) throw new Error('enzyme must be BsaI, BsmBI or BbsI');
+    const e = GG[enzyme]; if (!e) throw new Error('unknown Type IIS enzyme: ' + enzyme + ' (choose one of ' + Object.keys(GG).join(', ') + ')');
     insert = insert.toUpperCase().replace(/[^ACGTN]/g, '');
     left = left.toUpperCase(); right = right.toUpperCase();
     if (insert.length < 40) throw new Error('the insert (or the region to amplify) must be at least 40 nt');
     if (/[^ACGT]/.test(insert)) throw new Error('the insert has ambiguous bases (N): resolve them first');
-    if (left.length !== 4 || right.length !== 4 || /[^ACGT]/.test(left + right)) throw new Error('give the two 4-nt overhangs as A/C/G/T');
-    const w = [], spacer = 'A', nSp = enzyme === 'BbsI' ? 2 : 1;
+    const ovl = e.c2 - e.c1; if (left.length !== ovl || right.length !== ovl || /[^ACGT]/.test(left + right)) throw new Error(`give the two ${ovl}-nt overhangs as A/C/G/T (${enzyme} leaves ${ovl}-nt overhangs)`);
+    const w = [], nSp = e.c1; // the spacer must be as long as the distance from the site to the cut
     const sp = 'A'.repeat(nSp);
     const f = annealingPart(insert, true, targetTm), r = annealingPart(insert.slice(-40), false, targetTm);
     if (!f || !r) throw new Error('could not find annealing parts: the ends of the insert contain ambiguous bases');

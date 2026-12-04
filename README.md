@@ -97,8 +97,10 @@ kerf genotype --genome TAIR10.fa --from-tsv guides.tsv --top 3 --out genotyping.
 `genotype` writes one card per guide: flanking primers (Tm 60 +/- 3 C, 20-24 nt, 40-60% GC, checked for exact copies
 of the primer and of its 3' 16-mer in the genome), the best enzyme (fewest sites in the amplicon, no tiny or
 merging fragments), expected fragment sizes for wild type and edited alleles, a **simulated gel** (wild type, het,
-edited) and the PCR programme from `kerf pcr`. The enzyme list has 25 palindromic enzymes whose recognition
-sites were checked against NEB's published table.
+edited) and the PCR programme from `kerf pcr`. The enzyme list has 142 enzymes with palindromic (or interrupted-palindromic) recognition sites from NEB's table,
+degenerate sites such as BanI GGYRCC included. A test checks that every site equals its own reverse complement, which is
+what makes a top-strand search find all sites; the recognition sites were written from NEB's published specificities and
+only partly cross-checked against the live table (the page could not be fetched in full).
 
 Limits: the gel is a simulation (log scale, illustrative marker); indels that keep or recreate the site, and large
 deletions that remove a primer, give other patterns; the primer check finds exact copies only, not mismatched
@@ -115,7 +117,9 @@ kerf oligos --guide GACCTGATCGGATACCTGAC --vector-fasta my_vector.fa
 kerf ispcr  --fasta my_vector.fa --fwd PRIMER --rev PRIMER
 ```
 
-`vector` finds the BsaI (GGTCTC), BsmBI (CGTCTC) or BbsI (GAAGAC) sites (cut patterns as published by NEB: 1/5, 1/5 and 2/6),
+The web page also covers 14 Type IIS enzymes (BsaI, BsmBI, BbsI, SapI, PaqCI, BspMI, BsmAI, BtgZI, BsmFI and the isoschizomers Eco31I, Esp3I, BpiI, BspQI, AarI), with 3-nt or 4-nt overhangs as appropriate; only BsaI and BsmBI have NEB-verified programmes.
+
+`vector` (command line) finds the BsaI (GGTCTC), BsmBI (CGTCTC) or BbsI (GAAGAC) sites (cut patterns as published by NEB: 1/5, 1/5 and 2/6),
 reads the two 4-nt overhangs they leave, and warns if the enzyme cuts anywhere else in the plasmid (extra sites would cut
 the vector during Golden Gate) or if the sites do not point outward from one slot. It also tells you when a plasmid has
 no sites left, which is what a successful Golden Gate product should look like. `oligos --vector-fasta` builds the oligo

@@ -36,10 +36,12 @@ const ES_FIX = [
   [/^GC (\d+)%: standard OneTaq buffer\./, 'GC $1%: tampón estándar de OneTaq.'],
   [/^Heuristic: anchored on NEB.*$/, 'Heurística: anclada en NEB (unas 10^4 copias visibles tras 25–30 ciclos) y ~90% de eficiencia por ciclo. Rango de NEB para Q5: 25–35 ciclos, 30–35 para amplicones genómicos. Demasiados ciclos aumentan errores y fondo.'],
   [/^NEB: 75 ng of destination plasmid.*$/, 'NEB: 75 ng de plásmido de destino e insertos en proporción molar 2:1 (inserto:vector), 20 µL, 1–2 µL de mezcla enzimática NEB; conversión pmol = ng × 1000 / (pb × 650).'],
-  [/^Tails: .*$/, 'Colas: relleno (pad) + sitio de la enzima + espaciador + extremo de 4 nt. La Tm se calcula solo sobre la parte que hibrida con el molde. El relleno y el espaciador son elecciones habituales, no de una fuente.'],
+  [/^Tails: .*$/, 'Colas: relleno (pad) + sitio de la enzima + espaciador + extremo (3 o 4 nt según la enzima). La Tm se calcula solo sobre la parte que hibrida con el molde. El relleno y el espaciador son elecciones habituales, no de una fuente.'],
   [/^NEB BsaI-HFv2 protocol.*$/, 'Protocolo NEB BsaI-HFv2 (E1601 / R3733), programa cíclico para ensamblajes complejos; también sirve para un solo inserto, solo que más lento que un programa corto de un paso.'],
   [/^NEB E1602 protocol \(BsmBI-v2\), (.*)$/, 'Protocolo NEB E1602 (BsmBI-v2), $1'],
-  [/^adapted from the NEB BsaI\/BsmBI.*$/, 'adaptado de los programas cíclicos de NEB para BsaI/BsmBI (NEB no da programa de kit para BbsI aquí): revisa el manual de tu enzima'],
+  [/^give the two (\d+)-nt overhangs as A\/C\/G\/T \((\w+) leaves \d+-nt overhangs\)$/, 'indica los dos extremos de $1 nt con A/C/G/T ($2 deja extremos de $1 nt)'],
+  [/^unknown Type IIS enzyme: (\w+).*$/, 'enzima tipo IIS desconocida: $1'],
+  [/^adapted from the NEB BsaI\/BsmBI.*$/, 'adaptado de los programas cíclicos de NEB para BsaI/BsmBI (esta herramienta no tiene un programa verificado para esta enzima; la temperatura de digestión es el óptimo habitual): confirma ambos en el manual de tu proveedor'],
   [/^Short ssDNA donors:.*$/, 'Donantes cortos de ssDNA: en un estudio de patata con RNP (PMC12491282) se compararon brazos de 30, 50 y 97 nt con una inserción de 6 pb (sitio BamHI); la mayor frecuencia de inserción dirigida vino del donante ssDNA con brazos de 30 nt (24,9% de las lecturas). Una especie, un locus y una inserción muy pequeña: úsalo como punto de partida, no como regla.'],
   [/^Plasmid \/ T-DNA donors in Arabidopsis:.*$/, 'Donantes plásmido / T-DNA en Arabidopsis: hay trabajos publicados de gene targeting (Miki et al. 2018; Li et al. 2024, BMC Biol 22:6). kerf no pudo verificar una longitud de brazo recomendada en las fuentes a las que llegó, así que no da cifra. Consulta esos artículos para ver las longitudes que usaron.'],
   [/^An indel that is not a multiple of 3.*$/, 'Una indel que no sea múltiplo de 3 cambia el marco de lectura. Para knockouts suele preferirse un corte en la primera mitad de la CDS, antes de dominios importantes (heurística general, no una regla medida).'],
@@ -347,12 +349,12 @@ let ggSlot = null;
 function scanGG() {
   const box = $('gg-slot'); ggSlot = null; box.innerHTML = '';
   const recs = GL.cleanSequence($('gg-vec').value); if (!recs.length) return;
-  const enz = $('gg-enz').value, rep = GL.scanSlot(recs[0].seq, enz);
+  const enz = $('gg-enz').value, rep = GL.scanSlot(recs[0].seq, enz); { const ov = GL.GG[enz].c2 - GL.GG[enz].c1; $('gg-L').maxLength = ov; $('gg-R').maxLength = ov; }
   box.innerHTML = `<div class="note ${GL.slotOk(rep) ? 'ok' : 'err'}"><b>${esc(recs[0].name)}</b>: ${rep.length} bp. ${GL.slotOk(rep) ? T('Slot found. Overhangs read: left', 'Ranura encontrada. Extremos leídos: izquierdo') + ` <code>${rep.leftOverhang}</code>, ${T('right', 'derecho')} <code>${rep.rightOverhang}</code>; ${T('piece released', 'fragmento liberado')} ${rep.removedBp} bp.` : rep.problems.map(p => '⚠ ' + esc(p)).join('<br>')}</div>`;
   if (GL.slotOk(rep)) { ggSlot = { seq: recs[0].seq.toUpperCase(), rep, enz, name: recs[0].name }; if (!$('gg-L').value) $('gg-L').placeholder = rep.leftOverhang; if (!$('gg-R').value) $('gg-R').placeholder = rep.rightOverhang; }
 }
 ['gg-vec', 'gg-enz'].forEach(id => $(id).addEventListener('input', scanGG));
-$('gg-ex').onclick = () => { $('gg-ins').value = 'ATGGCTAGCTAGGATCCGATCGATCGTAGCTAGCTAGCTAGGCTAGCTAGCATCGATCGATCGGATATCGCGCGATATAGCGCGTAGCTAGCTAGAAATTTGGGCCCGCTAGCATCGTAGCGGGATCTAGTAGCTAGTCGATCGAGGAGTCGATGCTAGTCGA'; $('gg-L').value = 'ATTG'; $('gg-R').value = 'GTTT'; toast(T('Example loaded: set your own vector for the simulation', 'Ejemplo cargado: pon tu vector para la simulación')); };
+$('gg-ex').onclick = () => { $('gg-ins').value = 'ATGGCTAGCTAGGATCCGATCGATCGTAGCTAGCTAGCTAGGCTAGCTAGCATCGATCGATCGGATATCGCGCGATATAGCGCGTAGCTAGCTAGAAATTTGGGCCCGCTAGCATCGTAGCGGGATCTAGTAGCTAGTCGATCGAGGAGTCGATGCTAGTCGA'; { const ov = GL.GG[$('gg-enz').value].c2 - GL.GG[$('gg-enz').value].c1; $('gg-L').value = ov === 4 ? 'ATTG' : 'ATTG'.slice(0, ov); $('gg-R').value = ov === 4 ? 'GTTT' : 'GTTT'.slice(0, ov); } toast(T('Example loaded: set your own vector for the simulation', 'Ejemplo cargado: pon tu vector para la simulación')); };
 function flankingUniversal(g) {
   const out = [];
   for (const u of GL.UNIVERSAL) for (const b of GL.bindingSites(g.vec, u.seq, 17)) out.push({ u, ...b });
@@ -365,7 +367,7 @@ $('gg-go').onclick = () => {
     const enz = $('gg-enz').value, ins = GL.cleanSequence($('gg-ins').value)[0];
     if (!ins) throw new Error(T('Paste the insert sequence first.', 'Pega primero la secuencia del inserto.'));
     const L = ($('gg-L').value || (ggSlot ? ggSlot.rep.leftOverhang : '')).toUpperCase(), R = ($('gg-R').value || (ggSlot ? ggSlot.rep.rightOverhang : '')).toUpperCase();
-    if (!L || !R) throw new Error(T('Give the two 4-nt overhangs, or load a vector so they can be read.', 'Indica los dos extremos de 4 nt, o carga un vector para que se lean solos.'));
+    if (!L || !R) throw new Error(T('Give the two overhangs, or load a vector so they can be read.', 'Indica los dos extremos, o carga un vector para que se lean solos.'));
     const pr = GL.ggPrimers(ins.seq, L, R, enz), prog = GL.ggProgram(enz, 1);
     const vecBp = ggSlot ? ggSlot.seq.length : 0;
     let h = `<section class="panel reveal in"><h2>${T('2. Primers with Golden Gate ends', '2. Cebadores con extremos Golden Gate')}</h2><p class="sub">${T('Amplify the insert with these. Capital letters are not used: the first part is the tail, the rest binds your template.', 'Amplifica el inserto con estos. La primera parte es la cola; el resto hibrida con tu molde.')}</p>`;
@@ -596,6 +598,7 @@ document.querySelectorAll('label.drop').forEach(z => {
 });
 window.addEventListener('dragover', e => e.preventDefault()); window.addEventListener('drop', e => e.preventDefault());
 
+['venz', 'gg-enz'].forEach(id => { $(id).innerHTML = Object.entries(GL.GG).map(([k, v]) => `<option value="${k}">${k}${v.alias ? ' (= ' + v.alias + ')' : ''}</option>`).join(''); });
 (function init() {
   const th = store.get('gl_theme'); if (th) setTheme(th);
   const sl = store.get('gl_lang'); lang = sl || ((navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es');
