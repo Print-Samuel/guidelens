@@ -467,14 +467,9 @@ function refreshPrimers() {
   $('pm-source').innerHTML = (app.sel ? selectedGuideBox() : `<div class="small">${T('No guide chosen yet: paste a sequence below.', 'Aún no has elegido guía: pega una secuencia abajo.')}</div>`);
 }
 $('inv-text').addEventListener('input', () => loadInventory($('inv-text').value));
-readFileInto('inv-file', 'inv-text', () => loadInventory($('inv-text').value));
+$('inv-file').onchange = async e => { const fs = [...e.target.files]; if (!fs.length) return; const parts = []; for (const f of fs) parts.push(await readFile(f)); $('inv-text').value = parts.join('\n'); loadInventory($('inv-text').value); };
 $('inv-ex').onclick = () => { $('inv-text').value = 'name,sequence,box\noEX001,GACCTGATCGGATACCTGAC,A3\noEX002,CCTTGAGGATTCAAGGTCAG,A4\nM13F,GTAAAACGACGGCCAGT,B1'; loadInventory($('inv-text').value); };
 $('inv-clear').onclick = () => { $('inv-text').value = ''; inventory = []; store.del('gl_inv'); $('inv-info').textContent = ''; $('pm-out').innerHTML = ''; };
-$('inv-fetch').onclick = async () => {
-  const u = $('inv-url').value.trim(); if (!u) return;
-  try { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); $('inv-text').value = await r.text(); loadInventory($('inv-text').value); toast(T('Loaded', 'Cargado')); }
-  catch (e) { toast(T('Could not load: ' + e.message + ' (CORS or sandbox). Download the CSV and open it instead.', 'No se pudo cargar: ' + e.message + ' (CORS o entorno restringido). Descarga el CSV y ábrelo.')); }
-};
 $('pm-go').onclick = () => {
   const out = $('pm-out');
   try {
@@ -585,6 +580,22 @@ $('g-go').onclick = async () => {
 $('g-q').addEventListener('keydown', e => { if (e.key === 'Enter') $('g-go').click(); });
 
 /* ---------- start ---------- */
+/* ---------- drop zones ---------- */
+function fmtSize(n) { return n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' kB'; }
+document.querySelectorAll('label.drop').forEach(z => {
+  const inp = z.querySelector('input'), nm = z.querySelector('.dname');
+  const exts = inp.accept.split(',').map(s => s.trim().toLowerCase());
+  inp.addEventListener('change', () => { const fs = [...inp.files]; nm.textContent = fs.length ? (fs.length > 1 ? fs.length + ' ' + T('files', 'archivos') : fs[0].name + ' · ' + fmtSize(fs[0].size)) : ''; z.classList.toggle('has', fs.length > 0); });
+  ['dragenter', 'dragover'].forEach(ev => z.addEventListener(ev, e => { e.preventDefault(); z.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => z.addEventListener(ev, e => { e.preventDefault(); z.classList.remove('over'); }));
+  z.addEventListener('drop', e => {
+    const fs = [...e.dataTransfer.files].filter(f => exts.some(x => f.name.toLowerCase().endsWith(x)));
+    if (!fs.length) { toast(T('That file type is not accepted here.', 'Ese tipo de archivo no se admite aquí.')); return; }
+    const dt = new DataTransfer(); (inp.multiple ? fs : [fs[0]]).forEach(f => dt.items.add(f)); inp.files = dt.files; inp.dispatchEvent(new Event('change'));
+  });
+});
+window.addEventListener('dragover', e => e.preventDefault()); window.addEventListener('drop', e => e.preventDefault());
+
 (function init() {
   const th = store.get('gl_theme'); if (th) setTheme(th);
   const sl = store.get('gl_lang'); lang = sl || ((navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es');

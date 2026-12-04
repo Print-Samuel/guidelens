@@ -5,7 +5,7 @@
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.5.0';
+  const VERSION = '0.5.1';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }

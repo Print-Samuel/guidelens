@@ -133,3 +133,30 @@ footer{padding:28px 0 56px;color:var(--muted);font-size:12.5px;border-top:1px so
 svg.locus{min-width:640px}
 html[data-theme="dark"] .btn:not(.ghost):not(.clay){color:#0e1114}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) .btn:not(.ghost):not(.clay){color:#0e1114}}
+
+/* drop zones */
+label.drop{display:flex;align-items:center;gap:14px;margin:10px 0;padding:14px 16px;border:1px dashed color-mix(in srgb,var(--muted) 55%,var(--line));border-radius:var(--radius);background:var(--paper);cursor:pointer;font-weight:400;transition:border-color .15s,background .15s}
+label.drop:hover,label.drop.over{border-color:var(--accent);background:var(--accent2)}
+label.drop.has{border-style:solid;border-color:var(--good)}
+label.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+label.drop:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+label.drop .dic{flex:none;color:var(--accent)}
+label.drop.has .dic{color:var(--good)}
+.dtxt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.dtxt b{font-size:14px;font-weight:600}
+.dtxt small{font-size:12px;color:var(--muted)}
+.dtxt em{font-style:normal;font-size:12.5px;color:var(--good);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dtxt em:empty{display:none}
+/* optional sections */
+details.opt{border:1px solid var(--line);border-radius:var(--radius);margin:12px 0;background:var(--paper)}
+details.opt>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;font-weight:600;font-size:14px}
+details.opt>summary::-webkit-details-marker{display:none}
+details.opt>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+details.opt[open]>summary::after{transform:rotate(-135deg)}
+details.opt[open]>summary{border-bottom:1px solid var(--line)}
+details.opt>summary:hover{background:var(--soft)}
+details.opt>*:not(summary){margin-left:14px;margin-right:14px}
+details.opt>*:last-child{margin-bottom:14px}
+.optbadge{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 6px;background:var(--soft)}
+details.opt>input[type=text],details.opt>input[type=number],details.opt>select{width:calc(100% - 28px)}
+.actions>label.drop{margin:0;min-width:280px}

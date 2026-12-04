@@ -64,18 +64,18 @@
   </div>
   <textarea id="target" spellcheck="false" placeholder=">my_gene&#10;ATGGCT..."></textarea>
   <div class="actions"><button class="btn ghost" id="ex" data-en="Load a worked example" data-es="Cargar un ejemplo"></button>
-   <label class="btn ghost" style="margin:0;cursor:pointer"><span data-en="Open FASTA file" data-es="Abrir archivo FASTA"></span><input id="tfile" type="file" accept=".fa,.fasta,.txt,.fna" hidden></label></div>
+   <label class="drop"><input id="tfile" type="file" accept=".fa,.fasta,.txt,.fna"><svg class="dic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span class="dtxt"><b data-en="Open a FASTA file" data-es="Abrir un archivo FASTA"></b><small data-en="Drop it here or click to browse · FA FASTA TXT FNA" data-es="Suéltalo aquí o haz clic para elegirlo · FA FASTA TXT FNA"></small><em class="dname"></em></span></label></div>
   <div class="row">
    <div><label data-en="Promoter that drives the guide" data-es="Promotor que expresa la guía"></label><select id="promoter"><option value="u6">U6 (Arabidopsis AtU6-26 and similar)</option><option value="u3">U3</option><option value="none">none / other</option></select></div>
    <div><label data-en="Off-target limit (mismatches)" data-es="Límite de off-targets (mismatches)"></label><select id="mm"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
   </div>
-  <details><summary data-en="Optional: genome for the off-target search" data-es="Opcional: genoma para buscar off-targets"></summary>
+  <details class="opt"><summary><span class="optbadge" data-en="Optional" data-es="Opcional"></span><span data-en="genome for the off-target search" data-es="genoma para buscar off-targets"></span></summary>
    <p class="small" data-en="Load the genome FASTA (.fa or .fa.gz). It stays in your browser. Without it, guides are ranked by design rules only. With a genome you can also type a region (e.g. Chr1:1000-3000) instead of pasting a sequence." data-es="Carga el FASTA del genoma (.fa o .fa.gz). No sale de tu navegador. Sin él, las guías se ordenan solo por reglas de diseño. Con genoma puedes escribir una región (p. ej. Chr1:1000-3000) en vez de pegar la secuencia."></p>
-   <input id="gfile" type="file" accept=".fa,.fasta,.gz,.fna,.txt">
+   <label class="drop"><input id="gfile" type="file" accept=".fa,.fasta,.gz,.fna,.txt"><svg class="dic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span class="dtxt"><b data-en="Genome FASTA" data-es="FASTA del genoma"></b><small data-en="Drop it here or click to browse · FA FASTA GZ FNA TXT" data-es="Suéltalo aquí o haz clic para elegirlo · FA FASTA GZ FNA TXT"></small><em class="dname"></em></span></label>
    <div class="small" id="ginfo"></div>
    <label data-en="Region in the genome (optional)" data-es="Región del genoma (opcional)"></label><input id="region" type="text" placeholder="Chr1:1000-3000">
   </details>
-  <details><summary data-en="Optional: where is the CDS? (shows the cut inside the protein)" data-es="Opcional: ¿dónde está la CDS? (muestra el corte dentro de la proteína)"></summary>
+  <details class="opt"><summary><span class="optbadge" data-en="Optional" data-es="Opcional"></span><span data-en="where is the CDS? (shows the cut inside the protein)" data-es="¿dónde está la CDS? (muestra el corte dentro de la proteína)"></span></summary>
    <p class="small" data-en="Positions in the sequence you pasted, 1-based. The CDS length must be a multiple of 3." data-es="Posiciones dentro de la secuencia que pegaste, empezando en 1. La longitud de la CDS debe ser múltiplo de 3."></p>
    <div class="row"><div><label data-en="CDS start" data-es="Inicio de la CDS"></label><input id="cds-s" type="number" min="1"></div><div><label data-en="CDS end" data-es="Final de la CDS"></label><input id="cds-e" type="number" min="1"></div><div><label data-en="Strand" data-es="Hebra"></label><select id="cds-str"><option value="+">+</option><option value="-">−</option></select></div></div>
   </details>
@@ -90,7 +90,7 @@
    <div id="venzbox" class="hidden"><label data-en="Enzyme" data-es="Enzima"></label><select id="venz"><option>BsaI</option><option>BsmBI</option><option>BbsI</option></select></div>
   </div>
   <div id="vfasta" class="hidden"><label data-en="Vector sequence (FASTA, circular)" data-es="Secuencia del vector (FASTA, circular)"></label><textarea id="vtext" spellcheck="false" placeholder=">my_vector&#10;..."></textarea>
-   <div class="actions"><label class="btn ghost" style="margin:0;cursor:pointer"><span data-en="Open vector file" data-es="Abrir archivo del vector"></span><input id="vfile" type="file" accept=".fa,.fasta,.txt,.fna" hidden></label></div></div>
+   <div class="actions"><label class="drop"><input id="vfile" type="file" accept=".fa,.fasta,.txt,.fna"><svg class="dic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span class="dtxt"><b data-en="Open a vector file" data-es="Abrir un archivo del vector"></b><small data-en="Drop it here or click to browse · FA FASTA TXT FNA" data-es="Suéltalo aquí o haz clic para elegirlo · FA FASTA TXT FNA"></small><em class="dname"></em></span></label></div></div>
   <div id="vcustom" class="hidden row">
    <div><label>5' tail, forward oligo</label><input id="cf" type="text" placeholder="CACC"></div>
    <div><label>5' tail, reverse oligo</label><input id="cr" type="text" placeholder="AAAC"></div>
@@ -135,7 +135,7 @@
    <label data-en="Insert sequence (template region to amplify)" data-es="Secuencia del inserto (región del molde que se amplifica)"></label><textarea id="gg-ins" spellcheck="false" placeholder="ATGGCT..."></textarea>
    <div class="actions"><button class="btn ghost" id="gg-ex" data-en="Try an example" data-es="Probar un ejemplo"></button></div>
    <label data-en="Destination vector (FASTA, circular)" data-es="Vector de destino (FASTA, circular)"></label><textarea id="gg-vec" spellcheck="false" placeholder=">my_vector"></textarea>
-   <div class="actions"><label class="btn ghost" style="margin:0;cursor:pointer"><span data-en="Open vector file" data-es="Abrir archivo del vector"></span><input id="gg-vfile" type="file" accept=".fa,.fasta,.txt,.fna" hidden></label></div>
+   <div class="actions"><label class="drop"><input id="gg-vfile" type="file" accept=".fa,.fasta,.txt,.fna"><svg class="dic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span class="dtxt"><b data-en="Open a vector file" data-es="Abrir un archivo del vector"></b><small data-en="Drop it here or click to browse · FA FASTA TXT FNA" data-es="Suéltalo aquí o haz clic para elegirlo · FA FASTA TXT FNA"></small><em class="dname"></em></span></label></div>
    <div class="row"><div><label data-en="Enzyme" data-es="Enzima"></label><select id="gg-enz"><option>BsaI</option><option>BsmBI</option><option>BbsI</option></select></div>
     <div><label data-en="Left overhang (4 nt)" data-es="Extremo izquierdo (4 nt)"></label><input id="gg-L" type="text" class="mono" maxlength="4" placeholder="auto"></div>
     <div><label data-en="Right overhang (4 nt)" data-es="Extremo derecho (4 nt)"></label><input id="gg-R" type="text" class="mono" maxlength="4" placeholder="auto"></div></div>
@@ -179,15 +179,11 @@
   <p class="sub" data-en="Paste or open a CSV/TSV (name, sequence, anything else) or a FASTA. Export it from Benchling (oligo folder → Export → CSV), from a spreadsheet or from your lab's inventory. It is kept in this browser only." data-es="Pega o abre un CSV/TSV (nombre, secuencia, lo que quieras) o un FASTA. Expórtalo de Benchling (carpeta de oligos → Export → CSV), de una hoja de cálculo o del inventario de tu laboratorio. Se guarda solo en este navegador."></p>
   <textarea id="inv-text" spellcheck="false" placeholder="name,sequence,box&#10;oEX001,GACCTGATCGGATACCTGAC,A3"></textarea>
   <div class="actions">
-   <label class="btn ghost" style="margin:0;cursor:pointer"><span data-en="Open CSV / FASTA" data-es="Abrir CSV / FASTA"></span><input id="inv-file" type="file" accept=".csv,.tsv,.txt,.fa,.fasta" hidden></label>
+   <label class="drop"><input id="inv-file" type="file" accept=".csv,.tsv,.txt,.fa,.fasta" multiple><svg class="dic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><span class="dtxt"><b data-en="Primer list (one or more files)" data-es="Lista de cebadores (uno o varios archivos)"></b><small data-en="Drop it here or click to browse · CSV TSV TXT FA FASTA" data-es="Suéltalo aquí o haz clic para elegirlo · CSV TSV TXT FA FASTA"></small><em class="dname"></em></span></label>
    <button class="btn ghost" id="inv-ex" data-en="Load a small example" data-es="Cargar un ejemplo pequeño"></button>
    <button class="btn ghost" id="inv-clear" data-en="Clear saved list" data-es="Borrar lista guardada"></button>
    <span class="small" id="inv-info"></span>
   </div>
-  <details><summary data-en="Connect a live database (URL)" data-es="Conectar una base de datos en vivo (URL)"></summary>
-   <p class="small" data-en="If your lab publishes the list as a CSV link (a shared sheet 'publish to the web', an internal server), paste the URL. Many servers and viewers block this for security (CORS): if it fails, download the CSV and open it above. Benchling's API needs a personal token, so it cannot be called safely from a web page." data-es="Si tu laboratorio publica la lista como enlace CSV (una hoja compartida 'publicar en la web', un servidor interno), pega la URL. Muchos servidores y visores lo bloquean por seguridad (CORS): si falla, descarga el CSV y ábrelo arriba. La API de Benchling necesita un token personal, así que no se puede llamar de forma segura desde una página web."></p>
-   <div class="row"><input id="inv-url" type="url" placeholder="https://.../primers.csv"><div><button class="btn ghost" id="inv-fetch" data-en="Load from URL" data-es="Cargar desde URL"></button></div></div>
-  </details>
  </section>
  <section class="panel">
   <h2 data-en="2. Match them to a sequence" data-es="2. Empareja con una secuencia"></h2>
