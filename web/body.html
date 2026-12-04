@@ -1,5 +1,5 @@
 <nav class="nav"><div class="wrap">
- <div class="logo" id="logo" title="guidelens"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--accent2)"/><path d="M9 24C9 13 16 8 24 8c0 9-5 16-15 16z" fill="var(--accent)"/><path d="M10 23c4-5 7-8 11-11" stroke="var(--paper)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>guide<b>lens</b></span></div>
+ <div class="logo" id="logo" title="Kerf"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="20" fill="var(--ink)"/><rect x="14" y="2" width="8" height="20" fill="var(--accent)"/></svg><span>Kerf</span></div>
  <div class="tabs" role="tablist" id="tabs">
   <button data-view="home" class="on" data-en="Home" data-es="Inicio"></button>
   <button data-view="guides" data-en="Guides" data-es="Guías"></button>
@@ -16,18 +16,14 @@
 <!-- HOME -->
 <div class="view on" id="view-home">
  <div class="hero">
-  <div class="blob b1" data-depth="18"></div><div class="blob b2" data-depth="-12"></div><div class="blob b3" data-depth="10"></div>
-  <svg class="leaf" style="--r:-20deg;left:3%;top:18%" width="54" height="54" viewBox="0 0 32 32"><path d="M4 28C4 14 12 5 28 4c0 14-8 23-24 24z" fill="var(--accent)"/></svg>
-  <svg class="leaf" style="--r:30deg;right:44%;bottom:6%;animation-delay:-3s" width="36" height="36" viewBox="0 0 32 32"><path d="M4 28C4 14 12 5 28 4c0 14-8 23-24 24z" fill="var(--clay)"/></svg>
-  <div class="wrap"><div class="grid">
+  <div class="wrap">
    <div>
     <h1 data-en="Plan your plant edit <em>from the guide to the gel</em>." data-es="Planifica tu edición en plantas <em>de la guía al gel</em>."></h1>
     <p class="lead" data-en="Pick Cas9 guides you can actually genotype, get the oligos for your vector, the size of what you need to insert, primers (new or from your freezer) and the PCR conditions. Everything runs in your browser." data-es="Elige guías de Cas9 que de verdad puedas genotipar y obtén los oligos para tu vector, el tamaño de lo que quieres insertar, los cebadores (nuevos o los que ya tengas) y las condiciones de la PCR. Todo funciona en tu navegador."></p>
     <div class="cta"><button class="btn" data-go="guides" data-en="Design my first guide" data-es="Diseñar mi primera guía"></button><button class="btn ghost" data-go="insert" data-en="I already have a guide" data-es="Ya tengo una guía"></button></div>
     <div class="badges"><span class="badge" data-en="No upload, no install" data-es="Sin subir nada ni instalar"></span><span class="badge">SpCas9 · NGG</span><span class="badge" data-en="Open rules, no black box" data-es="Reglas abiertas, sin caja negra"></span></div>
    </div>
-   <div id="helix" aria-hidden="true"></div>
-  </div></div>
+  </div>
  </div>
 
  <div class="wrap">
@@ -38,7 +34,7 @@
    <div class="fcard reveal" data-go="pcr"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l4-9 4 6 3-4 3 7 4-8"/></svg></div><h3 data-en="PCR lab" data-es="Laboratorio PCR"></h3><p data-en="Annealing temperature, extension time and cycles for your primers, amplicon and template amount, with the thermal profile drawn." data-es="Temperatura de anillamiento, tiempo de extensión y ciclos según tus cebadores, amplicón y cantidad de molde, con el perfil térmico dibujado."></p><span class="go" data-en="Open →" data-es="Abrir →"></span></div>
   </div>
 
-  <div class="sect reveal"><h2 data-en="A normal week with guidelens" data-es="Una semana normal con guidelens"></h2><p class="sub" data-en="Not a promise of speed: the order in which things usually go." data-es="No es una promesa de rapidez: es el orden en que suelen ir las cosas."></p>
+  <div class="sect reveal"><h2 data-en="A normal week with Kerf" data-es="Una semana normal con Kerf"></h2><p class="sub" data-en="Not a promise of speed: the order in which things usually go." data-es="No es una promesa de rapidez: es el orden en que suelen ir las cosas."></p>
    <div class="journey" style="margin-top:22px">
     <div class="step"><b data-en="Paste your gene" data-es="Pega tu gen"></b><span data-en="Genomic sequence from TAIR, Ensembl Plants or NCBI." data-es="Secuencia genómica de TAIR, Ensembl Plants o NCBI."></span></div>
     <div class="step"><b data-en="Choose a guide" data-es="Elige una guía"></b><span data-en="Green ones first; the scissors icon marks a digest-genotypable cut." data-es="Primero las verdes; la tijera marca un corte genotipable por digestión."></span></div>
@@ -59,7 +55,7 @@
   <p class="sub" data-en="Paste the sequence you want to edit (plain or FASTA). Include about 400 bp on each side of the cut if you want genotyping primers." data-es="Pega la secuencia que quieres editar (simple o FASTA). Incluye unos 400 pb a cada lado del corte si quieres cebadores de genotipado."></p>
   <div class="card" style="margin:6px 0 14px">
    <h3 data-en="Find a gene by name" data-es="Buscar un gen por su nombre"></h3>
-   <p class="small" data-en="Type an Arabidopsis locus (AT1G01040), a symbol (PAI1) or an Ensembl ID. guidelens asks Ensembl Plants for the gene model and the genomic sequence. It needs this page to be open from a normal web address (for example GitHub Pages) with internet access." data-es="Escribe un locus de Arabidopsis (AT1G01040), un símbolo (PAI1) o un ID de Ensembl. guidelens pide a Ensembl Plants el modelo génico y la secuencia genómica. Necesita que esta página esté abierta desde una dirección web normal (por ejemplo GitHub Pages) y con internet."></p>
+   <p class="small" data-en="Type an Arabidopsis locus (AT1G01040), a symbol (PAI1) or an Ensembl ID. Kerf asks Ensembl Plants for the gene model and the genomic sequence. It needs this page to be open from a normal web address (for example GitHub Pages) with internet access." data-es="Escribe un locus de Arabidopsis (AT1G01040), un símbolo (PAI1) o un ID de Ensembl. Kerf pide a Ensembl Plants el modelo génico y la secuencia genómica. Necesita que esta página esté abierta desde una dirección web normal (por ejemplo GitHub Pages) y con internet."></p>
    <div class="row"><div><label data-en="Gene" data-es="Gen"></label><input id="g-q" type="text" placeholder="AT1G01040"></div>
     <div><label data-en="Species (Ensembl name)" data-es="Especie (nombre de Ensembl)"></label><input id="g-sp" type="text" list="g-sp-list" value="arabidopsis_thaliana"><datalist id="g-sp-list"></datalist></div>
     <div><label data-en="Flanking bp each side" data-es="Pb a cada lado del gen"></label><input id="g-flank" type="number" value="500" min="100" max="5000"></div></div>
@@ -177,7 +173,7 @@
 
 <!-- PRIMERS -->
 <div class="view" id="view-primers"><div class="wrap">
- <div class="pagehead"><h1 data-en="Primers &amp; stock" data-es="Cebadores y stock"></h1><p data-en="Bring the list of primers you already have. guidelens checks which ones bind your sequence, pairs them, and tells you what is still missing." data-es="Trae la lista de cebadores que ya tienes. guidelens comprueba cuáles se unen a tu secuencia, los empareja y te dice qué falta."></p></div>
+ <div class="pagehead"><h1 data-en="Primers &amp; stock" data-es="Cebadores y stock"></h1><p data-en="Bring the list of primers you already have. Kerf checks which ones bind your sequence, pairs them, and tells you what is still missing." data-es="Trae la lista de cebadores que ya tienes. Kerf comprueba cuáles se unen a tu secuencia, los empareja y te dice qué falta."></p></div>
  <section class="panel">
   <h2 data-en="1. Your primer database" data-es="1. Tu base de datos de cebadores"></h2>
   <p class="sub" data-en="Paste or open a CSV/TSV (name, sequence, anything else) or a FASTA. Export it from Benchling (oligo folder → Export → CSV), from a spreadsheet or from your lab's inventory. It is kept in this browser only." data-es="Pega o abre un CSV/TSV (nombre, secuencia, lo que quieras) o un FASTA. Expórtalo de Benchling (carpeta de oligos → Export → CSV), de una hoja de cálculo o del inventario de tu laboratorio. Se guarda solo en este navegador."></p>
@@ -259,5 +255,5 @@
  </section>
 </div></div>
 </main>
-<footer><div class="wrap">guidelens v__VERSION__ · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
+<footer><div class="wrap">Kerf v__VERSION__ · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
 <div class="toast" id="toast"></div>

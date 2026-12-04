@@ -2,7 +2,7 @@
 import pathlib, re
 
 root = pathlib.Path(__file__).resolve().parent
-core = (root / "guidelens_core.js").read_text()
+core = (root / "kerf_core.js").read_text()
 version = re.search(r"VERSION = '([^']+)'", core).group(1)
 genome = (root.parent / "data" / "example_genome.fa").read_text()
 assert "`" not in genome and "${" not in genome

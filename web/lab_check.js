@@ -1,5 +1,5 @@
 // Checks for the lab-workflow functions of the web core (run by tests/test_web_lab.py)
-const G = require('./guidelens_core.js'); const assert = require('assert');
+const G = require('./kerf_core.js'); const assert = require('assert');
 const rnd = (n, seed) => { let s = '', x = seed; for (let i = 0; i < n; i++) { x = (x * 1103515245 + 12345) & 0x7fffffff; s += 'ACGT'[(x >> 16) & 3]; } return s; };
 // synthetic vector: [ATTG][N][GAGACC]...[GGTCTC][N][GTTT], same layout as pHEE401E
 const vec = rnd(300, 1) + 'ATTG' + 'A' + 'GAGACC' + rnd(40, 3) + 'GGTCTC' + 'A' + 'GTTT' + rnd(300, 7);

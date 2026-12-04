@@ -1,11 +1,11 @@
-# guidelens: guía paso a paso (Windows, cmd)
+# kerf: guía paso a paso (Windows, cmd)
 
 ## 1. Instalar
 
 ```
 cd /d %USERPROFILE%\Desktop
-git clone https://github.com/Print-Samuel/guidelens.git
-cd guidelens
+git clone https://github.com/Print-Samuel/kerf.git
+cd kerf
 python -m venv .venv
 .venv\Scripts\activate.bat
 pip install -e ".[dev]"
@@ -13,12 +13,12 @@ python -m pytest -q
 ```
 
 Si tu escritorio está en OneDrive, usa `cd /d %USERPROFILE%\OneDrive\Desktop`. Si Windows bloquea
-`pytest.exe` o `guidelens.exe` (Device Guard), usa siempre `python -m pytest` y `python -m guidelens`.
+`pytest.exe` o `kerf.exe` (Device Guard), usa siempre `python -m pytest` y `python -m kerf`.
 
 ## 2. Probar con el ejemplo
 
 ```
-python -m guidelens --genome data\example_genome.fa --region chr1:1000-1226 --out guides.html --tsv guides.tsv
+python -m kerf --genome data\example_genome.fa --region chr1:1000-1226 --out guides.html --tsv guides.tsv
 ```
 
 Abre `guides.html`. En el ejemplo, la guía `GACCTGATCGGATACCTGAC` aparece con 2 off-targets plantados y
@@ -34,7 +34,7 @@ la guía `GTCAAGCTAGCTAGGATCCA` sale como "Avoid" porque existe una segunda copi
 3. Busca las coordenadas del gen (TAIR, Araport o Ensembl Plants) y ejecuta:
 
 ```
-python -m guidelens --genome data_real\genoma.fa.gz --region 5:INICIO-FIN --out gen.html --tsv gen.tsv
+python -m kerf --genome data_real\genoma.fa.gz --region 5:INICIO-FIN --out gen.html --tsv gen.tsv
 ```
 
 La búsqueda de off-targets lee el genoma entero una vez. Con un genoma de este tamaño debería tardar
@@ -52,13 +52,13 @@ unos minutos (estimación; en un genoma sintético de 25 Mb tarda 10 s con 3 mis
 Oligos para pedir (vector pHEE401E; otros vectores con `--vector custom`, ver README):
 
 ```
-python -m guidelens oligos --from-tsv guias.tsv --top 3 --tsv hoja_pedido.tsv
+python -m kerf oligos --from-tsv guias.tsv --top 3 --tsv hoja_pedido.tsv
 ```
 
 Condiciones de PCR para un par de cebadores (Q5, Phusion u OneTaq):
 
 ```
-python -m guidelens pcr --fwd SECUENCIA --rev SECUENCIA --amplicon-bp 900 --polymerase q5 --template plasmid
+python -m kerf pcr --fwd SECUENCIA --rev SECUENCIA --amplicon-bp 900 --polymerase q5 --template plasmid
 ```
 
 Son un punto de partida basado en las guías de NEB, no un protocolo validado: comprueba la Tm con el calculador de NEB y,
@@ -70,9 +70,9 @@ Cas9 corta a 3 pb del PAM y la reparación suele añadir o quitar unas pocas bas
 el alelo editado lo pierde y se distingue en un gel del silvestre y del heterocigoto, sin secuenciar.
 
 ```
-python -m guidelens --genome TAIR10.fa --region Chr1:1000-3000 --tsv guias.tsv
-python -m guidelens --genome TAIR10.fa --region Chr1:1000-3000 --require-rflp --tsv guias.tsv
-python -m guidelens genotype --genome TAIR10.fa --from-tsv guias.tsv --top 3 --out genotipado.html --tsv cebadores.tsv
+python -m kerf --genome TAIR10.fa --region Chr1:1000-3000 --tsv guias.tsv
+python -m kerf --genome TAIR10.fa --region Chr1:1000-3000 --require-rflp --tsv guias.tsv
+python -m kerf genotype --genome TAIR10.fa --from-tsv guias.tsv --top 3 --out genotipado.html --tsv cebadores.tsv
 ```
 
 La columna `digest_enzymes` dice qué guías se pueden genotipar así. `genotype` abre una ficha por guía con cebadores, enzima, tamaños de banda
@@ -82,9 +82,9 @@ hay que confirmarlas por secuenciación.
 ## 7. Usar tu propio vector (exportado de Benchling)
 
 ```
-python -m guidelens vector --fasta mi_vector.fa
-python -m guidelens oligos --guide GACCTGATCGGATACCTGAC --vector-fasta mi_vector.fa
-python -m guidelens ispcr --fasta mi_vector.fa --fwd CEBADOR --rev CEBADOR
+python -m kerf vector --fasta mi_vector.fa
+python -m kerf oligos --guide GACCTGATCGGATACCTGAC --vector-fasta mi_vector.fa
+python -m kerf ispcr --fasta mi_vector.fa --fwd CEBADOR --rev CEBADOR
 ```
 
 `vector` lee los sitios BsaI (o BsmBI/BbsI), los extremos de 4 nt que dejan y avisa si la enzima corta en más sitios del plásmido.

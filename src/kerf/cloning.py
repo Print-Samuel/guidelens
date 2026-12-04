@@ -2,7 +2,7 @@
 
 Only pHEE401E has been checked against a published protocol (Bio-protocol prep2280, Wang et al. 2015).
 Any other vector is described by the user with `Vector(...)` / the --fwd-tail, --rev-tail options:
-guidelens does not guess overhangs it has not verified.
+kerf does not guess overhangs it has not verified.
 """
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def custom_vector(fwd_tail: str, rev_tail: str, rev_skips_first: bool = False, g
                   name: str = "custom", enzyme: str = "user-defined") -> Vector:
     return Vector(name=name, enzyme=enzyme, fwd_tail=fwd_tail.upper(), rev_tail=rev_tail.upper(),
                   rev_skips_first=rev_skips_first, g_mode=g_mode, verified=False,
-                  source="defined by the user; guidelens has not checked these overhangs")
+                  source="defined by the user; kerf has not checked these overhangs")
 
 
 @dataclass
@@ -71,7 +71,7 @@ def design_oligos(protospacer: str, vector: Vector, guide_id: str = "guide") -> 
         inserted = "G" + seq[1:]
         if seq[0] != "G":
             notes.append(f"first nucleotide changed {seq[0]}->G for U6 transcription; it will mismatch the genome "
-                         "at position 1 (PAM-distal end; weight 0 in the MIT specificity matrix used by guidelens)")
+                         "at position 1 (PAM-distal end; weight 0 in the MIT specificity matrix used by kerf)")
     elif vector.g_mode == "add":
         inserted = seq if seq[0] == "G" else "G" + seq
         if seq[0] != "G":
@@ -90,7 +90,7 @@ def design_oligos(protospacer: str, vector: Vector, guide_id: str = "guide") -> 
         if vector.source.startswith("overhangs read"):
             notes.append("overhangs were read from your vector sequence: check them against your protocol before ordering")
         else:
-            notes.append("vector overhangs were supplied by the user and not verified by guidelens")
+            notes.append("vector overhangs were supplied by the user and not verified by kerf")
     return OligoPair(guide_id, seq, inserted, forward, reverse, notes)
 
 

@@ -1,10 +1,10 @@
 import math, os, tempfile
 from pathlib import Path
 
-from guidelens import pcr
-from guidelens.cli import main
-from guidelens.cloning import PRESETS, custom_vector, design_oligos, check_annealed_duplex
-from guidelens.fasta import revcomp
+from kerf import pcr
+from kerf.cli import main
+from kerf.cloning import PRESETS, custom_vector, design_oligos, check_annealed_duplex
+from kerf.fasta import revcomp
 
 PH = PRESETS["phee401e"]
 

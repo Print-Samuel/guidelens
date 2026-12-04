@@ -3,7 +3,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from guidelens.cli import main
+from kerf.cli import main
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "example_genome.fa"
 
@@ -17,7 +17,7 @@ def test_region_run_writes_html_and_tsv_with_ranked_rows():
     html, tsv = _out()
     assert main(["--genome", str(DATA), "--region", "chr1:1000-1226", "--out", html, "--tsv", tsv]) == 0
     text = Path(html).read_text()
-    assert "guidelens guide report" in text and "Research and educational use" in text
+    assert "kerf guide report" in text and "Research and educational use" in text
     rows = list(csv.DictReader(open(tsv), delimiter="\t"))
     assert len(rows) >= 20 and rows[0]["tier"] == "recommended" and rows[-1]["tier"] == "avoid"
     by_seq = {r["protospacer"]: r for r in rows}

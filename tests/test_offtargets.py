@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from guidelens.fasta import read_fasta, revcomp
-from guidelens.guides import Guide, find_guides
-from guidelens.offtargets import WEIGHTS, mit_site_score, scan_genome, specificity, summarise
+from kerf.fasta import read_fasta, revcomp
+from kerf.guides import Guide, find_guides
+from kerf.offtargets import WEIGHTS, mit_site_score, scan_genome, specificity, summarise
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "example_genome.fa"
 

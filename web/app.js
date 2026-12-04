@@ -27,7 +27,7 @@ const ES_FIX = [
   [/with only (.+) template copies even 35 cycles may not be enough: use more template, or a nested \/ second round PCR/, 'con solo $1 copias de molde puede que ni 35 ciclos basten: usa más molde o una PCR anidada'],
   [/annealing capped at the extension temperature \((\d+) C\): consider a two-step programme/, 'anillamiento limitado a la temperatura de extensión ($1 °C): considera un programa en dos pasos'],
   [/Initial denaturation/, 'Desnaturalización inicial'], [/(\d+) cycles of:/, '$1 ciclos de:'], [/denature /, 'desnaturalizar '], [/anneal   /, 'anillar    '], [/extend   /, 'extender   '],
-  [/Final extension and hold: follow your polymerase manual \(not set by guidelens\)/, 'Extensión final y mantenimiento: sigue el manual de tu polimerasa (guidelens no lo fija)'],
+  [/Final extension and hold: follow your polymerase manual \(not set by kerf\)/, 'Extensión final y mantenimiento: sigue el manual de tu polimerasa (kerf no lo fija)'],
   [/\(enzyme inactivation\)/, '(inactivación de la enzima)'],
   [/^GC (\d+)%: the standard Q5 buffer is reliable up to about 65% GC \(NEB\)\./, 'GC $1%: el tampón estándar de Q5 es fiable hasta ~65% de GC (NEB).'],
   [/^GC (\d+)%: NEB advises adding Q5 High GC Enhancer.*$/, 'GC $1%: NEB aconseja añadir Q5 High GC Enhancer (1x) por encima de ~65% de GC (sirve hasta ~80%); hasta un 2% de DMSO también puede ayudar.'],
@@ -41,7 +41,7 @@ const ES_FIX = [
   [/^NEB E1602 protocol \(BsmBI-v2\), (.*)$/, 'Protocolo NEB E1602 (BsmBI-v2), $1'],
   [/^adapted from the NEB BsaI\/BsmBI.*$/, 'adaptado de los programas cíclicos de NEB para BsaI/BsmBI (NEB no da programa de kit para BbsI aquí): revisa el manual de tu enzima'],
   [/^Short ssDNA donors:.*$/, 'Donantes cortos de ssDNA: en un estudio de patata con RNP (PMC12491282) se compararon brazos de 30, 50 y 97 nt con una inserción de 6 pb (sitio BamHI); la mayor frecuencia de inserción dirigida vino del donante ssDNA con brazos de 30 nt (24,9% de las lecturas). Una especie, un locus y una inserción muy pequeña: úsalo como punto de partida, no como regla.'],
-  [/^Plasmid \/ T-DNA donors in Arabidopsis:.*$/, 'Donantes plásmido / T-DNA en Arabidopsis: hay trabajos publicados de gene targeting (Miki et al. 2018; Li et al. 2024, BMC Biol 22:6). guidelens no pudo verificar una longitud de brazo recomendada en las fuentes a las que llegó, así que no da cifra. Consulta esos artículos para ver las longitudes que usaron.'],
+  [/^Plasmid \/ T-DNA donors in Arabidopsis:.*$/, 'Donantes plásmido / T-DNA en Arabidopsis: hay trabajos publicados de gene targeting (Miki et al. 2018; Li et al. 2024, BMC Biol 22:6). kerf no pudo verificar una longitud de brazo recomendada en las fuentes a las que llegó, así que no da cifra. Consulta esos artículos para ver las longitudes que usaron.'],
   [/^An indel that is not a multiple of 3.*$/, 'Una indel que no sea múltiplo de 3 cambia el marco de lectura. Para knockouts suele preferirse un corte en la primera mitad de la CDS, antes de dominios importantes (heurística general, no una regla medida).'],
   [/^Cas9 cuts can be repaired.*$/, 'Los cortes de Cas9 se reparan a menudo con indels pequeñas en cada unión, así que la deleción suele ser la distancia entre cortes ± unos pocos pb. La banda delecionada es una estimación.']
 ];
@@ -87,6 +87,7 @@ document.addEventListener('mousemove', e => {
   document.querySelectorAll('.blob').forEach(b => { const d = +b.dataset.depth || 10; b.style.transform = `translate(${x * d * 3}px,${y * d * 3}px)`; });
 });
 function buildHelix() {
+  if (!$('helix')) return;
   const W = 520, H = 330, N = 120, rungs = 16; let p1 = '', p2 = '', r = '';
   const X = i => 20 + i * (W - 40) / N, A = i => i / N * Math.PI * 4;
   for (let i = 0; i <= N; i++) { p1 += (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + (H / 2 + 72 * Math.sin(A(i))).toFixed(1) + ' '; p2 += (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + (H / 2 - 72 * Math.sin(A(i))).toFixed(1) + ' '; }
@@ -129,7 +130,7 @@ function updateVector() {
     if (v === 'phee401e') { currentVector = GL.PRESETS.phee401e; box.innerHTML = `<div class="note ok">${esc(currentVector.source)}</div>`; }
     else if (v === 'custom') {
       const f = $('cf').value.trim().toUpperCase(), r = $('cr').value.trim().toUpperCase();
-      if (f || r) { if (/[^ACGT]/.test(f + r) || !f || !r) throw new Error("Tails must be A/C/G/T and both filled in."); currentVector = { name: 'custom', enzyme: 'user-defined', fwdTail: f, revTail: r, revSkipsFirst: $('cs').checked, gMode: $('cg').value, verified: false, source: 'defined by the user; guidelens has not checked these overhangs' }; }
+      if (f || r) { if (/[^ACGT]/.test(f + r) || !f || !r) throw new Error("Tails must be A/C/G/T and both filled in."); currentVector = { name: 'custom', enzyme: 'user-defined', fwdTail: f, revTail: r, revSkipsFirst: $('cs').checked, gMode: $('cg').value, verified: false, source: 'defined by the user; kerf has not checked these overhangs' }; }
     } else {
       const recs = GL.cleanSequence($('vtext').value); if (!recs.length) return;
       const enz = $('venz').value, rep = GL.scanSlot(recs[0].seq, enz);
@@ -215,13 +216,13 @@ function download(name, text) {
 $('dl-tsv').onclick = () => {
   const head = ['tier', 'guide_id', 'locus', 'strand', 'protospacer', 'pam', 'gc_percent', 'design_score', 'specificity', 'offtargets_by_mismatch', 'digest_enzymes', 'notes'];
   const lines = [head.join('\t')].concat(state.rows.map(r => [r.tier, r.g.id, GL.locus(r.g), r.g.strand, r.g.seq, r.g.pam, (100 * r.g.gc).toFixed(0), r.g.designScore, r.s ? r.s.specificity.toFixed(0) : 'n/a', r.s ? Object.entries(r.s.counts).map(([k, v]) => `${k}:${v}`).join(',') : 'n/a', r.g.rflp.join(','), r.notes.join('; ')].join('\t')));
-  download('guidelens_guides.tsv', lines.join('\n') + '\n');
+  download('kerf_guides.tsv', lines.join('\n') + '\n');
 };
 $('dl-order').onclick = () => {
   if (!currentVector) return showMsg('Choose a valid vector first (step 2).', 'err');
   const best = state.rows.filter(r => r.tier !== 'avoid').slice(0, 5), lines = ['guide_id\toligo\tsequence_5to3\tlength'];
   for (const r of best) { const o = GL.designOligos(r.g.seq, currentVector, r.g.id); lines.push(`${r.g.id}\t${r.g.id}_F\t${o.forward}\t${o.forward.length}`, `${r.g.id}\t${r.g.id}_R\t${o.reverse}\t${o.reverse.length}`); }
-  download('guidelens_order_sheet.tsv', lines.join('\n') + '\n');
+  download('kerf_order_sheet.tsv', lines.join('\n') + '\n');
 };
 
 /* ---------- detail ---------- */

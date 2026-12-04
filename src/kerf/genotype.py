@@ -2,7 +2,7 @@
 
 Idea: Cas9 cuts 3 bp from the PAM. If a restriction site spans that cut, small indels destroy it, so
 PCR + digestion separates wild-type, heterozygous and edited plants on an agarose gel without sequencing.
-guidelens picks guides that allow this, designs the flanking primers, simulates the gel and the PCR programme.
+kerf picks guides that allow this, designs the flanking primers, simulates the gel and the PCR programme.
 It is a screening design: confirm edits by Sanger sequencing.
 """
 from __future__ import annotations
@@ -282,7 +282,7 @@ pre{background:#f6f8fa;padding:10px;border-radius:6px;overflow-x:auto;font-size:
 def write_assay_html(assays: List[Assay], path: str) -> None:
     body = "".join(assay_card(a) for a in assays)
     html = (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            f"<title>guidelens genotyping assays</title><style>{_CARD_CSS}</style></head><body>"
+            f"<title>kerf genotyping assays</title><style>{_CARD_CSS}</style></head><body>"
             "<h1>Genotyping assays</h1><div class='note'><b>Screening design, not a validated protocol.</b> The gel is a simulation: "
             "band positions are on a log scale and the marker is illustrative, not a commercial ladder. Indels that keep or recreate the "
             "site, or large deletions that remove a primer, give other patterns. Confirm edited plants by Sanger sequencing. "

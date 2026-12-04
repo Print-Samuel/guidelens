@@ -1,6 +1,6 @@
 """Read the Golden Gate cloning slot of a vector straight from its sequence.
 
-Instead of trusting a hard-coded preset, give guidelens the vector FASTA (for example exported from
+Instead of trusting a hard-coded preset, give kerf the vector FASTA (for example exported from
 Benchling): it finds the Type IIS sites, reads the two 4-nt overhangs they leave, warns if the enzyme also
 cuts elsewhere, and builds the oligo tails from them. Cut patterns checked against NEB: BsaI GGTCTC(1/5),
 BsmBI CGTCTC(1/5), BbsI GAAGAC(2/6).

@@ -1,11 +1,11 @@
-/* guidelens core: a line-by-line port of the Python package so the web page gives the same results.
+/* kerf core: a line-by-line port of the Python package so the web page gives the same results.
    Pure functions, no DOM. Works in the browser (window.GL) and in Node (module.exports). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.4.2';
+  const VERSION = '0.5.0';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -192,13 +192,13 @@
     const seq = proto.toUpperCase();
     if (seq.length !== 20 || /[^ACGT]/.test(seq)) throw new Error('protospacer must be 20 nt of A/C/G/T');
     const notes = []; let inserted;
-    if (vec.gMode === 'replace') { inserted = 'G' + seq.slice(1); if (seq[0] !== 'G') notes.push(`first nucleotide changed ${seq[0]}->G for U6 transcription; it will mismatch the genome at position 1 (PAM-distal end; weight 0 in the MIT specificity matrix used by guidelens)`); }
+    if (vec.gMode === 'replace') { inserted = 'G' + seq.slice(1); if (seq[0] !== 'G') notes.push(`first nucleotide changed ${seq[0]}->G for U6 transcription; it will mismatch the genome at position 1 (PAM-distal end; weight 0 in the MIT specificity matrix used by kerf)`); }
     else if (vec.gMode === 'add') { inserted = seq[0] === 'G' ? seq : 'G' + seq; if (seq[0] !== 'G') notes.push('extra 5\' G added before the protospacer (21-nt guide, first G does not match the genome)'); }
     else { inserted = seq; if (seq[0] !== 'G') notes.push('guide does not start with G; check that your promoter does not need it'); }
     const forward = vec.fwdTail + inserted;
     const reverse = vec.revTail + revcomp(vec.revSkipsFirst ? inserted.slice(1) : inserted);
     if ((seq.includes('GGTCTC') || seq.includes('GAGACC')) && vec.enzyme.includes('BsaI')) notes.push('protospacer contains a BsaI site (GGTCTC): it would be cut during Golden Gate, choose another guide');
-    if (!vec.verified) notes.push(vec.source.startsWith('overhangs read') ? 'overhangs were read from your vector sequence: check them against your protocol before ordering' : 'vector overhangs were supplied by the user and not verified by guidelens');
+    if (!vec.verified) notes.push(vec.source.startsWith('overhangs read') ? 'overhangs were read from your vector sequence: check them against your protocol before ordering' : 'vector overhangs were supplied by the user and not verified by kerf');
     return { guideId, protospacer: seq, inserted, forward, reverse, notes };
   }
   const TYPE_IIS = { BsaI: ['GGTCTC', 1, 5], BsmBI: ['CGTCTC', 1, 5], BbsI: ['GAAGAC', 2, 6] };
@@ -288,7 +288,7 @@
     const perKb = template === 'genomic' ? pol.sPerKbComplex : pol.sPerKbSimple;
     const extend = Math.max(10, Math.ceil(perKb * ampliconBp / 1000.0)), cycles = template === 'genomic' ? 30 : 25;
     const steps = [`Initial denaturation: ${pol.denatureC} C, ${pol.initDenatureS} s`, `${cycles} cycles of:`, `   denature ${pol.denatureC} C, ${pol.cycleDenatureS} s`,
-      `   anneal   ${Math.round(anneal)} C, ${pol.annealS} s`, `   extend   ${pol.extendC} C, ${extend} s`, 'Final extension and hold: follow your polymerase manual (not set by guidelens)'];
+      `   anneal   ${Math.round(anneal)} C, ${pol.annealS} s`, `   extend   ${pol.extendC} C, ${extend} s`, 'Final extension and hold: follow your polymerase manual (not set by kerf)'];
     const notes = [...pol.notes, pol.mgNote, pol.primerNote, TEMPLATE_NOTE[template],
       `Extension time = ${perKb} s per kb x ${ampliconBp} bp (${template === 'genomic' ? 'complex/genomic' : 'simple/plasmid'} template, NEB guideline).`,
       `Cycle number ${cycles} is inside the 25-35 range of NEB's Q5 protocol; chosen by template type, not optimised.`,
@@ -551,7 +551,7 @@
   const ADVICE = {
     goldengate: { level: 'practical', text: 'Golden Gate inserts: NEB uses amplicons or precloned fragments at 2:1 molar insert:vector. The tool cannot give a verified "optimal" length: use the primer builder for the exact fragment and the calculator for the amounts.' },
     ssdna: { level: 'literature', text: 'Short ssDNA donors: in a potato RNP study (Plant Biotechnol J / PMC12491282) arms of 30, 50 and 97 nt were compared with a 6-bp insertion (BamHI site); the highest targeted insertion frequency came from the ssDNA donor with 30-nt arms (24.9% of reads). One plant, one locus and a very small insertion: use it as a starting point, not as a rule.' },
-    plasmid: { level: 'unverified', text: 'Plasmid / T-DNA donors in Arabidopsis: published gene-targeting work exists (Miki et al. 2018; Li et al. 2024, BMC Biol 22:6). guidelens could not verify a recommended arm length in the sources it reached, so it does not give a number. Check those papers for the arm lengths they used.' }
+    plasmid: { level: 'unverified', text: 'Plasmid / T-DNA donors in Arabidopsis: published gene-targeting work exists (Miki et al. 2018; Li et al. 2024, BMC Biol 22:6). kerf could not verify a recommended arm length in the sources it reached, so it does not give a number. Check those papers for the arm lengths they used.' }
   };
   function knockinPlan(ctx, cut, insertBp, armLeft, armRight, chroms = null) {
     const pairs = designPrimersAround(ctx, cut, cut, chroms, 500, [130, 380]);
@@ -801,7 +801,7 @@
     }
     return s + '//\n';
   }
-  // Annotated Golden Gate product (backbone features are unknown for a bare FASTA: only what guidelens knows is annotated)
+  // Annotated Golden Gate product (backbone features are unknown for a bare FASTA: only what kerf knows is annotated)
   function cloneGenBank(vec, enzyme, body, opts = {}) {
     const sim = simulateGG(vec, enzyme, body), bb = sim.backbone.length, L = sim.left, R = sim.right, label = opts.label || 'insert';
     const feats = [{ type: 'misc_feature', start: 1, end: 4, strand: 1, label: 'overhang ' + R, note: 'right-hand Golden Gate junction (first 4 nt of the backbone piece)' },
@@ -809,8 +809,8 @@
       { type: 'misc_feature', start: bb + L.length + 1, end: sim.productBp, strand: 1, label, note: opts.note || 'inserted sequence (between the overhangs)' }];
     for (const p of opts.primers || []) for (const b of bindingSites(sim.product, p.seq, 15)) feats.push({ type: 'primer_bind', start: b.start + 1, end: b.end, strand: b.strand === '+' ? 1 : -1, label: p.name });
     const empty = typeIISDigest(vec, enzyme).sites, now = typeIISDigest(sim.product, enzyme).sites;
-    return { text: toGenBank({ name: opts.name || 'guidelens_clone', definition: `Simulated ${enzyme} Golden Gate clone: ${label} in ${opts.vectorName || 'vector'}.`, seq: sim.product, circular: true, features: feats,
-      comment: `Generated by guidelens (simulation, not sequenced).\nBackbone: ${opts.vectorName || 'user vector'} (${vec.length} bp), ${enzyme} sites ${empty} before, ${now} after.\nBackbone features are not annotated: copy them from your own map.\nThe sequence starts at the first base of the backbone piece after the right-hand junction.` }), sim };
+    return { text: toGenBank({ name: opts.name || 'kerf_clone', definition: `Simulated ${enzyme} Golden Gate clone: ${label} in ${opts.vectorName || 'vector'}.`, seq: sim.product, circular: true, features: feats,
+      comment: `Generated by kerf (simulation, not sequenced).\nBackbone: ${opts.vectorName || 'user vector'} (${vec.length} bp), ${enzyme} sites ${empty} before, ${now} after.\nBackbone features are not annotated: copy them from your own map.\nThe sequence starts at the first base of the backbone piece after the right-hand junction.` }), sim };
   }
 
   /* ---------- locus map ---------- */

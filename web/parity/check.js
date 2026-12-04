@@ -1,4 +1,4 @@
-const fs=require('fs'); const GL=require(require('path').join(__dirname,'..','guidelens_core.js'));
+const fs=require('fs'); const GL=require(require('path').join(__dirname,'..','kerf_core.js'));
 const py=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 let bad=0; const eq=(a,b,msg)=>{ if(JSON.stringify(a)!==JSON.stringify(b)){bad++; console.log('MISMATCH',msg,'\n js',JSON.stringify(a).slice(0,300),'\n py',JSON.stringify(b).slice(0,300));}};
 (async()=>{

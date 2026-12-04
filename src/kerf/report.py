@@ -79,9 +79,9 @@ def write_html(rows: Sequence[Row], path: Union[str, Path], meta: Dict[str, str]
     meta_line = " &middot; ".join(f"{escape(k)}: {escape(v)}" for k, v in meta.items())
     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>guidelens report</title><style>{_CSS}</style></head><body>
-<h1>guidelens guide report</h1>
-<p class="muted">guidelens {__version__} &middot; {_dt.date.today().isoformat()} &middot; {meta_line}</p>
+<title>kerf report</title><style>{_CSS}</style></head><body>
+<h1>kerf guide report</h1>
+<p class="muted">kerf {__version__} &middot; {_dt.date.today().isoformat()} &middot; {meta_line}</p>
 <div class="warn"><b>Research and educational use.</b> The design score is a set of transparent rules, not a trained
 model, and has not been validated here against measured cutting efficiency. Specificity uses the position-weighted
 MIT score (Hsu et al. 2013) against NGG sites only. Check shortlisted guides with an independent tool (for example

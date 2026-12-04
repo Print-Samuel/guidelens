@@ -3,159 +3,150 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>guidelens: del guide RNA al gel</title>
+<title>Kerf · diseño de guías CRISPR para plantas</title>
 <meta name="description" content="Diseña guías de Cas9 para plantas, oligos Golden Gate, cebadores y condiciones de PCR. Todo en tu navegador.">
 <style>
-:root{--bg:#fbf7f0;--paper:#fffdf8;--ink:#26332c;--muted:#6a766f;--line:#e8e0d2;--soft:#f4eee1;--accent:#2f7d57;--accent2:#e3f0e6;--sun:#f0b94d;--clay:#d9825b;--good:#2f8f5b;--warn:#b9791a;--bad:#c4473d;--shadow:0 10px 34px rgba(70,55,30,.09);--gelbg:#1d2620;--gelband:#9be3b8;--gelink:#cfe9d8;--radius:16px;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+/* Kerf: sober, corporate-technical theme */
+:root{--bg:#ffffff;--paper:#ffffff;--ink:#161a1d;--muted:#5b646d;--line:#dfe3e8;--soft:#f4f6f8;--accent:#1d4ed8;--accent2:#eaf0fd;--sun:#b7791f;--clay:#b4532a;--good:#1a7f4b;--warn:#9a6700;--bad:#c0332b;--shadow:none;--gelbg:#14181c;--gelband:#8fb4ff;--gelink:#cbd5e1;--radius:6px;--mono:ui-monospace,"SF Mono",Consolas,monospace;--serif:inherit;
  --fg:var(--ink);--card:var(--paper)}
-html[data-theme="dark"]{--bg:#131915;--paper:#1a211c;--ink:#e9efe9;--muted:#a3b2a8;--line:#2b352e;--soft:#202821;--accent:#66c996;--accent2:#1d2e23;--sun:#e7b64f;--clay:#e5946f;--good:#58c48a;--warn:#e0b04a;--bad:#ef7b82;--shadow:0 10px 34px rgba(0,0,0,.35);--gelbg:#0e1410}
-@media (prefers-color-scheme:dark){html:not([data-theme="light"]){--bg:#131915;--paper:#1a211c;--ink:#e9efe9;--muted:#a3b2a8;--line:#2b352e;--soft:#202821;--accent:#66c996;--accent2:#1d2e23;--sun:#e7b64f;--clay:#e5946f;--good:#58c48a;--warn:#e0b04a;--bad:#ef7b82;--shadow:0 10px 34px rgba(0,0,0,.35);--gelbg:#0e1410}}
+html[data-theme="dark"]{--bg:#0e1114;--paper:#14181c;--ink:#e8ecf0;--muted:#98a2ad;--line:#262d34;--soft:#1a1f25;--accent:#6c9bff;--accent2:#18233a;--sun:#d9a441;--clay:#e0875f;--good:#4cc38a;--warn:#e0b04a;--bad:#f0787a;--gelbg:#090b0d}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]){--bg:#0e1114;--paper:#14181c;--ink:#e8ecf0;--muted:#98a2ad;--line:#262d34;--soft:#1a1f25;--accent:#6c9bff;--accent2:#18233a;--sun:#d9a441;--clay:#e0875f;--good:#4cc38a;--warn:#e0b04a;--bad:#f0787a;--gelbg:#090b0d}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .3s,color .3s}
-h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;line-height:1.2}
-.wrap{max-width:1160px;margin:0 auto;padding:0 22px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:600;letter-spacing:-.015em;line-height:1.25}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
 /* nav */
-.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.nav .wrap{display:flex;align-items:center;gap:14px;height:62px}
-.logo{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-size:22px;font-weight:700;cursor:pointer;white-space:nowrap}
-.logo b{color:var(--accent)}
-.tabs{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none;padding:4px 0}
+.nav{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:56px}
+.logo{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:700;letter-spacing:-.02em;cursor:pointer;white-space:nowrap}
+.tabs{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none;height:100%}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{background:none;border:0;border-radius:99px;padding:8px 14px;font:inherit;font-size:14.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .2s}
-.tabs button:hover{color:var(--ink);background:var(--soft)}
-.tabs button.on{background:var(--accent);color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 35%,transparent)}
-.tools{display:flex;gap:6px}
-.tools button{border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:6px 10px;border-radius:99px;cursor:pointer;font-size:13px;font-weight:600}
-.tools button.on{background:var(--ink);color:var(--bg)}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:0 12px;font:inherit;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+.tools{display:flex;gap:4px}
+.tools button{border:1px solid var(--line);background:var(--paper);color:var(--muted);padding:5px 9px;border-radius:var(--radius);cursor:pointer;font-size:12px;font-weight:600}
+.tools button:hover{color:var(--ink)}
+.tools button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 /* views */
-.view{display:none;animation:rise .45s ease both}
-.view.on{display:block}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
-.reveal.in{opacity:1;transform:none}
+.view{display:none}
+.view.on{display:block;animation:fadein .2s ease both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.reveal{opacity:1}
 /* hero */
-.hero{position:relative;overflow:hidden;padding:54px 0 36px}
-.hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:30px;align-items:center}
-@media(max-width:860px){.hero .grid{grid-template-columns:1fr}}
-.hero h1{font-size:clamp(34px,5vw,54px);margin:0 0 14px}
-.hero h1 em{font-style:italic;color:var(--accent)}
-.hero p.lead{font-size:19px;color:var(--muted);max-width:560px;margin:0 0 22px}
-.cta{display:flex;gap:12px;flex-wrap:wrap}
-.blob{position:absolute;border-radius:50%;filter:blur(46px);opacity:.38;z-index:0;transition:transform .5s ease-out;pointer-events:none}
-.b1{width:300px;height:300px;background:var(--sun);top:-80px;right:6%}
-.b2{width:260px;height:260px;background:var(--accent);bottom:-90px;left:-60px;opacity:.22}
-.b3{width:200px;height:200px;background:var(--clay);top:40%;right:-50px;opacity:.25}
-.hero .wrap{position:relative;z-index:1}
-.leaf{position:absolute;opacity:.5;z-index:0;animation:float 9s ease-in-out infinite;pointer-events:none}
-@keyframes float{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-14px) rotate(calc(var(--r,0deg) + 6deg))}}
-svg.helix .strand{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.4s ease forwards}
-svg.helix .rung{opacity:0;animation:fade .6s ease forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-@keyframes fade{to{opacity:.8}}
-svg.helix .scissors{animation:snip 3.6s ease-in-out infinite;transform-origin:center}
-@keyframes snip{0%,100%{transform:translateX(0) rotate(0)}45%{transform:translateX(-6px) rotate(-8deg)}55%{transform:translateX(-6px) rotate(8deg)}}
-svg.helix .glow{animation:pulse 2.4s ease-in-out infinite}
-@keyframes pulse{0%,100%{opacity:.25}50%{opacity:.8}}
-.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
-.badge{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:3px 12px;font-size:13px;color:var(--muted)}
+.hero{padding:72px 0 44px;border-bottom:1px solid var(--line)}
+.hero h1{font-size:clamp(32px,4.6vw,48px);margin:0 0 16px;max-width:760px;letter-spacing:-.025em}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p.lead{font-size:17px;color:var(--muted);max-width:640px;margin:0 0 26px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.badges{display:flex;gap:18px;flex-wrap:wrap;margin-top:28px;font-size:13px;color:var(--muted)}
+.badge{padding-left:14px;position:relative}
+.badge::before{content:"";position:absolute;left:0;top:.55em;width:6px;height:6px;background:var(--accent);border-radius:1px}
 /* feature cards */
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin:20px 0 10px}
-.fcard{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);cursor:pointer;transition:transform .25s,box-shadow .25s,border-color .25s;position:relative;overflow:hidden}
-.fcard:hover{transform:translateY(-5px) rotate(-.4deg);border-color:var(--accent)}
-.fcard .ic{width:46px;height:46px;border-radius:14px;background:var(--accent2);display:grid;place-items:center;margin-bottom:12px;color:var(--accent);transition:transform .3s}
-.fcard:hover .ic{transform:scale(1.12) rotate(-6deg)}
-.fcard h3{margin:0 0 6px;font-size:19px}
-.fcard p{margin:0;color:var(--muted);font-size:14.5px}
-.fcard .go{display:inline-block;margin-top:12px;color:var(--accent);font-weight:700;font-size:14px}
-.sect{padding:34px 0 8px}
-.sect h2{font-size:30px;margin:0 0 6px}
-.sect p.sub{color:var(--muted);margin:0 0 18px;max-width:720px}
-.journey{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;position:relative;counter-reset:j}
-.step{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:18px;position:relative;counter-increment:j}
-.step::before{content:counter(j);position:absolute;top:-14px;left:16px;width:30px;height:30px;border-radius:50%;background:var(--clay);color:#fff;font-weight:700;display:grid;place-items:center;font-family:var(--serif)}
-.step b{display:block;margin:6px 0 4px}.step span{color:var(--muted);font-size:14px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:26px 0}
-.stats div{text-align:center;background:var(--soft);border-radius:var(--radius);padding:16px 8px}
-.stats b{display:block;font-family:var(--serif);font-size:34px;color:var(--accent)}
-.stats span{font-size:13px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0;margin:40px 0 0;border:1px solid var(--line);border-radius:var(--radius)}
+.fcard{padding:22px;cursor:pointer;border-right:1px solid var(--line);transition:background .15s}
+.fcard:last-child{border-right:0}
+.fcard:hover{background:var(--soft)}
+.fcard .ic{color:var(--accent);margin-bottom:14px;display:block}
+.fcard h3{margin:0 0 6px;font-size:16px}
+.fcard p{margin:0;color:var(--muted);font-size:14px}
+.fcard .go{display:inline-block;margin-top:14px;color:var(--accent);font-weight:600;font-size:13.5px}
+.sect{padding:48px 0 8px}
+.sect h2{font-size:22px;margin:0 0 6px}
+.sect p.sub{color:var(--muted);margin:0 0 20px;max-width:720px}
+.journey{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0;counter-reset:j;border-top:1px solid var(--line)}
+.step{padding:16px 18px 6px 0;counter-increment:j}
+.step::before{content:"0" counter(j);display:block;font:600 12px var(--mono);color:var(--accent);margin-bottom:8px}
+.step b{display:block;margin:0 0 4px;font-size:14.5px}.step span{color:var(--muted);font-size:13.5px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin:44px 0 0;border:1px solid var(--line);border-radius:var(--radius)}
+.stats div{padding:18px;border-right:1px solid var(--line)}
+.stats div:last-child{border-right:0}
+.stats b{display:block;font-size:30px;font-weight:600;letter-spacing:-.02em}
+.stats span{font-size:12.5px;color:var(--muted)}
 /* panels */
-.pagehead{padding:34px 0 6px}.pagehead h1{font-size:clamp(28px,4vw,40px);margin:0 0 6px}.pagehead p{margin:0;color:var(--muted);max-width:760px}
-section.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin:18px 0;box-shadow:var(--shadow)}
-h2{font-size:22px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 14px;font-size:14.5px}
-label{display:block;font-size:13.5px;font-weight:600;margin:12px 0 4px}
-textarea,input[type=text],input[type=number],input[type=url],select{width:100%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:9px 12px;font:inherit;font-size:14.5px;transition:border-color .2s,box-shadow .2s}
-textarea:focus,input:focus,select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
-textarea{font-family:ui-monospace,Consolas,monospace;font-size:12.8px;min-height:110px;resize:vertical}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-.btn{background:var(--accent);color:#fff;border:0;border-radius:99px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:14.5px;transition:transform .15s,box-shadow .2s;box-shadow:0 5px 16px color-mix(in srgb,var(--accent) 30%,transparent)}
-.btn:hover{transform:translateY(-2px)}
-.btn:active{transform:none}
-.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent);box-shadow:none}
-.btn.clay{background:var(--clay);box-shadow:0 5px 16px color-mix(in srgb,var(--clay) 35%,transparent)}
-.btn:disabled{opacity:.5;cursor:default;transform:none}
+.pagehead{padding:36px 0 6px}.pagehead h1{font-size:clamp(24px,3.4vw,30px);margin:0 0 6px}.pagehead p{margin:0;color:var(--muted);max-width:760px}
+section.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin:16px 0}
+h2{font-size:17px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 14px;font-size:14px}
+label{display:block;font-size:12.5px;font-weight:600;margin:14px 0 5px;color:var(--ink)}
+textarea,input[type=text],input[type=number],input[type=url],select{width:100%;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:var(--radius);padding:8px 11px;font:inherit;font-size:14px;transition:border-color .15s,box-shadow .15s}
+textarea:focus,input:focus,select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+textarea{font-family:var(--mono);font-size:12.5px;min-height:110px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.btn{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:var(--radius);padding:8px 16px;font-weight:600;cursor:pointer;font-size:14px;transition:filter .15s,background .15s}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--soft);filter:none}
+.btn.clay{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.5;cursor:default}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
-.small{font-size:13px;color:var(--muted)}
-.bar{height:7px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:10px;display:none}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--sun));transition:width .1s}
-.note{background:var(--soft);border-left:4px solid var(--warn);border-radius:10px;padding:10px 14px;font-size:14px;margin:12px 0}
+.small{font-size:12.5px;color:var(--muted)}
+.bar{height:3px;background:var(--soft);overflow:hidden;margin-top:12px;display:none}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
+.note{background:var(--soft);border-left:3px solid var(--warn);border-radius:0 var(--radius) var(--radius) 0;padding:9px 13px;font-size:13.5px;margin:12px 0}
 .err{border-left-color:var(--bad);color:var(--bad)}.ok{border-left-color:var(--accent)}
-.tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 9px;margin-left:6px;vertical-align:middle}
-.tag.v{background:#d9efe0;color:#176239}.tag.l{background:#e4eaf8;color:#2b4a99}.tag.h{background:#fdecc8;color:#7a5200}.tag.u{background:#f7dad6;color:#8c2b21}
-.summary{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 12px}
-.summary div{background:var(--soft);border-radius:14px;padding:10px 16px;min-width:120px;font-size:13.5px}.summary b{font-size:24px;display:block;font-family:var(--serif)}
-.filters{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:8px 0 10px;font-size:14px}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:3px;padding:1px 6px;margin-left:6px;vertical-align:middle;border:1px solid var(--line);color:var(--muted);background:var(--soft)}
+.tag.v{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,var(--line))}.tag.l{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}.tag.h{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}.tag.u{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.summary{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 12px}
+.summary div{border:1px solid var(--line);border-radius:var(--radius);padding:9px 14px;min-width:120px;font-size:12.5px;color:var(--muted)}.summary b{font-size:22px;display:block;color:var(--ink);font-weight:600}
+.filters{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:8px 0 10px;font-size:13.5px}
 .filters label{display:inline-flex;gap:6px;align-items:center;margin:0;font-weight:500}
-.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
-table{border-collapse:collapse;width:100%;font-size:14px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{padding:8px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--soft);position:sticky;top:0}
-tbody tr{cursor:pointer;transition:background .15s}tbody tr:hover{background:var(--soft)}tbody tr.sel{background:var(--accent2)}
-code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px}
-.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700}
-.recommended{background:#d1e7dd;color:#0f5132}.usable{background:#fff0c2;color:#664d03}.avoid{background:#f8d7da;color:#842029}
-html[data-theme="dark"] .recommended{background:#1f4a33;color:#bfeed3}html[data-theme="dark"] .usable{background:#4a3d12;color:#f6dc8a}html[data-theme="dark"] .avoid{background:#4d2124;color:#f7b8bc}
-.enz{display:inline-block;background:var(--accent2);color:var(--accent);border-radius:6px;padding:0 7px;margin:1px 2px 1px 0;font-size:12.5px;font-weight:700}
-ul.n{margin:0;padding-left:16px;font-size:13px;color:var(--muted)}
-.detail{display:grid;grid-template-columns:1fr;gap:18px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--soft);position:sticky;top:0;font-weight:600}
+tbody tr{cursor:pointer;transition:background .1s}tbody tr:hover{background:var(--soft)}tbody tr.sel{background:var(--accent2)}
+code,.mono{font-family:var(--mono);font-size:12.5px}
+.pill{display:inline-block;padding:1px 8px;border-radius:3px;font-size:11.5px;font-weight:600;border:1px solid transparent}
+.recommended{background:color-mix(in srgb,var(--good) 12%,var(--paper));color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,var(--line))}
+.usable{background:color-mix(in srgb,var(--warn) 12%,var(--paper));color:var(--warn);border-color:color-mix(in srgb,var(--warn) 30%,var(--line))}
+.avoid{background:color-mix(in srgb,var(--bad) 10%,var(--paper));color:var(--bad);border-color:color-mix(in srgb,var(--bad) 30%,var(--line))}
+.enz{display:inline-block;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:0 6px;margin:1px 2px 1px 0;font-size:12px;font-weight:600;font-family:var(--mono)}
+ul.n{margin:0;padding-left:16px;font-size:12.5px;color:var(--muted)}
+.detail{display:grid;grid-template-columns:1fr;gap:16px}
 @media(min-width:900px){.detail.two{grid-template-columns:1fr 1fr}}
-.card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--bg)}
-.card h3{margin:0 0 8px;font-size:17px}
-pre{background:var(--soft);border-radius:12px;padding:11px 14px;overflow-x:auto;font-size:12.8px;margin:8px 0;white-space:pre-wrap}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;background:var(--paper)}
+.card h3{margin:0 0 8px;font-size:15px}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:var(--radius);padding:10px 13px;overflow-x:auto;font-size:12.5px;margin:8px 0;white-space:pre-wrap;font-family:var(--mono)}
 svg.gel,svg.gel2{max-width:560px;width:100%;display:block;margin:10px 0}
 svg.locus{width:100%;display:block;margin:6px 0 2px}
 svg.thermal{width:100%;max-width:760px;display:block}
-svg.thermal .trace{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.6s ease forwards}
-.band{opacity:0;animation:fade .6s ease forwards}
-.seqline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:5px 0}.seqline .lab{width:62px;font-size:12.5px;color:var(--muted)}
-.copy{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;padding:2px 10px;cursor:pointer;font-size:12px}
-details{margin:10px 0}summary{cursor:pointer;font-weight:600}
-.seg{display:inline-flex;background:var(--soft);border-radius:99px;padding:4px;gap:2px;flex-wrap:wrap;margin:6px 0 10px}
-.seg button{border:0;background:none;border-radius:99px;padding:8px 16px;font:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;transition:all .2s}
-.seg button.on{background:var(--paper);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.big{font-family:var(--serif);font-size:44px;line-height:1;color:var(--accent)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
-.kpis div{background:var(--soft);border-radius:14px;padding:12px 14px}.kpis small{display:block;color:var(--muted);font-size:12.5px}
-.chips{display:flex;gap:7px;flex-wrap:wrap}.chip{background:var(--accent2);color:var(--accent);border-radius:99px;padding:3px 12px;font-weight:700;font-size:13.5px}
+svg.thermal .trace{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.2s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:.85}}
+.band{opacity:0;animation:fade .4s ease forwards}
+.seqline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:5px 0}.seqline .lab{width:62px;font-size:12px;color:var(--muted)}
+.copy{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:var(--radius);padding:2px 9px;cursor:pointer;font-size:11.5px}
+.copy:hover{background:var(--soft)}
+details{margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius);padding:2px;gap:2px;flex-wrap:wrap;margin:6px 0 10px;background:var(--soft)}
+.seg button{border:0;background:none;border-radius:4px;padding:6px 14px;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.big{font-size:40px;line-height:1;color:var(--ink);font-weight:600;letter-spacing:-.02em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kpis div{border:1px solid var(--line);border-radius:var(--radius);padding:11px 14px}.kpis small{display:block;color:var(--muted);font-size:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{background:var(--soft);border:1px solid var(--line);color:var(--ink);border-radius:3px;padding:2px 9px;font-weight:600;font-size:12.5px}
 .hidden{display:none!important}
 .mm{color:var(--bad);font-weight:700}
-.check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:14px;margin:8px 0;cursor:pointer;background:var(--paper);transition:all .2s}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);margin:8px 0;cursor:pointer;background:var(--paper)}
 .check:hover{border-color:var(--accent)}
-.check input{width:20px;height:20px;accent-color:var(--accent);margin-top:2px}
-.check.done{background:var(--accent2);opacity:.85}.check.done b{text-decoration:line-through}
-.ring{width:130px;height:130px}.ring circle{transition:stroke-dashoffset .8s ease}
+.check input{width:18px;height:18px;accent-color:var(--accent);margin-top:2px}
+.check.done{background:var(--soft);opacity:.8}.check.done b{text-decoration:line-through}
+.ring{width:120px;height:120px}.ring circle{transition:stroke-dashoffset .5s ease}
 .ringwrap{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
-footer{padding:34px 0 60px;color:var(--muted);font-size:13.5px;border-top:1px solid var(--line);margin-top:40px}
-.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;opacity:0;transition:all .3s;z-index:50;font-size:14px;pointer-events:none}
+footer{padding:28px 0 56px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);margin-top:56px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:var(--radius);opacity:0;transition:all .2s;z-index:50;font-size:13.5px;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}svg.helix .strand,svg.thermal .trace{stroke-dashoffset:0}.band,svg.helix .rung{opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}svg.thermal .trace{stroke-dashoffset:0}.band{opacity:1}}
 #map{overflow-x:auto}
 svg.locus{min-width:640px}
+html[data-theme="dark"] .btn:not(.ghost):not(.clay){color:#0e1114}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .btn:not(.ghost):not(.clay){color:#0e1114}}
 
 </style>
 </head>
 <body>
 <nav class="nav"><div class="wrap">
- <div class="logo" id="logo" title="guidelens"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--accent2)"/><path d="M9 24C9 13 16 8 24 8c0 9-5 16-15 16z" fill="var(--accent)"/><path d="M10 23c4-5 7-8 11-11" stroke="var(--paper)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>guide<b>lens</b></span></div>
+ <div class="logo" id="logo" title="Kerf"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="20" fill="var(--ink)"/><rect x="14" y="2" width="8" height="20" fill="var(--accent)"/></svg><span>Kerf</span></div>
  <div class="tabs" role="tablist" id="tabs">
   <button data-view="home" class="on" data-en="Home" data-es="Inicio"></button>
   <button data-view="guides" data-en="Guides" data-es="Guías"></button>
@@ -172,18 +163,14 @@ svg.locus{min-width:640px}
 <!-- HOME -->
 <div class="view on" id="view-home">
  <div class="hero">
-  <div class="blob b1" data-depth="18"></div><div class="blob b2" data-depth="-12"></div><div class="blob b3" data-depth="10"></div>
-  <svg class="leaf" style="--r:-20deg;left:3%;top:18%" width="54" height="54" viewBox="0 0 32 32"><path d="M4 28C4 14 12 5 28 4c0 14-8 23-24 24z" fill="var(--accent)"/></svg>
-  <svg class="leaf" style="--r:30deg;right:44%;bottom:6%;animation-delay:-3s" width="36" height="36" viewBox="0 0 32 32"><path d="M4 28C4 14 12 5 28 4c0 14-8 23-24 24z" fill="var(--clay)"/></svg>
-  <div class="wrap"><div class="grid">
+  <div class="wrap">
    <div>
     <h1 data-en="Plan your plant edit <em>from the guide to the gel</em>." data-es="Planifica tu edición en plantas <em>de la guía al gel</em>."></h1>
     <p class="lead" data-en="Pick Cas9 guides you can actually genotype, get the oligos for your vector, the size of what you need to insert, primers (new or from your freezer) and the PCR conditions. Everything runs in your browser." data-es="Elige guías de Cas9 que de verdad puedas genotipar y obtén los oligos para tu vector, el tamaño de lo que quieres insertar, los cebadores (nuevos o los que ya tengas) y las condiciones de la PCR. Todo funciona en tu navegador."></p>
     <div class="cta"><button class="btn" data-go="guides" data-en="Design my first guide" data-es="Diseñar mi primera guía"></button><button class="btn ghost" data-go="insert" data-en="I already have a guide" data-es="Ya tengo una guía"></button></div>
     <div class="badges"><span class="badge" data-en="No upload, no install" data-es="Sin subir nada ni instalar"></span><span class="badge">SpCas9 · NGG</span><span class="badge" data-en="Open rules, no black box" data-es="Reglas abiertas, sin caja negra"></span></div>
    </div>
-   <div id="helix" aria-hidden="true"></div>
-  </div></div>
+  </div>
  </div>
 
  <div class="wrap">
@@ -194,7 +181,7 @@ svg.locus{min-width:640px}
    <div class="fcard reveal" data-go="pcr"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l4-9 4 6 3-4 3 7 4-8"/></svg></div><h3 data-en="PCR lab" data-es="Laboratorio PCR"></h3><p data-en="Annealing temperature, extension time and cycles for your primers, amplicon and template amount, with the thermal profile drawn." data-es="Temperatura de anillamiento, tiempo de extensión y ciclos según tus cebadores, amplicón y cantidad de molde, con el perfil térmico dibujado."></p><span class="go" data-en="Open →" data-es="Abrir →"></span></div>
   </div>
 
-  <div class="sect reveal"><h2 data-en="A normal week with guidelens" data-es="Una semana normal con guidelens"></h2><p class="sub" data-en="Not a promise of speed: the order in which things usually go." data-es="No es una promesa de rapidez: es el orden en que suelen ir las cosas."></p>
+  <div class="sect reveal"><h2 data-en="A normal week with Kerf" data-es="Una semana normal con Kerf"></h2><p class="sub" data-en="Not a promise of speed: the order in which things usually go." data-es="No es una promesa de rapidez: es el orden en que suelen ir las cosas."></p>
    <div class="journey" style="margin-top:22px">
     <div class="step"><b data-en="Paste your gene" data-es="Pega tu gen"></b><span data-en="Genomic sequence from TAIR, Ensembl Plants or NCBI." data-es="Secuencia genómica de TAIR, Ensembl Plants o NCBI."></span></div>
     <div class="step"><b data-en="Choose a guide" data-es="Elige una guía"></b><span data-en="Green ones first; the scissors icon marks a digest-genotypable cut." data-es="Primero las verdes; la tijera marca un corte genotipable por digestión."></span></div>
@@ -215,7 +202,7 @@ svg.locus{min-width:640px}
   <p class="sub" data-en="Paste the sequence you want to edit (plain or FASTA). Include about 400 bp on each side of the cut if you want genotyping primers." data-es="Pega la secuencia que quieres editar (simple o FASTA). Incluye unos 400 pb a cada lado del corte si quieres cebadores de genotipado."></p>
   <div class="card" style="margin:6px 0 14px">
    <h3 data-en="Find a gene by name" data-es="Buscar un gen por su nombre"></h3>
-   <p class="small" data-en="Type an Arabidopsis locus (AT1G01040), a symbol (PAI1) or an Ensembl ID. guidelens asks Ensembl Plants for the gene model and the genomic sequence. It needs this page to be open from a normal web address (for example GitHub Pages) with internet access." data-es="Escribe un locus de Arabidopsis (AT1G01040), un símbolo (PAI1) o un ID de Ensembl. guidelens pide a Ensembl Plants el modelo génico y la secuencia genómica. Necesita que esta página esté abierta desde una dirección web normal (por ejemplo GitHub Pages) y con internet."></p>
+   <p class="small" data-en="Type an Arabidopsis locus (AT1G01040), a symbol (PAI1) or an Ensembl ID. Kerf asks Ensembl Plants for the gene model and the genomic sequence. It needs this page to be open from a normal web address (for example GitHub Pages) with internet access." data-es="Escribe un locus de Arabidopsis (AT1G01040), un símbolo (PAI1) o un ID de Ensembl. Kerf pide a Ensembl Plants el modelo génico y la secuencia genómica. Necesita que esta página esté abierta desde una dirección web normal (por ejemplo GitHub Pages) y con internet."></p>
    <div class="row"><div><label data-en="Gene" data-es="Gen"></label><input id="g-q" type="text" placeholder="AT1G01040"></div>
     <div><label data-en="Species (Ensembl name)" data-es="Especie (nombre de Ensembl)"></label><input id="g-sp" type="text" list="g-sp-list" value="arabidopsis_thaliana"><datalist id="g-sp-list"></datalist></div>
     <div><label data-en="Flanking bp each side" data-es="Pb a cada lado del gen"></label><input id="g-flank" type="number" value="500" min="100" max="5000"></div></div>
@@ -333,7 +320,7 @@ svg.locus{min-width:640px}
 
 <!-- PRIMERS -->
 <div class="view" id="view-primers"><div class="wrap">
- <div class="pagehead"><h1 data-en="Primers &amp; stock" data-es="Cebadores y stock"></h1><p data-en="Bring the list of primers you already have. guidelens checks which ones bind your sequence, pairs them, and tells you what is still missing." data-es="Trae la lista de cebadores que ya tienes. guidelens comprueba cuáles se unen a tu secuencia, los empareja y te dice qué falta."></p></div>
+ <div class="pagehead"><h1 data-en="Primers &amp; stock" data-es="Cebadores y stock"></h1><p data-en="Bring the list of primers you already have. Kerf checks which ones bind your sequence, pairs them, and tells you what is still missing." data-es="Trae la lista de cebadores que ya tienes. Kerf comprueba cuáles se unen a tu secuencia, los empareja y te dice qué falta."></p></div>
  <section class="panel">
   <h2 data-en="1. Your primer database" data-es="1. Tu base de datos de cebadores"></h2>
   <p class="sub" data-en="Paste or open a CSV/TSV (name, sequence, anything else) or a FASTA. Export it from Benchling (oligo folder → Export → CSV), from a spreadsheet or from your lab's inventory. It is kept in this browser only." data-es="Pega o abre un CSV/TSV (nombre, secuencia, lo que quieras) o un FASTA. Expórtalo de Benchling (carpeta de oligos → Export → CSV), de una hoja de cálculo o del inventario de tu laboratorio. Se guarda solo en este navegador."></p>
@@ -415,18 +402,18 @@ svg.locus{min-width:640px}
  </section>
 </div></div>
 </main>
-<footer><div class="wrap">guidelens v0.4.2 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
+<footer><div class="wrap">Kerf v0.5.0 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
 <div class="toast" id="toast"></div>
 
 <script>
-/* guidelens core: a line-by-line port of the Python package so the web page gives the same results.
+/* kerf core: a line-by-line port of the Python package so the web page gives the same results.
    Pure functions, no DOM. Works in the browser (window.GL) and in Node (module.exports). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.4.2';
+  const VERSION = '0.5.0';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -613,13 +600,13 @@ svg.locus{min-width:640px}
     const seq = proto.toUpperCase();
     if (seq.length !== 20 || /[^ACGT]/.test(seq)) throw new Error('protospacer must be 20 nt of A/C/G/T');
     const notes = []; let inserted;
-    if (vec.gMode === 'replace') { inserted = 'G' + seq.slice(1); if (seq[0] !== 'G') notes.push(`first nucleotide changed ${seq[0]}->G for U6 transcription; it will mismatch the genome at position 1 (PAM-distal end; weight 0 in the MIT specificity matrix used by guidelens)`); }
+    if (vec.gMode === 'replace') { inserted = 'G' + seq.slice(1); if (seq[0] !== 'G') notes.push(`first nucleotide changed ${seq[0]}->G for U6 transcription; it will mismatch the genome at position 1 (PAM-distal end; weight 0 in the MIT specificity matrix used by kerf)`); }
     else if (vec.gMode === 'add') { inserted = seq[0] === 'G' ? seq : 'G' + seq; if (seq[0] !== 'G') notes.push('extra 5\' G added before the protospacer (21-nt guide, first G does not match the genome)'); }
     else { inserted = seq; if (seq[0] !== 'G') notes.push('guide does not start with G; check that your promoter does not need it'); }
     const forward = vec.fwdTail + inserted;
     const reverse = vec.revTail + revcomp(vec.revSkipsFirst ? inserted.slice(1) : inserted);
     if ((seq.includes('GGTCTC') || seq.includes('GAGACC')) && vec.enzyme.includes('BsaI')) notes.push('protospacer contains a BsaI site (GGTCTC): it would be cut during Golden Gate, choose another guide');
-    if (!vec.verified) notes.push(vec.source.startsWith('overhangs read') ? 'overhangs were read from your vector sequence: check them against your protocol before ordering' : 'vector overhangs were supplied by the user and not verified by guidelens');
+    if (!vec.verified) notes.push(vec.source.startsWith('overhangs read') ? 'overhangs were read from your vector sequence: check them against your protocol before ordering' : 'vector overhangs were supplied by the user and not verified by kerf');
     return { guideId, protospacer: seq, inserted, forward, reverse, notes };
   }
   const TYPE_IIS = { BsaI: ['GGTCTC', 1, 5], BsmBI: ['CGTCTC', 1, 5], BbsI: ['GAAGAC', 2, 6] };
@@ -709,7 +696,7 @@ svg.locus{min-width:640px}
     const perKb = template === 'genomic' ? pol.sPerKbComplex : pol.sPerKbSimple;
     const extend = Math.max(10, Math.ceil(perKb * ampliconBp / 1000.0)), cycles = template === 'genomic' ? 30 : 25;
     const steps = [`Initial denaturation: ${pol.denatureC} C, ${pol.initDenatureS} s`, `${cycles} cycles of:`, `   denature ${pol.denatureC} C, ${pol.cycleDenatureS} s`,
-      `   anneal   ${Math.round(anneal)} C, ${pol.annealS} s`, `   extend   ${pol.extendC} C, ${extend} s`, 'Final extension and hold: follow your polymerase manual (not set by guidelens)'];
+      `   anneal   ${Math.round(anneal)} C, ${pol.annealS} s`, `   extend   ${pol.extendC} C, ${extend} s`, 'Final extension and hold: follow your polymerase manual (not set by kerf)'];
     const notes = [...pol.notes, pol.mgNote, pol.primerNote, TEMPLATE_NOTE[template],
       `Extension time = ${perKb} s per kb x ${ampliconBp} bp (${template === 'genomic' ? 'complex/genomic' : 'simple/plasmid'} template, NEB guideline).`,
       `Cycle number ${cycles} is inside the 25-35 range of NEB's Q5 protocol; chosen by template type, not optimised.`,
@@ -972,7 +959,7 @@ svg.locus{min-width:640px}
   const ADVICE = {
     goldengate: { level: 'practical', text: 'Golden Gate inserts: NEB uses amplicons or precloned fragments at 2:1 molar insert:vector. The tool cannot give a verified "optimal" length: use the primer builder for the exact fragment and the calculator for the amounts.' },
     ssdna: { level: 'literature', text: 'Short ssDNA donors: in a potato RNP study (Plant Biotechnol J / PMC12491282) arms of 30, 50 and 97 nt were compared with a 6-bp insertion (BamHI site); the highest targeted insertion frequency came from the ssDNA donor with 30-nt arms (24.9% of reads). One plant, one locus and a very small insertion: use it as a starting point, not as a rule.' },
-    plasmid: { level: 'unverified', text: 'Plasmid / T-DNA donors in Arabidopsis: published gene-targeting work exists (Miki et al. 2018; Li et al. 2024, BMC Biol 22:6). guidelens could not verify a recommended arm length in the sources it reached, so it does not give a number. Check those papers for the arm lengths they used.' }
+    plasmid: { level: 'unverified', text: 'Plasmid / T-DNA donors in Arabidopsis: published gene-targeting work exists (Miki et al. 2018; Li et al. 2024, BMC Biol 22:6). kerf could not verify a recommended arm length in the sources it reached, so it does not give a number. Check those papers for the arm lengths they used.' }
   };
   function knockinPlan(ctx, cut, insertBp, armLeft, armRight, chroms = null) {
     const pairs = designPrimersAround(ctx, cut, cut, chroms, 500, [130, 380]);
@@ -1222,7 +1209,7 @@ svg.locus{min-width:640px}
     }
     return s + '//\n';
   }
-  // Annotated Golden Gate product (backbone features are unknown for a bare FASTA: only what guidelens knows is annotated)
+  // Annotated Golden Gate product (backbone features are unknown for a bare FASTA: only what kerf knows is annotated)
   function cloneGenBank(vec, enzyme, body, opts = {}) {
     const sim = simulateGG(vec, enzyme, body), bb = sim.backbone.length, L = sim.left, R = sim.right, label = opts.label || 'insert';
     const feats = [{ type: 'misc_feature', start: 1, end: 4, strand: 1, label: 'overhang ' + R, note: 'right-hand Golden Gate junction (first 4 nt of the backbone piece)' },
@@ -1230,8 +1217,8 @@ svg.locus{min-width:640px}
       { type: 'misc_feature', start: bb + L.length + 1, end: sim.productBp, strand: 1, label, note: opts.note || 'inserted sequence (between the overhangs)' }];
     for (const p of opts.primers || []) for (const b of bindingSites(sim.product, p.seq, 15)) feats.push({ type: 'primer_bind', start: b.start + 1, end: b.end, strand: b.strand === '+' ? 1 : -1, label: p.name });
     const empty = typeIISDigest(vec, enzyme).sites, now = typeIISDigest(sim.product, enzyme).sites;
-    return { text: toGenBank({ name: opts.name || 'guidelens_clone', definition: `Simulated ${enzyme} Golden Gate clone: ${label} in ${opts.vectorName || 'vector'}.`, seq: sim.product, circular: true, features: feats,
-      comment: `Generated by guidelens (simulation, not sequenced).\nBackbone: ${opts.vectorName || 'user vector'} (${vec.length} bp), ${enzyme} sites ${empty} before, ${now} after.\nBackbone features are not annotated: copy them from your own map.\nThe sequence starts at the first base of the backbone piece after the right-hand junction.` }), sim };
+    return { text: toGenBank({ name: opts.name || 'kerf_clone', definition: `Simulated ${enzyme} Golden Gate clone: ${label} in ${opts.vectorName || 'vector'}.`, seq: sim.product, circular: true, features: feats,
+      comment: `Generated by kerf (simulation, not sequenced).\nBackbone: ${opts.vectorName || 'user vector'} (${vec.length} bp), ${enzyme} sites ${empty} before, ${now} after.\nBackbone features are not annotated: copy them from your own map.\nThe sequence starts at the first base of the backbone piece after the right-hand junction.` }), sim };
   }
 
   /* ---------- locus map ---------- */
@@ -1462,7 +1449,7 @@ const ES_FIX = [
   [/with only (.+) template copies even 35 cycles may not be enough: use more template, or a nested \/ second round PCR/, 'con solo $1 copias de molde puede que ni 35 ciclos basten: usa más molde o una PCR anidada'],
   [/annealing capped at the extension temperature \((\d+) C\): consider a two-step programme/, 'anillamiento limitado a la temperatura de extensión ($1 °C): considera un programa en dos pasos'],
   [/Initial denaturation/, 'Desnaturalización inicial'], [/(\d+) cycles of:/, '$1 ciclos de:'], [/denature /, 'desnaturalizar '], [/anneal   /, 'anillar    '], [/extend   /, 'extender   '],
-  [/Final extension and hold: follow your polymerase manual \(not set by guidelens\)/, 'Extensión final y mantenimiento: sigue el manual de tu polimerasa (guidelens no lo fija)'],
+  [/Final extension and hold: follow your polymerase manual \(not set by kerf\)/, 'Extensión final y mantenimiento: sigue el manual de tu polimerasa (kerf no lo fija)'],
   [/\(enzyme inactivation\)/, '(inactivación de la enzima)'],
   [/^GC (\d+)%: the standard Q5 buffer is reliable up to about 65% GC \(NEB\)\./, 'GC $1%: el tampón estándar de Q5 es fiable hasta ~65% de GC (NEB).'],
   [/^GC (\d+)%: NEB advises adding Q5 High GC Enhancer.*$/, 'GC $1%: NEB aconseja añadir Q5 High GC Enhancer (1x) por encima de ~65% de GC (sirve hasta ~80%); hasta un 2% de DMSO también puede ayudar.'],
@@ -1476,7 +1463,7 @@ const ES_FIX = [
   [/^NEB E1602 protocol \(BsmBI-v2\), (.*)$/, 'Protocolo NEB E1602 (BsmBI-v2), $1'],
   [/^adapted from the NEB BsaI\/BsmBI.*$/, 'adaptado de los programas cíclicos de NEB para BsaI/BsmBI (NEB no da programa de kit para BbsI aquí): revisa el manual de tu enzima'],
   [/^Short ssDNA donors:.*$/, 'Donantes cortos de ssDNA: en un estudio de patata con RNP (PMC12491282) se compararon brazos de 30, 50 y 97 nt con una inserción de 6 pb (sitio BamHI); la mayor frecuencia de inserción dirigida vino del donante ssDNA con brazos de 30 nt (24,9% de las lecturas). Una especie, un locus y una inserción muy pequeña: úsalo como punto de partida, no como regla.'],
-  [/^Plasmid \/ T-DNA donors in Arabidopsis:.*$/, 'Donantes plásmido / T-DNA en Arabidopsis: hay trabajos publicados de gene targeting (Miki et al. 2018; Li et al. 2024, BMC Biol 22:6). guidelens no pudo verificar una longitud de brazo recomendada en las fuentes a las que llegó, así que no da cifra. Consulta esos artículos para ver las longitudes que usaron.'],
+  [/^Plasmid \/ T-DNA donors in Arabidopsis:.*$/, 'Donantes plásmido / T-DNA en Arabidopsis: hay trabajos publicados de gene targeting (Miki et al. 2018; Li et al. 2024, BMC Biol 22:6). kerf no pudo verificar una longitud de brazo recomendada en las fuentes a las que llegó, así que no da cifra. Consulta esos artículos para ver las longitudes que usaron.'],
   [/^An indel that is not a multiple of 3.*$/, 'Una indel que no sea múltiplo de 3 cambia el marco de lectura. Para knockouts suele preferirse un corte en la primera mitad de la CDS, antes de dominios importantes (heurística general, no una regla medida).'],
   [/^Cas9 cuts can be repaired.*$/, 'Los cortes de Cas9 se reparan a menudo con indels pequeñas en cada unión, así que la deleción suele ser la distancia entre cortes ± unos pocos pb. La banda delecionada es una estimación.']
 ];
@@ -1522,6 +1509,7 @@ document.addEventListener('mousemove', e => {
   document.querySelectorAll('.blob').forEach(b => { const d = +b.dataset.depth || 10; b.style.transform = `translate(${x * d * 3}px,${y * d * 3}px)`; });
 });
 function buildHelix() {
+  if (!$('helix')) return;
   const W = 520, H = 330, N = 120, rungs = 16; let p1 = '', p2 = '', r = '';
   const X = i => 20 + i * (W - 40) / N, A = i => i / N * Math.PI * 4;
   for (let i = 0; i <= N; i++) { p1 += (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + (H / 2 + 72 * Math.sin(A(i))).toFixed(1) + ' '; p2 += (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + (H / 2 - 72 * Math.sin(A(i))).toFixed(1) + ' '; }
@@ -1564,7 +1552,7 @@ function updateVector() {
     if (v === 'phee401e') { currentVector = GL.PRESETS.phee401e; box.innerHTML = `<div class="note ok">${esc(currentVector.source)}</div>`; }
     else if (v === 'custom') {
       const f = $('cf').value.trim().toUpperCase(), r = $('cr').value.trim().toUpperCase();
-      if (f || r) { if (/[^ACGT]/.test(f + r) || !f || !r) throw new Error("Tails must be A/C/G/T and both filled in."); currentVector = { name: 'custom', enzyme: 'user-defined', fwdTail: f, revTail: r, revSkipsFirst: $('cs').checked, gMode: $('cg').value, verified: false, source: 'defined by the user; guidelens has not checked these overhangs' }; }
+      if (f || r) { if (/[^ACGT]/.test(f + r) || !f || !r) throw new Error("Tails must be A/C/G/T and both filled in."); currentVector = { name: 'custom', enzyme: 'user-defined', fwdTail: f, revTail: r, revSkipsFirst: $('cs').checked, gMode: $('cg').value, verified: false, source: 'defined by the user; kerf has not checked these overhangs' }; }
     } else {
       const recs = GL.cleanSequence($('vtext').value); if (!recs.length) return;
       const enz = $('venz').value, rep = GL.scanSlot(recs[0].seq, enz);
@@ -1650,13 +1638,13 @@ function download(name, text) {
 $('dl-tsv').onclick = () => {
   const head = ['tier', 'guide_id', 'locus', 'strand', 'protospacer', 'pam', 'gc_percent', 'design_score', 'specificity', 'offtargets_by_mismatch', 'digest_enzymes', 'notes'];
   const lines = [head.join('\t')].concat(state.rows.map(r => [r.tier, r.g.id, GL.locus(r.g), r.g.strand, r.g.seq, r.g.pam, (100 * r.g.gc).toFixed(0), r.g.designScore, r.s ? r.s.specificity.toFixed(0) : 'n/a', r.s ? Object.entries(r.s.counts).map(([k, v]) => `${k}:${v}`).join(',') : 'n/a', r.g.rflp.join(','), r.notes.join('; ')].join('\t')));
-  download('guidelens_guides.tsv', lines.join('\n') + '\n');
+  download('kerf_guides.tsv', lines.join('\n') + '\n');
 };
 $('dl-order').onclick = () => {
   if (!currentVector) return showMsg('Choose a valid vector first (step 2).', 'err');
   const best = state.rows.filter(r => r.tier !== 'avoid').slice(0, 5), lines = ['guide_id\toligo\tsequence_5to3\tlength'];
   for (const r of best) { const o = GL.designOligos(r.g.seq, currentVector, r.g.id); lines.push(`${r.g.id}\t${r.g.id}_F\t${o.forward}\t${o.forward.length}`, `${r.g.id}\t${r.g.id}_R\t${o.reverse}\t${o.reverse.length}`); }
-  download('guidelens_order_sheet.tsv', lines.join('\n') + '\n');
+  download('kerf_order_sheet.tsv', lines.join('\n') + '\n');
 };
 
 /* ---------- detail ---------- */

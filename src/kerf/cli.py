@@ -26,7 +26,7 @@ def _log(msg: str) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="guidelens", description="Design and rank SpCas9 guides with explainable rules.")
+    p = argparse.ArgumentParser(prog="kerf", description="Design and rank SpCas9 guides with explainable rules.")
     p.add_argument("--genome", help="genome FASTA (.gz allowed); needed for --region and for the off-target search")
     src = p.add_mutually_exclusive_group(required=True)
     src.add_argument("--region", help="NAME:START-END in the genome, 1-based inclusive (e.g. Chr1:1000-2000)")
@@ -41,7 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--top", type=int, default=0, help="only report the best N guides (default all)")
     p.add_argument("--out", default="guides.html", help="HTML report path (default guides.html)")
     p.add_argument("--tsv", help="also write a TSV table")
-    p.add_argument("--version", action="version", version=f"guidelens {__version__}")
+    p.add_argument("--version", action="version", version=f"kerf {__version__}")
     return p
 
 
@@ -129,12 +129,12 @@ def run(args) -> int:
 
 
 def _sub_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="guidelens")
+    p = argparse.ArgumentParser(prog="kerf")
     sub = p.add_subparsers(dest="cmd", required=True)
     o = sub.add_parser("oligos", help="oligos to order for a guide, with the overhangs of a cloning vector")
     g = o.add_mutually_exclusive_group(required=True)
     g.add_argument("--guide", help="20-nt protospacer (no PAM)")
-    g.add_argument("--from-tsv", help="TSV written by guidelens --tsv; uses the recommended guides")
+    g.add_argument("--from-tsv", help="TSV written by kerf --tsv; uses the recommended guides")
     o.add_argument("--top", type=int, default=0, help="with --from-tsv: only the first N guides")
     o.add_argument("--vector", default="phee401e", help="preset name (phee401e) or 'custom'")
     o.add_argument("--vector-fasta", help="read the overhangs from your vector's FASTA instead of using a preset")
@@ -147,7 +147,7 @@ def _sub_parser() -> argparse.ArgumentParser:
     o.add_argument("--tsv", help="write an order sheet (TSV)")
     t = sub.add_parser("genotype", help="primers, digest enzyme, simulated gel and PCR programme to genotype each edit")
     t.add_argument("--genome", required=True, help="genome FASTA (.gz allowed)")
-    t.add_argument("--from-tsv", required=True, help="TSV written by guidelens --tsv")
+    t.add_argument("--from-tsv", required=True, help="TSV written by kerf --tsv")
     t.add_argument("--top", type=int, default=3, help="number of guides (default 3)")
     t.add_argument("--tiers", default="recommended", help="comma list of tiers to use (default recommended)")
     t.add_argument("--polymerase", choices=sorted(POLYMERASES), default="onetaq")
@@ -224,7 +224,7 @@ def _run_genotype(a) -> int:
         rows.sort(key=lambda r: 0 if r.get("digest_enzymes") else 1)
         rows = rows[: a.top]
         if not rows:
-            raise ValueError("no guides in the requested tiers with a digest enzyme (run guidelens with --tsv, tiers: " + a.tiers + ")")
+            raise ValueError("no guides in the requested tiers with a digest enzyme (run kerf with --tsv, tiers: " + a.tiers + ")")
         chroms = dict(read_fasta(a.genome))
         assays: List[Assay] = []
         for r in rows:

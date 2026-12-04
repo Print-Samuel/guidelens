@@ -4,8 +4,8 @@ import tempfile
 
 import pytest
 
-from guidelens.fasta import extract_region, parse_region, read_fasta, revcomp
-from guidelens.guides import find_guides
+from kerf.fasta import extract_region, parse_region, read_fasta, revcomp
+from kerf.guides import find_guides
 
 
 def _tmp(text, suffix=".fa", gz=False):

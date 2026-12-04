@@ -16,6 +16,6 @@ def test_javascript_port_gives_the_same_results_as_python():
 
 
 def test_built_page_is_in_sync_with_sources():
-    core = (ROOT / "web" / "guidelens_core.js").read_text()
+    core = (ROOT / "web" / "kerf_core.js").read_text()
     page = (ROOT / "docs" / "index.html").read_text()
     assert core.strip() in page and "const EXAMPLE_GENOME" in page

@@ -1,10 +1,10 @@
 import os, random, tempfile
 from pathlib import Path
 
-from guidelens.cli import main
-from guidelens.cloning import PRESETS, design_oligos
-from guidelens.fasta import revcomp
-from guidelens.vectorscan import TYPE_IIS, predict_products, scan_slot, vector_from_sequence
+from kerf.cli import main
+from kerf.cloning import PRESETS, design_oligos
+from kerf.fasta import revcomp
+from kerf.vectorscan import TYPE_IIS, predict_products, scan_slot, vector_from_sequence
 
 
 def _rand(n, seed, avoid=("GGTCTC", "GAGACC", "CGTCTC", "GAGACG", "GAAGAC", "GTCTTC")):

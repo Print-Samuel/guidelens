@@ -1,4 +1,6 @@
-# guidelens
+# kerf
+
+> Kerf was called guidelens until v0.4.2.
 
 Transparent CRISPR/Cas9 guide-RNA design for plant genomes. Give it a gene region (or a sequence) and a
 genome FASTA, and it lists every SpCas9 guide (20 nt + NGG, both strands), scores how easy each one is
@@ -14,7 +16,7 @@ or CHOPCHOP: check any shortlisted guide with one of them before ordering oligos
 the oligos for your vector, the digest-genotyping assay with a simulated gel, and the PCR programme. Nothing is uploaded; it runs
 in your browser. Open the file directly, or host the `docs/` folder with GitHub Pages (Settings, Pages, branch `main`, folder `/docs`).
 
-The page runs `web/guidelens_core.js`, a line-by-line port of this package. A test (`tests/test_web_parity.py`, needs Node) checks that it gives
+The page runs `web/kerf_core.js`, a line-by-line port of this package. A test (`tests/test_web_parity.py`, needs Node) checks that it gives
 the same guides, scores, specificities, enzymes, primers, PCR programmes and vector overhangs as the Python code on the example data.
 After editing the JavaScript or the template, rebuild the page with `python web/build.py`.
 
@@ -26,11 +28,11 @@ so large genomes will be slow and have not been timed; the Python command line i
 Python 3.9 or newer.
 
 ```bash
-git clone https://github.com/Print-Samuel/guidelens.git
-cd guidelens
+git clone https://github.com/Print-Samuel/kerf.git
+cd kerf
 pip install -e ".[dev]"
 pytest -q
-guidelens --genome data/example_genome.fa --region chr1:1000-1226 --out guides.html --tsv guides.tsv
+kerf --genome data/example_genome.fa --region chr1:1000-1226 --out guides.html --tsv guides.tsv
 ```
 
 The example genome is synthetic (random sequence with a few planted near-copies of a guide), so you can
@@ -40,13 +42,13 @@ see what the off-target search finds. Open `guides.html` in a browser.
 
 ```bash
 # a gene region, with an off-target search over the whole genome
-guidelens --genome Arabidopsis_thaliana.TAIR10.dna.toplevel.fa.gz --region 5:24800000-24805000 --out ful.html
+kerf --genome Arabidopsis_thaliana.TAIR10.dna.toplevel.fa.gz --region 5:24800000-24805000 --out ful.html
 
 # a sequence you already have (assumed to be part of the genome)
-guidelens --genome genome.fa.gz --target my_gene.fa --out guides.html --tsv guides.tsv
+kerf --genome genome.fa.gz --target my_gene.fa --out guides.html --tsv guides.tsv
 
 # design rules only, no genome needed
-guidelens --target my_gene.fa --out guides.html
+kerf --target my_gene.fa --out guides.html
 ```
 
 Sequence names must match the first word of the FASTA header (for example `Chr1` in TAIR files,
@@ -58,15 +60,15 @@ the genome for the N best-designed guides, default 500), `--top N`, `--target-no
 ## From guide to bench: oligos and PCR conditions
 
 ```
-guidelens oligos --from-tsv guides.tsv --top 3 --vector phee401e --tsv order_sheet.tsv
-guidelens pcr --fwd ATGCC... --rev CCTTG... --amplicon-bp 900 --polymerase q5 --template plasmid
+kerf oligos --from-tsv guides.tsv --top 3 --vector phee401e --tsv order_sheet.tsv
+kerf pcr --fwd ATGCC... --rev CCTTG... --amplicon-bp 900 --polymerase q5 --template plasmid
 ```
 
 `oligos` writes the forward and reverse oligo to order for each recommended guide. The only vector
 preset is **pHEE401E** (BsaI, Golden Gate): forward `ATT`+G+N19, reverse `AAAC`+reverse complement of the 19 nt,
 with the first protospacer base changed to G as in Bio-protocol prep2280 (Wang et al. 2015). When that
 change creates a mismatch with the genome at position 1, the tool says so. Other vectors: `--vector custom
---fwd-tail ... --rev-tail ...`; the output is then marked as unverified, because guidelens does not guess overhangs.
+--fwd-tail ... --rev-tail ...`; the output is then marked as unverified, because kerf does not guess overhangs.
 
 `pcr` takes a primer pair and returns Tm (SantaLucia 1998 nearest-neighbour), annealing temperature,
 extension time and cycle number for **Q5**, **Phusion** (NEB guideline values) or **OneTaq**, following
@@ -84,18 +86,18 @@ overhangs are not included for the same reason. These are starting points for a 
 
 Cas9 cuts 3 bp from the PAM, and the repair usually adds or removes a few bases. If a restriction site lies
 across that cut, the edited allele loses it, so PCR + digestion tells wild type, heterozygous and edited plants
-apart on a gel, with no sequencing and no T7E1 assay. guidelens uses this in three places:
+apart on a gel, with no sequencing and no T7E1 assay. kerf uses this in three places:
 
 ```
-guidelens --genome TAIR10.fa --region Chr1:1000-3000 --tsv guides.tsv      # new column: digest_enzymes
-guidelens --genome TAIR10.fa --region Chr1:1000-3000 --require-rflp ...    # only guides you can genotype by digest
-guidelens genotype --genome TAIR10.fa --from-tsv guides.tsv --top 3 --out genotyping.html --tsv primers.tsv
+kerf --genome TAIR10.fa --region Chr1:1000-3000 --tsv guides.tsv      # new column: digest_enzymes
+kerf --genome TAIR10.fa --region Chr1:1000-3000 --require-rflp ...    # only guides you can genotype by digest
+kerf genotype --genome TAIR10.fa --from-tsv guides.tsv --top 3 --out genotyping.html --tsv primers.tsv
 ```
 
 `genotype` writes one card per guide: flanking primers (Tm 60 +/- 3 C, 20-24 nt, 40-60% GC, checked for exact copies
 of the primer and of its 3' 16-mer in the genome), the best enzyme (fewest sites in the amplicon, no tiny or
 merging fragments), expected fragment sizes for wild type and edited alleles, a **simulated gel** (wild type, het,
-edited) and the PCR programme from `guidelens pcr`. The enzyme list has 25 palindromic enzymes whose recognition
+edited) and the PCR programme from `kerf pcr`. The enzyme list has 25 palindromic enzymes whose recognition
 sites were checked against NEB's published table.
 
 Limits: the gel is a simulation (log scale, illustrative marker); indels that keep or recreate the site, and large
@@ -105,12 +107,12 @@ the plants you keep. Not tested yet on a real *Arabidopsis* gene or at the bench
 
 ## Use your own vector: read the cloning slot from its sequence
 
-Export your vector as FASTA (for example from Benchling) and let guidelens read it, instead of trusting a preset:
+Export your vector as FASTA (for example from Benchling) and let kerf read it, instead of trusting a preset:
 
 ```
-guidelens vector --fasta my_vector.fa --enzyme BsaI
-guidelens oligos --guide GACCTGATCGGATACCTGAC --vector-fasta my_vector.fa
-guidelens ispcr  --fasta my_vector.fa --fwd PRIMER --rev PRIMER
+kerf vector --fasta my_vector.fa --enzyme BsaI
+kerf oligos --guide GACCTGATCGGATACCTGAC --vector-fasta my_vector.fa
+kerf ispcr  --fasta my_vector.fa --fwd PRIMER --rev PRIMER
 ```
 
 `vector` finds the BsaI (GGTCTC), BsmBI (CGTCTC) or BbsI (GAAGAC) sites (cut patterns as published by NEB: 1/5, 1/5 and 2/6),

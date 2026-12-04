@@ -185,7 +185,7 @@ def plan_pcr(fwd: str, rev: str, amplicon_bp: int, polymerase: str = "q5", templ
         f"   denature {pol.denature_c} C, {pol.cycle_denature_s} s",
         f"   anneal   {anneal:.0f} C, {pol.anneal_s} s",
         f"   extend   {pol.extend_c} C, {extend} s",
-        "Final extension and hold: follow your polymerase manual (not set by guidelens)",
+        "Final extension and hold: follow your polymerase manual (not set by kerf)",
     ]
     notes = list(pol.notes) + [pol.mg_note, pol.primer_note, TEMPLATE_NOTE[template],
                                f"Extension time = {per_kb} s per kb x {amplicon_bp} bp "

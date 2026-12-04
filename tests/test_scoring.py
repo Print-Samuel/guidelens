@@ -1,9 +1,9 @@
 import pytest
 
-from guidelens.ranking import Thresholds, classify, explain
-from guidelens.guides import Guide
-from guidelens.offtargets import OffTargetSummary
-from guidelens.scoring import design_score, gc_fraction, has_hairpin
+from kerf.ranking import Thresholds, classify, explain
+from kerf.guides import Guide
+from kerf.offtargets import OffTargetSummary
+from kerf.scoring import design_score, gc_fraction, has_hairpin
 
 GOOD = "GACCTGATCGGATACCTGAC"   # 55% GC, starts with G, no runs, no hairpin
 

@@ -2,16 +2,16 @@ import json, sys, random
 import pathlib
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'src')); sys.path.insert(0,str(ROOT/'tests'))
-from guidelens.fasta import read_fasta, extract_region, revcomp
-from guidelens.guides import find_guides
-from guidelens.scoring import design_score, gc_fraction
-from guidelens.offtargets import scan_genome, summarise
-from guidelens.ranking import classify, explain, sort_key, Thresholds
-from guidelens.enzymes import spanning_enzymes
-from guidelens.genotype import cut_index, build_assay
-from guidelens.pcr import tm_nn, plan_pcr
-from guidelens.cloning import PRESETS, design_oligos, custom_vector
-from guidelens.vectorscan import scan_slot, vector_from_sequence
+from kerf.fasta import read_fasta, extract_region, revcomp
+from kerf.guides import find_guides
+from kerf.scoring import design_score, gc_fraction
+from kerf.offtargets import scan_genome, summarise
+from kerf.ranking import classify, explain, sort_key, Thresholds
+from kerf.enzymes import spanning_enzymes
+from kerf.genotype import cut_index, build_assay
+from kerf.pcr import tm_nn, plan_pcr
+from kerf.cloning import PRESETS, design_oligos, custom_vector
+from kerf.vectorscan import scan_slot, vector_from_sequence
 G=str(ROOT/'data'/'example_genome.fa')
 out={}
 seq=extract_region(G,'chr1',1000,3000)

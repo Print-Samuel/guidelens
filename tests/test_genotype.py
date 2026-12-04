@@ -2,12 +2,12 @@ import os, random, tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from guidelens.cli import main
-from guidelens.enzymes import ENZYMES, IUPAC, cut_positions, find_sites, fragments, spanning_enzymes
-from guidelens.fasta import revcomp
-from guidelens.genotype import (cut_after, cut_index, design_primers, digest_options, gel_svg, parse_locus)
-from guidelens.guides import find_guides
-from guidelens.pcr import tm_nn
+from kerf.cli import main
+from kerf.enzymes import ENZYMES, IUPAC, cut_positions, find_sites, fragments, spanning_enzymes
+from kerf.fasta import revcomp
+from kerf.genotype import (cut_after, cut_index, design_primers, digest_options, gel_svg, parse_locus)
+from kerf.guides import find_guides
+from kerf.pcr import tm_nn
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "example_genome.fa"
 
