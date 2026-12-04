@@ -95,7 +95,7 @@ with sync_playwright() as p:
     # ---------- route / about / home / nav ----------
     fresh(); view('route'); rec('route renders', len(txt('.view.on'))>100)
     view('about'); rec('about renders', len(txt('.view.on'))>200)
-    view('home'); rec('home renders', len(txt('.view.on'))>100)
+    view('home'); rec('home: live helix drawn', pg.locator('#helix path').count()==2 and pg.locator('#helix line').count()>=10); rec('home: enzyme ticker filled', pg.locator('#ticker span').count()>100); rec('home: green accent defined', pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--leaf').trim()")!=''); pg.evaluate('window.scrollTo(0,700)'); pg.wait_for_timeout(1500); rec('home: scroll reveal shows cards', pg.evaluate("[...document.querySelectorAll('.fcard')].every(e=>getComputedStyle(e).opacity==='1')")); rec('home renders', len(txt('.view.on'))>100)
     pg.click('#lang button:has-text("ES")') if pg.locator('#lang button:has-text("ES")').count() else None
     for v in ['guides','insert','primers','pcr','gel','route','about']:
         view(v); t=txt('.view.on'); rec(f'ES text in {v}', 'undefined' not in t and len(t)>50)

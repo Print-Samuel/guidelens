@@ -127,6 +127,10 @@ are allowed), so you can compare the colony-PCR band of the right clone with the
 
 Limits: it reads overhangs, it does not design multi-guide arrays; `ispcr` models exact 3' matches only.
 
+## Look and feel (v0.8.0)
+
+Blue stays the main accent and green (a plant leaf) is the second one: step numbers, alternate icons, the live badge, focus and hover tints, sample bands in the gel. The home page now moves: an animated DNA helix with a scanning line, a drifting gradient background, a ticker of the enzymes the page knows, a glow that follows the cursor on cards, staggered reveal on scroll, a travelling line over the weekly steps, and bands that migrate down the gel when it is drawn. Everything respects `prefers-reduced-motion` (animations off, content visible), and the helix stops drawing when the tab is hidden or you leave the home view.
+
 ## Gel simulator (v0.7.0)
 
 The **Gel simulator** tab shows where your bands should run next to a molecular-weight marker. Pick a marker and an agarose percentage, type one lane per line (`WT: 600`, `edited: 600, 380, 220`) or use the PCR lab amplicon size, and it draws the gel and says between which marker bands each fragment runs.

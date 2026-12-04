@@ -5,7 +5,7 @@
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.7.4';
+  const VERSION = '0.8.0';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -823,7 +823,7 @@
       let d = 0;
       for (const b of l.sizes) {
         const yy = off(b) ? H - 10 : y(b);
-        s += `<g class="band" style="animation-delay:${(d += 0.08).toFixed(2)}s"><rect x="${x}" y="${(yy - 2.5).toFixed(1)}" width="48" height="5" rx="2.5" fill="var(--accent)"/><text x="${x + 52}" y="${(yy + 3.5).toFixed(1)}" font-size="9.5" fill="var(--gelink)">${b}${off(b) ? ' (off)' : ''}</text></g>`;
+        s += `<g class="band" style="animation-delay:${(d += 0.08).toFixed(2)}s"><rect x="${x}" y="${(yy - 2.5).toFixed(1)}" width="48" height="5" rx="2.5" fill="var(--gelleaf,#5fd39a)"/><text x="${x + 52}" y="${(yy + 3.5).toFixed(1)}" font-size="9.5" fill="var(--gelink)">${b}${off(b) ? ' (off)' : ''}</text></g>`;
       }
     });
     return `<svg viewBox="0 0 ${W} ${H}" class="gel2" role="img" aria-label="gel with ${L.name}">${s}</svg>`;

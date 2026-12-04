@@ -87,22 +87,40 @@ function startCounters(force) {
     const tick = () => { k++; el.textContent = Math.round(to * Math.min(1, k / 24)); if (k < 24) requestAnimationFrame(tick); }; tick();
   });
 }
-document.addEventListener('mousemove', e => {
-  if (!$('view-home').classList.contains('on')) return; const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
-  document.querySelectorAll('.blob').forEach(b => { const d = +b.dataset.depth || 10; b.style.transform = `translate(${x * d * 3}px,${y * d * 3}px)`; });
-});
+/* ---------- live layer: DNA helix, enzyme ticker, pointer glow ---------- */
+document.documentElement.classList.add('js');
+const reduceMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
 function buildHelix() {
-  if (!$('helix')) return;
-  const W = 520, H = 330, N = 120, rungs = 16; let p1 = '', p2 = '', r = '';
-  const X = i => 20 + i * (W - 40) / N, A = i => i / N * Math.PI * 4;
-  for (let i = 0; i <= N; i++) { p1 += (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + (H / 2 + 72 * Math.sin(A(i))).toFixed(1) + ' '; p2 += (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + (H / 2 - 72 * Math.sin(A(i))).toFixed(1) + ' '; }
-  for (let k = 1; k < rungs; k++) { const i = k * N / rungs, y = 72 * Math.sin(A(i)); r += `<line class="rung" style="animation-delay:${(0.9 + k * 0.07).toFixed(2)}s" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${(H / 2 + y).toFixed(1)}" y2="${(H / 2 - y).toFixed(1)}" stroke="var(--sun)" stroke-width="3" stroke-linecap="round"/>`; }
-  const cx = X(N * 0.56);
-  $('helix').innerHTML = `<svg class="helix" viewBox="0 0 ${W} ${H}" role="img" aria-label="DNA with a Cas9 cut"><path class="strand" pathLength="1" d="${p1}" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/><path class="strand" pathLength="1" style="animation-delay:.3s" d="${p2}" fill="none" stroke="var(--clay)" stroke-width="6" stroke-linecap="round"/>${r}` +
-    `<line class="glow" x1="${cx}" x2="${cx}" y1="30" y2="${H - 30}" stroke="var(--bad)" stroke-width="2" stroke-dasharray="5 5"/><g class="scissors"><text x="${cx - 16}" y="32" font-size="30" fill="var(--bad)">✂</text></g>` +
-    `<rect x="${cx + 12}" y="${H - 54}" width="58" height="24" rx="12" fill="var(--paper)" stroke="var(--line)"/><text x="${cx + 41}" y="${H - 38}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">PAM NGG</text></svg>`;
+  const svg = $('helix'); if (!svg) return;
+  const W = 300, H = 380, N = 56, RUNGS = 18, NS = 'http://www.w3.org/2000/svg', mk = (t, at) => { const e = document.createElementNS(NS, t); for (const k in at) e.setAttribute(k, at[k]); svg.appendChild(e); return e; };
+  const sA = mk('path', { fill: 'none', stroke: 'var(--accent)', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: .9 }), sB = mk('path', { fill: 'none', stroke: 'var(--leaf)', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: .9 });
+  const rungs = [], ends = [];
+  for (let k = 0; k < RUNGS; k++) { rungs.push(mk('line', { stroke: 'var(--muted)', 'stroke-width': 2.2, 'stroke-linecap': 'round' })); ends.push([mk('circle', { r: 4 }), mk('circle', { r: 4 })]); }
+  const scan = mk('rect', { x: 20, width: W - 40, height: 3, rx: 1.5, fill: 'var(--leaf)', opacity: 0 });
+  function frame(t) {
+    const ph = t / 1400, amp = 82, cx = W / 2; let dA = '', dB = '';
+    for (let i = 0; i <= N; i++) { const y = 16 + i * (H - 32) / N, a = i / N * Math.PI * 3 + ph; dA += (i ? 'L' : 'M') + (cx + amp * Math.sin(a)).toFixed(1) + ',' + y.toFixed(1); dB += (i ? 'L' : 'M') + (cx - amp * Math.sin(a)).toFixed(1) + ',' + y.toFixed(1); }
+    sA.setAttribute('d', dA); sB.setAttribute('d', dB);
+    const sy = ((t / 38) % (H + 60)) - 30; scan.setAttribute('y', sy.toFixed(1)); scan.setAttribute('opacity', (.55 * Math.sin(Math.PI * Math.min(1, Math.max(0, (sy + 30) / (H + 60))))).toFixed(2));
+    for (let k = 0; k < RUNGS; k++) {
+      const y = 28 + k * (H - 56) / (RUNGS - 1), a = (y - 16) / (H - 32) * Math.PI * 3 + ph, x1 = cx + amp * Math.sin(a), x2 = cx - amp * Math.sin(a), near = Math.abs(y - sy) < 16, z = Math.cos(a);
+      const L = rungs[k]; L.setAttribute('x1', x1.toFixed(1)); L.setAttribute('x2', x2.toFixed(1)); L.setAttribute('y1', y.toFixed(1)); L.setAttribute('y2', y.toFixed(1));
+      L.setAttribute('stroke', near ? 'var(--leaf)' : 'var(--muted)'); L.setAttribute('opacity', (near ? 1 : .22 + .3 * (z + 1) / 2).toFixed(2)); L.setAttribute('stroke-width', near ? 3.4 : 2.2);
+      const [c1, c2] = ends[k]; c1.setAttribute('cx', x1.toFixed(1)); c1.setAttribute('cy', y.toFixed(1)); c2.setAttribute('cx', x2.toFixed(1)); c2.setAttribute('cy', y.toFixed(1));
+      c1.setAttribute('fill', 'var(--accent)'); c2.setAttribute('fill', 'var(--leaf)'); c1.setAttribute('r', (3.2 + 1.6 * (z + 1) / 2).toFixed(1)); c2.setAttribute('r', (3.2 + 1.6 * (1 - z) / 2).toFixed(1));
+    }
+  }
+  frame(0); if (reduceMotion) return;
+  let raf = 0; const loop = t => { if (document.hidden || !$('view-home').classList.contains('on')) { raf = 0; return; } frame(t); raf = requestAnimationFrame(loop); };
+  const start = () => { if (!raf) raf = requestAnimationFrame(loop); };
+  document.addEventListener('visibilitychange', start); document.querySelectorAll('[data-view],[data-go]').forEach(el => el.addEventListener('click', () => setTimeout(start, 80))); start();
 }
-
+function buildTicker() {
+  const t = $('ticker'); if (!t) return; const tip = Object.keys(GL.GG), plain = Object.keys(GL.ENZYMES).filter(n => !tip.includes(n)).sort(() => 0).slice(0, 60);
+  const html = [...tip.map(n => `<span class="g">${n}</span>`), ...plain.map(n => `<span>${n}</span>`)].join('');
+  t.innerHTML = html + html;
+}
+document.addEventListener('pointermove', e => { const c = e.target.closest && e.target.closest('.fcard'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
 
 /* ---------- heavy work runs off the main thread (a Web Worker holds the genome) ---------- */
 function makeApi(GL) {
@@ -707,6 +725,6 @@ window.addEventListener('dragover', e => e.preventDefault()); window.addEventLis
   const th = store.get('gl_theme'); if (th) setTheme(th);
   const sl = store.get('gl_lang'); lang = sl || ((navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es');
   const inv = store.get('gl_inv'); if (inv) { $('inv-text').value = inv; loadInventory(inv, false); }
-  buildHelix(); setLang(lang); renderRoute(); renderUniversal(); refreshInsert(); refreshPrimers(); observeReveal(); startCounters();
+  buildHelix(); buildTicker(); setLang(lang); renderRoute(); renderUniversal(); refreshInsert(); refreshPrimers(); observeReveal(); startCounters();
 })();
 

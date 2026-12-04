@@ -12,10 +12,10 @@
 <meta name="theme-color" content="#1d4ed8">
 <style>
 /* Kerf: sober, corporate-technical theme */
-:root{--bg:#ffffff;--paper:#ffffff;--ink:#161a1d;--muted:#5b646d;--line:#dfe3e8;--soft:#f4f6f8;--accent:#1d4ed8;--accent2:#eaf0fd;--sun:#b7791f;--clay:#b4532a;--good:#1a7f4b;--warn:#9a6700;--bad:#c0332b;--shadow:none;--gelbg:#14181c;--gelband:#8fb4ff;--gelink:#cbd5e1;--radius:6px;--mono:ui-monospace,"SF Mono",Consolas,monospace;--serif:inherit;
+:root{--bg:#ffffff;--paper:#ffffff;--ink:#161a1d;--muted:#5b646d;--line:#dfe3e8;--soft:#f4f6f8;--accent:#1d4ed8;--accent2:#eaf0fd;--leaf:#15803d;--leaf2:#e7f6ee;--gelleaf:#5fd39a;--sun:#b7791f;--clay:#b4532a;--good:#1a7f4b;--warn:#9a6700;--bad:#c0332b;--shadow:none;--gelbg:#14181c;--gelband:#8fb4ff;--gelink:#cbd5e1;--radius:6px;--mono:ui-monospace,"SF Mono",Consolas,monospace;--serif:inherit;
  --fg:var(--ink);--card:var(--paper)}
-html[data-theme="dark"]{--bg:#0e1114;--paper:#14181c;--ink:#e8ecf0;--muted:#98a2ad;--line:#262d34;--soft:#1a1f25;--accent:#6c9bff;--accent2:#18233a;--sun:#d9a441;--clay:#e0875f;--good:#4cc38a;--warn:#e0b04a;--bad:#f0787a;--gelbg:#090b0d}
-@media (prefers-color-scheme:dark){html:not([data-theme="light"]){--bg:#0e1114;--paper:#14181c;--ink:#e8ecf0;--muted:#98a2ad;--line:#262d34;--soft:#1a1f25;--accent:#6c9bff;--accent2:#18233a;--sun:#d9a441;--clay:#e0875f;--good:#4cc38a;--warn:#e0b04a;--bad:#f0787a;--gelbg:#090b0d}}
+html[data-theme="dark"]{--leaf:#4cc38a;--leaf2:#112a1f;--bg:#0e1114;--paper:#14181c;--ink:#e8ecf0;--muted:#98a2ad;--line:#262d34;--soft:#1a1f25;--accent:#6c9bff;--accent2:#18233a;--sun:#d9a441;--clay:#e0875f;--good:#4cc38a;--warn:#e0b04a;--bad:#f0787a;--gelbg:#090b0d}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]){--leaf:#4cc38a;--leaf2:#112a1f;--bg:#0e1114;--paper:#14181c;--ink:#e8ecf0;--muted:#98a2ad;--line:#262d34;--soft:#1a1f25;--accent:#6c9bff;--accent2:#18233a;--sun:#d9a441;--clay:#e0875f;--good:#4cc38a;--warn:#e0b04a;--bad:#f0787a;--gelbg:#090b0d}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -118,7 +118,8 @@ svg.thermal{width:100%;max-width:760px;display:block}
 svg.thermal .trace{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.2s ease forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes fade{to{opacity:.85}}
-.band{opacity:0;animation:fade .4s ease forwards}
+.band{opacity:0;animation:migrate .9s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes migrate{from{opacity:0;transform:translateY(-70px)}35%{opacity:.9}to{opacity:.95;transform:none}}
 .seqline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:5px 0}.seqline .lab{width:62px;font-size:12px;color:var(--muted)}
 .copy{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:var(--radius);padding:2px 9px;cursor:pointer;font-size:11.5px}
 .copy:hover{background:var(--soft)}
@@ -174,6 +175,73 @@ details.opt>*:last-child{margin-bottom:14px}
 details.opt>input[type=text],details.opt>input[type=number],details.opt>select{width:calc(100% - 28px)}
 .actions>label.drop{margin:0;min-width:280px}
 
+/* ---------- v0.8 live layer: green accent + motion ---------- */
+::selection{background:color-mix(in srgb,var(--leaf) 28%,transparent)}
+.tabs button.on{border-bottom-color:transparent;border-image:linear-gradient(90deg,var(--accent),var(--leaf)) 1}
+.hero{position:relative;overflow:hidden}
+.hero-bg{position:absolute;inset:0;pointer-events:none}
+.hero-bg .orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.28}
+.hero-bg .o1{width:420px;height:420px;background:var(--accent);left:-90px;top:-140px;animation:drift 18s ease-in-out infinite alternate}
+.hero-bg .o2{width:380px;height:380px;background:var(--leaf);right:-60px;bottom:-170px;animation:drift 22s ease-in-out infinite alternate-reverse}
+.hero-bg .grid{position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px;opacity:.35;-webkit-mask-image:radial-gradient(ellipse at 70% 40%,#000,transparent 70%);mask-image:radial-gradient(ellipse at 70% 40%,#000,transparent 70%)}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(60px,40px) scale(1.15)}}
+.hero-grid{position:relative;display:grid;grid-template-columns:1.2fr .8fr;gap:24px;align-items:center}
+.hero-copy{min-width:0}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--leaf);background:var(--leaf2);border:1px solid color-mix(in srgb,var(--leaf) 30%,transparent);border-radius:999px;padding:4px 12px 4px 10px;margin-bottom:18px}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--leaf);box-shadow:0 0 0 0 color-mix(in srgb,var(--leaf) 55%,transparent);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.hero h1 em{background:linear-gradient(90deg,var(--accent),var(--leaf),var(--accent));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:200% center}}
+.badge::before{background:var(--leaf)}.badge:nth-child(2)::before{background:var(--accent)}
+.hero-art{position:relative;justify-self:center;width:100%;max-width:320px}
+.hero-art svg{width:100%;height:auto;display:block}
+.chip{position:absolute;font:600 11.5px var(--mono);padding:3px 9px;border-radius:999px;background:var(--paper);border:1px solid var(--line);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.08);animation:bob 5s ease-in-out infinite}
+.chip.c1{left:-4%;top:18%;color:var(--leaf);border-color:color-mix(in srgb,var(--leaf) 40%,var(--line))}
+.chip.c2{right:-2%;top:46%;color:var(--accent);animation-delay:-1.6s}
+.chip.c3{left:6%;bottom:10%;color:var(--bad);animation-delay:-3.2s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@media(max-width:820px){.hero-grid{grid-template-columns:1fr}.hero-art{max-width:200px;margin:8px auto 0}.chip{display:none}}
+/* enzyme ticker */
+.ticker{overflow:hidden;border-bottom:1px solid var(--line);background:var(--soft);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.ticker .track{display:flex;gap:10px;width:max-content;padding:11px 0;animation:marquee 90s linear infinite}
+.ticker:hover .track{animation-play-state:paused}
+.ticker span{font:500 12px var(--mono);color:var(--muted);white-space:nowrap;padding:2px 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper)}
+.ticker span.g{color:var(--leaf);border-color:color-mix(in srgb,var(--leaf) 35%,var(--line))}
+@keyframes marquee{to{transform:translateX(-50%)}}
+/* cards, steps, stats */
+.cards{overflow:hidden}
+.fcard{position:relative;overflow:hidden;transition:background .2s}
+.fcard::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--leaf) 16%,transparent),transparent 62%)}
+.fcard:hover::after{opacity:1}
+.fcard .ic{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.fcard:nth-child(even) .ic,.fcard:nth-child(even) .go{color:var(--leaf)}
+.fcard:hover .ic{transform:translateY(-4px) rotate(-8deg) scale(1.08)}
+.fcard .go{transition:transform .2s}.fcard:hover .go{transform:translateX(5px)}
+.reveal{transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+.js .reveal:not(.in){opacity:0;transform:translateY(18px)}
+.js .cards .fcard.reveal:nth-child(2){transition-delay:.08s}.js .cards .fcard.reveal:nth-child(3){transition-delay:.16s}.js .cards .fcard.reveal:nth-child(4){transition-delay:.24s}
+.journey{position:relative}
+.journey::after{content:"";position:absolute;top:-1px;left:0;height:2px;width:22%;background:linear-gradient(90deg,transparent,var(--leaf),var(--accent),transparent);animation:travel 6s ease-in-out infinite}
+@keyframes travel{from{left:-22%}to{left:100%}}
+.step::before{color:var(--leaf);transition:transform .25s}.step:hover::before{transform:translateX(6px)}
+.step:nth-child(even)::before{color:var(--accent)}
+.stats div{position:relative}
+.stats div::before{content:"";position:absolute;left:18px;top:0;height:2px;width:0;background:var(--leaf);transition:width .7s .2s ease}
+.reveal.in div::before,.reveal.in.stats div::before{width:34px}
+.stats div:nth-child(even)::before{background:var(--accent)}
+/* buttons, progress, notes */
+.btn{transition:filter .15s,background .15s,transform .15s,box-shadow .2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 28%,transparent)}
+.btn:active{transform:none;box-shadow:none}
+.btn.ghost:hover{box-shadow:0 6px 16px color-mix(in srgb,var(--leaf) 20%,transparent);border-color:color-mix(in srgb,var(--leaf) 50%,var(--line))}
+.bar i{background:linear-gradient(90deg,var(--accent),var(--leaf),var(--accent));background-size:200% 100%;animation:shine 1.6s linear infinite}
+.note.ok{border-left-color:var(--leaf);background:var(--leaf2)}
+section.panel{transition:border-color .25s,box-shadow .25s}
+section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
+.seg button.on{box-shadow:0 0 0 1px color-mix(in srgb,var(--leaf) 45%,var(--line))}
+#status:not(:empty)::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--leaf);animation:pulse 1.2s infinite}
+@media(prefers-reduced-motion:reduce){.hero-bg .orb,.chip,.ticker .track,.journey::after,.live::before,.hero h1 em{animation:none!important}.js .reveal:not(.in){opacity:1;transform:none}}
+
 </style>
 </head>
 <body>
@@ -196,15 +264,22 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
 <!-- HOME -->
 <div class="view on" id="view-home">
  <div class="hero">
-  <div class="wrap">
-   <div>
+  <div class="hero-bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="grid"></i></div>
+  <div class="wrap hero-grid">
+   <div class="hero-copy">
+    <div class="live" data-en="Runs entirely in your browser" data-es="Funciona entero en tu navegador"></div>
     <h1 data-en="Plan your plant edit <em>from the guide to the gel</em>." data-es="Planifica tu edición en plantas <em>de la guía al gel</em>."></h1>
     <p class="lead" data-en="Pick Cas9 guides you can actually genotype, get the oligos for your vector, the size of what you need to insert, primers (new or from your freezer) and the PCR conditions. Everything runs in your browser." data-es="Elige guías de Cas9 que de verdad puedas genotipar y obtén los oligos para tu vector, el tamaño de lo que quieres insertar, los cebadores (nuevos o los que ya tengas) y las condiciones de la PCR. Todo funciona en tu navegador."></p>
     <div class="cta"><button class="btn" data-go="guides" data-en="Design my first guide" data-es="Diseñar mi primera guía"></button><button class="btn ghost" data-go="insert" data-en="I already have a guide" data-es="Ya tengo una guía"></button></div>
     <div class="badges"><span class="badge" data-en="No upload, no install" data-es="Sin subir nada ni instalar"></span><span class="badge">SpCas9 · NGG</span><span class="badge" data-en="Open rules, no black box" data-es="Reglas abiertas, sin caja negra"></span></div>
    </div>
+   <div class="hero-art" aria-hidden="true">
+    <svg id="helix" viewBox="0 0 300 380" role="img"></svg>
+    <span class="chip c1">NGG</span><span class="chip c2">20 nt</span><span class="chip c3">✂ cut</span>
+   </div>
   </div>
  </div>
+ <div class="ticker" aria-hidden="true"><div class="track" id="ticker"></div></div>
 
  <div class="wrap">
   <div class="cards">
@@ -447,7 +522,7 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
  </section>
 </div></div>
 </main>
-<footer><div class="wrap">Kerf v0.7.4 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
+<footer><div class="wrap">Kerf v0.8.0 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
 <div class="toast" id="toast"></div>
 
 <script id="core-src">
@@ -458,7 +533,7 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.7.4';
+  const VERSION = '0.8.0';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -1276,7 +1351,7 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
       let d = 0;
       for (const b of l.sizes) {
         const yy = off(b) ? H - 10 : y(b);
-        s += `<g class="band" style="animation-delay:${(d += 0.08).toFixed(2)}s"><rect x="${x}" y="${(yy - 2.5).toFixed(1)}" width="48" height="5" rx="2.5" fill="var(--accent)"/><text x="${x + 52}" y="${(yy + 3.5).toFixed(1)}" font-size="9.5" fill="var(--gelink)">${b}${off(b) ? ' (off)' : ''}</text></g>`;
+        s += `<g class="band" style="animation-delay:${(d += 0.08).toFixed(2)}s"><rect x="${x}" y="${(yy - 2.5).toFixed(1)}" width="48" height="5" rx="2.5" fill="var(--gelleaf,#5fd39a)"/><text x="${x + 52}" y="${(yy + 3.5).toFixed(1)}" font-size="9.5" fill="var(--gelink)">${b}${off(b) ? ' (off)' : ''}</text></g>`;
       }
     });
     return `<svg viewBox="0 0 ${W} ${H}" class="gel2" role="img" aria-label="gel with ${L.name}">${s}</svg>`;
@@ -1676,22 +1751,40 @@ function startCounters(force) {
     const tick = () => { k++; el.textContent = Math.round(to * Math.min(1, k / 24)); if (k < 24) requestAnimationFrame(tick); }; tick();
   });
 }
-document.addEventListener('mousemove', e => {
-  if (!$('view-home').classList.contains('on')) return; const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
-  document.querySelectorAll('.blob').forEach(b => { const d = +b.dataset.depth || 10; b.style.transform = `translate(${x * d * 3}px,${y * d * 3}px)`; });
-});
+/* ---------- live layer: DNA helix, enzyme ticker, pointer glow ---------- */
+document.documentElement.classList.add('js');
+const reduceMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
 function buildHelix() {
-  if (!$('helix')) return;
-  const W = 520, H = 330, N = 120, rungs = 16; let p1 = '', p2 = '', r = '';
-  const X = i => 20 + i * (W - 40) / N, A = i => i / N * Math.PI * 4;
-  for (let i = 0; i <= N; i++) { p1 += (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + (H / 2 + 72 * Math.sin(A(i))).toFixed(1) + ' '; p2 += (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + (H / 2 - 72 * Math.sin(A(i))).toFixed(1) + ' '; }
-  for (let k = 1; k < rungs; k++) { const i = k * N / rungs, y = 72 * Math.sin(A(i)); r += `<line class="rung" style="animation-delay:${(0.9 + k * 0.07).toFixed(2)}s" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${(H / 2 + y).toFixed(1)}" y2="${(H / 2 - y).toFixed(1)}" stroke="var(--sun)" stroke-width="3" stroke-linecap="round"/>`; }
-  const cx = X(N * 0.56);
-  $('helix').innerHTML = `<svg class="helix" viewBox="0 0 ${W} ${H}" role="img" aria-label="DNA with a Cas9 cut"><path class="strand" pathLength="1" d="${p1}" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/><path class="strand" pathLength="1" style="animation-delay:.3s" d="${p2}" fill="none" stroke="var(--clay)" stroke-width="6" stroke-linecap="round"/>${r}` +
-    `<line class="glow" x1="${cx}" x2="${cx}" y1="30" y2="${H - 30}" stroke="var(--bad)" stroke-width="2" stroke-dasharray="5 5"/><g class="scissors"><text x="${cx - 16}" y="32" font-size="30" fill="var(--bad)">✂</text></g>` +
-    `<rect x="${cx + 12}" y="${H - 54}" width="58" height="24" rx="12" fill="var(--paper)" stroke="var(--line)"/><text x="${cx + 41}" y="${H - 38}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">PAM NGG</text></svg>`;
+  const svg = $('helix'); if (!svg) return;
+  const W = 300, H = 380, N = 56, RUNGS = 18, NS = 'http://www.w3.org/2000/svg', mk = (t, at) => { const e = document.createElementNS(NS, t); for (const k in at) e.setAttribute(k, at[k]); svg.appendChild(e); return e; };
+  const sA = mk('path', { fill: 'none', stroke: 'var(--accent)', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: .9 }), sB = mk('path', { fill: 'none', stroke: 'var(--leaf)', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: .9 });
+  const rungs = [], ends = [];
+  for (let k = 0; k < RUNGS; k++) { rungs.push(mk('line', { stroke: 'var(--muted)', 'stroke-width': 2.2, 'stroke-linecap': 'round' })); ends.push([mk('circle', { r: 4 }), mk('circle', { r: 4 })]); }
+  const scan = mk('rect', { x: 20, width: W - 40, height: 3, rx: 1.5, fill: 'var(--leaf)', opacity: 0 });
+  function frame(t) {
+    const ph = t / 1400, amp = 82, cx = W / 2; let dA = '', dB = '';
+    for (let i = 0; i <= N; i++) { const y = 16 + i * (H - 32) / N, a = i / N * Math.PI * 3 + ph; dA += (i ? 'L' : 'M') + (cx + amp * Math.sin(a)).toFixed(1) + ',' + y.toFixed(1); dB += (i ? 'L' : 'M') + (cx - amp * Math.sin(a)).toFixed(1) + ',' + y.toFixed(1); }
+    sA.setAttribute('d', dA); sB.setAttribute('d', dB);
+    const sy = ((t / 38) % (H + 60)) - 30; scan.setAttribute('y', sy.toFixed(1)); scan.setAttribute('opacity', (.55 * Math.sin(Math.PI * Math.min(1, Math.max(0, (sy + 30) / (H + 60))))).toFixed(2));
+    for (let k = 0; k < RUNGS; k++) {
+      const y = 28 + k * (H - 56) / (RUNGS - 1), a = (y - 16) / (H - 32) * Math.PI * 3 + ph, x1 = cx + amp * Math.sin(a), x2 = cx - amp * Math.sin(a), near = Math.abs(y - sy) < 16, z = Math.cos(a);
+      const L = rungs[k]; L.setAttribute('x1', x1.toFixed(1)); L.setAttribute('x2', x2.toFixed(1)); L.setAttribute('y1', y.toFixed(1)); L.setAttribute('y2', y.toFixed(1));
+      L.setAttribute('stroke', near ? 'var(--leaf)' : 'var(--muted)'); L.setAttribute('opacity', (near ? 1 : .22 + .3 * (z + 1) / 2).toFixed(2)); L.setAttribute('stroke-width', near ? 3.4 : 2.2);
+      const [c1, c2] = ends[k]; c1.setAttribute('cx', x1.toFixed(1)); c1.setAttribute('cy', y.toFixed(1)); c2.setAttribute('cx', x2.toFixed(1)); c2.setAttribute('cy', y.toFixed(1));
+      c1.setAttribute('fill', 'var(--accent)'); c2.setAttribute('fill', 'var(--leaf)'); c1.setAttribute('r', (3.2 + 1.6 * (z + 1) / 2).toFixed(1)); c2.setAttribute('r', (3.2 + 1.6 * (1 - z) / 2).toFixed(1));
+    }
+  }
+  frame(0); if (reduceMotion) return;
+  let raf = 0; const loop = t => { if (document.hidden || !$('view-home').classList.contains('on')) { raf = 0; return; } frame(t); raf = requestAnimationFrame(loop); };
+  const start = () => { if (!raf) raf = requestAnimationFrame(loop); };
+  document.addEventListener('visibilitychange', start); document.querySelectorAll('[data-view],[data-go]').forEach(el => el.addEventListener('click', () => setTimeout(start, 80))); start();
 }
-
+function buildTicker() {
+  const t = $('ticker'); if (!t) return; const tip = Object.keys(GL.GG), plain = Object.keys(GL.ENZYMES).filter(n => !tip.includes(n)).sort(() => 0).slice(0, 60);
+  const html = [...tip.map(n => `<span class="g">${n}</span>`), ...plain.map(n => `<span>${n}</span>`)].join('');
+  t.innerHTML = html + html;
+}
+document.addEventListener('pointermove', e => { const c = e.target.closest && e.target.closest('.fcard'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
 
 /* ---------- heavy work runs off the main thread (a Web Worker holds the genome) ---------- */
 function makeApi(GL) {
@@ -2296,7 +2389,7 @@ window.addEventListener('dragover', e => e.preventDefault()); window.addEventLis
   const th = store.get('gl_theme'); if (th) setTheme(th);
   const sl = store.get('gl_lang'); lang = sl || ((navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es');
   const inv = store.get('gl_inv'); if (inv) { $('inv-text').value = inv; loadInventory(inv, false); }
-  buildHelix(); setLang(lang); renderRoute(); renderUniversal(); refreshInsert(); refreshPrimers(); observeReveal(); startCounters();
+  buildHelix(); buildTicker(); setLang(lang); renderRoute(); renderUniversal(); refreshInsert(); refreshPrimers(); observeReveal(); startCounters();
 })();
 
 

@@ -17,15 +17,22 @@
 <!-- HOME -->
 <div class="view on" id="view-home">
  <div class="hero">
-  <div class="wrap">
-   <div>
+  <div class="hero-bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="grid"></i></div>
+  <div class="wrap hero-grid">
+   <div class="hero-copy">
+    <div class="live" data-en="Runs entirely in your browser" data-es="Funciona entero en tu navegador"></div>
     <h1 data-en="Plan your plant edit <em>from the guide to the gel</em>." data-es="Planifica tu edición en plantas <em>de la guía al gel</em>."></h1>
     <p class="lead" data-en="Pick Cas9 guides you can actually genotype, get the oligos for your vector, the size of what you need to insert, primers (new or from your freezer) and the PCR conditions. Everything runs in your browser." data-es="Elige guías de Cas9 que de verdad puedas genotipar y obtén los oligos para tu vector, el tamaño de lo que quieres insertar, los cebadores (nuevos o los que ya tengas) y las condiciones de la PCR. Todo funciona en tu navegador."></p>
     <div class="cta"><button class="btn" data-go="guides" data-en="Design my first guide" data-es="Diseñar mi primera guía"></button><button class="btn ghost" data-go="insert" data-en="I already have a guide" data-es="Ya tengo una guía"></button></div>
     <div class="badges"><span class="badge" data-en="No upload, no install" data-es="Sin subir nada ni instalar"></span><span class="badge">SpCas9 · NGG</span><span class="badge" data-en="Open rules, no black box" data-es="Reglas abiertas, sin caja negra"></span></div>
    </div>
+   <div class="hero-art" aria-hidden="true">
+    <svg id="helix" viewBox="0 0 300 380" role="img"></svg>
+    <span class="chip c1">NGG</span><span class="chip c2">20 nt</span><span class="chip c3">✂ cut</span>
+   </div>
   </div>
  </div>
+ <div class="ticker" aria-hidden="true"><div class="track" id="ticker"></div></div>
 
  <div class="wrap">
   <div class="cards">
