@@ -1,4 +1,4 @@
-"""Authorship marks (watermark, footer, meta, exports) and the suggestions / bug-report form."""
+"""Authorship marks (footer, meta, exports) and the suggestions / bug-report form."""
 import sys, pathlib, urllib.parse
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -12,9 +12,8 @@ with sync_playwright() as p:
     ok(pg.get_attribute('meta[name=author]', 'content') == 'Samuel Ubiedo Cerqueira', 'meta author')
     ok('github.com/Print-Samuel/kerf' in pg.get_attribute('meta[name=generator]', 'content'), 'meta generator names the repo')
     ok('Samuel Ubiedo' in pg.inner_text('footer'), 'footer credit')
-    ok(pg.evaluate("getComputedStyle(document.querySelector('.wm')).pointerEvents") == 'none', 'watermark never blocks clicks')
-    ok(float(pg.evaluate("getComputedStyle(document.querySelector('.wm')).opacity")) < 0.1, 'watermark is faint')
-    # the page stays usable under the watermark
+    ok(pg.locator('.wm').count() == 0, 'no background watermark')
+    # the footer link works
     pg.click('#foot-fb'); pg.wait_for_timeout(500); ok(pg.is_visible('#feedback'), 'footer link opens the feedback section')
     pg.select_option('#fb-type', 'data'); pg.fill('#fb-title', 'Q5 extension'); pg.fill('#fb-body', 'Looks too long for 300 bp')
     mail = pg.evaluate("GL.PROVENANCE.email"); ok(mail == 'kerfcrispr@gmail.com', 'provenance email')
@@ -30,8 +29,8 @@ with sync_playwright() as p:
     ok('No sequences are included' in q['body'][0], 'body says no sequences are sent')
     pg.fill('#fb-body', 'x' * 3000); pg.click('#fb-go'); ok(len(pg.evaluate('window.__open')) < 8000, 'long reports stay under the URL limit')
     # exports carry the mark
-    gb = pg.evaluate("GL.toGenBank({name:'t', seq:'ACGTACGTAC', features:[]})"); ok('github.com/Print-Samuel/kerf' in gb and 'Samuel Ubiedo' in gb, 'GenBank export carries the credit')
-    gel = pg.evaluate("GL.gelLanesSvg([{label:'a', sizes:[600]}])"); ok('github.com/Print-Samuel/kerf' in gel, 'gel image carries the mark')
+    gb = pg.evaluate("GL.toGenBank({name:'t', seq:'ACGTACGTAC', features:[]})"); ok('github.com/Print-Samuel/kerf' in gb and 'Samuel Ubiedo' in gb, 'GenBank export carries the credit in its COMMENT field')
+    gel = pg.evaluate("GL.gelLanesSvg([{label:'a', sizes:[600]}])"); ok('github.com' not in gel, 'gel image has no overlay text')
     pg.click('#l-en'); ok('Star on GitHub' in pg.inner_text('#support-links') and 'Leave a tip' in pg.inner_text('#support-links'), 'support buttons follow EN')
     pg.click('#l-es'); ok('Dar una estrella' in pg.inner_text('#support-links'), 'support buttons follow ES'); pg.evaluate("go('about')"); ok('Sugerencias' in pg.inner_text('#feedback'), 'Spanish feedback section')
     ok(not errs, f'no JS errors {errs[:1]}')

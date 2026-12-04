@@ -4,7 +4,7 @@ Newest first. Kerf was called guidelens until v0.4.2.
 
 ## v0.11.x
 
-**Feedback and authorship:** suggestions / bug-report form (pre-filled GitHub issue, issue templates), faint watermark, footer credit and meta tags, a credit line in reports, GenBank and gel images, copyright header in source files. Fixed: support buttons and the vector note stayed in the wrong language after switching language (new test `tests/scan_en.py`).
+**Feedback and authorship:** suggestions / bug-report form (pre-filled GitHub issue, issue templates), footer copyright, meta tags, GenBank comment, copyright header in source files (no watermark or overlay on screen, print or images). Fixed: support buttons and the vector note stayed in the wrong language after switching language (new test `tests/scan_en.py`).
 
 **UI:** all dropdowns are now custom (animated panel, keyboard and type-ahead support, opens upward when there is no room below), number fields have − / + buttons with press-and-hold acceleration (ArrowUp/Down, Shift = ×10), and the species box is a searchable list grouped into plants and bacteria. The native controls stay underneath, so nothing else changes (`web/ui.js`, test `tests/e2e_ui.py`).
 

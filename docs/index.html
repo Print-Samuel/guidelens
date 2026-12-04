@@ -327,11 +327,7 @@ html[data-theme="dark"] .ddp{box-shadow:0 14px 40px rgba(0,0,0,.55),0 2px 6px rg
 @media (prefers-reduced-motion:reduce){.ddp,.ddc,.ddb,.stp,.stb,.ddi{transition:none!important}}
 @media (max-width:700px){.ddi{padding:11px 10px}.stb{width:40px}}
 
-/* ---------- watermark and feedback ---------- */
-.wm{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:900;opacity:.035}
-.wm text{fill:var(--ink)}
-html[data-theme="dark"] .wm{opacity:.05}
-@media print{.wm{opacity:.06}}
+/* ---------- footer links and feedback ---------- */
 footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}footer a:hover{color:var(--accent)}
 #feedback{scroll-margin-top:80px}
 
@@ -666,7 +662,6 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}foote
 </main>
 <footer><div class="wrap"><div>Kerf v0.11.1 · © 2026 <a href="https://github.com/Print-Samuel/kerf" target="_blank" rel="noopener">Samuel Ubiedo Cerqueira</a> · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div>
 <div style="margin-top:6px"><a href="#feedback" id="foot-fb" data-en="Suggestions / report a bug" data-es="Sugerencias / informar de un error"></a> · <a href="mailto:kerfcrispr@gmail.com">kerfcrispr@gmail.com</a> · <a href="https://github.com/Print-Samuel/kerf" target="_blank" rel="noopener">GitHub</a></div></div></footer>
-<svg class="wm" aria-hidden="true" focusable="false"><defs><pattern id="wmp" width="340" height="230" patternUnits="userSpaceOnUse" patternTransform="rotate(-22)"><text x="10" y="120" font-size="15" font-weight="700" letter-spacing=".08em">Kerf · Samuel Ubiedo</text></pattern></defs><rect width="100%" height="100%" fill="url(#wmp)"/></svg>
 <div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Protocol sheet"><div class="sheet-bar"><button class="btn" id="sheet-print" data-en="Print / PDF" data-es="Imprimir / PDF"></button><button class="btn ghost" id="sheet-md" data-en="Download .md" data-es="Descargar .md"></button><button class="btn ghost" id="sheet-copy" data-en="Copy as text" data-es="Copiar como texto"></button><select id="sheet-proj" aria-label="Project"></select><button class="btn ghost" id="sheet-save" data-en="Save to project" data-es="Guardar en proyecto"></button><button class="btn ghost" id="sheet-close" data-en="Close" data-es="Cerrar"></button><span class="small" id="sheet-hint"></span></div><article id="sheet-body"></article></div>
 <div class="toast" id="toast"></div>
 
@@ -1452,7 +1447,6 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}foote
       for (const b of l.sizes) { s += `<g class="band" style="animation-delay:${(d += 0.08).toFixed(2)}s"><rect x="${x}" y="${y(b) - 2.5}" width="48" height="5" rx="2.5" fill="var(--gelband)"/><text x="${x + 52}" y="${y(b) + 3.5}" font-size="9.5" fill="var(--gelink)">${b}</text></g>`; }
       if (!l.sizes.length) s += `<text x="${x + 24}" y="${top + h / 2}" text-anchor="middle" font-size="10" fill="var(--gelink)" opacity=".6">no band</text>`;
     });
-    s += `<text x="${W - 8}" y="${H - 7}" text-anchor="end" font-size="8.5" fill="var(--gelink)" opacity=".38">kerf · github.com/Print-Samuel/kerf</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" class="gel2" role="img" aria-label="simulated gel">${s}</svg>`;
   }
 
@@ -1504,7 +1498,6 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}foote
       s += `<text x="${x + 24}" y="14" text-anchor="middle" font-size="10.5" fill="var(--gelink)">${l.label}</text><rect x="${x}" y="${top - 8}" width="48" height="6" rx="2" fill="var(--gelink)" opacity=".18"/>`;
       for (const b of l.sizes) s += `<g class="band" style="animation-delay:${(d += 0.08).toFixed(2)}s"><rect x="${x}" y="${(y(b) - 2.5).toFixed(1)}" width="48" height="5" rx="2.5" fill="var(--gelleaf,#5fd39a)"/><text x="${x + 52}" y="${(y(b) + 3.5).toFixed(1)}" font-size="9.5" fill="var(--gelink)">${b}</text></g>`;
     });
-    s += `<text x="${W - 8}" y="${H - 7}" text-anchor="end" font-size="8.5" fill="var(--gelink)" opacity=".38">kerf · github.com/Print-Samuel/kerf</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" class="gel2" role="img" aria-label="gel with ${L.name}">${s}</svg>`;
   }
   // Which marker bands bracket a fragment (for the "runs between" line)
@@ -1614,7 +1607,7 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}foote
     } else S.push({ h: 'Genotyping PCR', lines: ['not available (no primer pair or the assay was not computed)'] });
     if (d.isp) { const r = d.isp; S.push({ h: 'In silico PCR on the loaded genome', lines: [r.say, 'settings: up to ' + r.settings.maxMM + ' mismatches, exact 3\' end of ' + r.settings.strict3 + ' nt, products up to ' + r.settings.maxSize + ' bp', 'binding sites: fwd ' + r.sitesFwd.length + ', rev ' + r.sitesRev.length].concat(r.products.slice(0, 8).map(x => (x.intended ? 'product ' : 'extra ') + x.size + ' bp, ' + x.mm + ' mm, ' + x.chrom + ':' + x.start + '-' + x.end)) }); }
     if (d.multiplex) { const m = d.multiplex; S.push({ h: 'Two guides in one vector (multiplex)', lines: ['template: ' + m.template, 'product about ' + m.amplicon + ' bp; BsaI overhangs ' + m.overhangs.join(' / ')].concat(Object.entries(m.primers).map(([k, v]) => k + ' 5\'-' + v + '-3\''), m.warnings.map(w => 'warning: ' + w), ['primer layout rebuilt from published sets of this scheme; template sequence not checked']) }); }
-    const foot = 'Made with Kerf' + (d.version ? ' v' + d.version : '') + (d.date ? ' · ' + d.date : '') + ' (github.com/Print-Samuel/kerf, © 2026 Samuel Ubiedo Cerqueira). Sizes are simulated: confirm edited plants by sequencing. Temperatures marked "usual value" or "heuristic" are not verified.';
+    const foot = 'Made with Kerf' + (d.version ? ' v' + d.version : '') + (d.date ? ' · ' + d.date : '') + '. Sizes are simulated: confirm edited plants by sequencing. Temperatures marked "usual value" or "heuristic" are not verified.';
     const title = 'Editing report · guide ' + (g.id || g.seq.toUpperCase());
     const tr = typeof d.tr === 'function' ? d.tr : null;
     if (tr) { S.forEach(x => { x.h = tr(x.h); x.lines = x.lines.map(tr); }); }
@@ -2247,7 +2240,7 @@ ES_FIX.push(
   [/^settings: up to (\d+) mismatches, exact 3' end of (\d+) nt, products up to (\d+) bp$/, 'ajustes: hasta $1 mismatches, extremo 3\' exacto de $2 nt, productos de hasta $3 pb'],
   [/^binding sites: fwd (\d+), rev (\d+)$/, 'sitios de unión: directo $1, inverso $2'],
   [/^no enzyme gives a clean digest for this guide: genotype the amplicon by sequencing$/, 'ninguna enzima da una digestión limpia para esta guía: genotipa el amplicón por secuenciación'],
-  [/^Made with Kerf( v[\d.]+)?( · [\d-]+)?( \(github\.com\/Print-Samuel\/kerf, © 2026 [^)]+\))?\. Sizes are simulated: confirm edited plants by sequencing\. Temperatures marked "usual value" or "heuristic" are not verified\./, 'Hecho con Kerf$1$2$3. Los tamaños son simulados: confirma las plantas editadas por secuenciación. Las temperaturas marcadas como «valor habitual» o «heurístico» no están verificadas.'],
+  [/^Made with Kerf( v[\d.]+)?( · [\d-]+)?\. Sizes are simulated: confirm edited plants by sequencing\. Temperatures marked "usual value" or "heuristic" are not verified\./, 'Hecho con Kerf$1$2. Los tamaños son simulados: confirma las plantas editadas por secuenciación. Las temperaturas marcadas como «valor habitual» o «heurístico» no están verificadas.'],
   [/^Editing report · guide /, 'Informe de edición · guía '],
   [/^Golden Gate programme \(verified\)$/, 'Programa Golden Gate (verificado)'],
   [/^Golden Gate programme \(heuristic: not from a verified protocol\)$/, 'Programa Golden Gate (heurístico: no procede de un protocolo verificado)'],

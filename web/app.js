@@ -89,7 +89,7 @@ ES_FIX.push(
   [/^settings: up to (\d+) mismatches, exact 3' end of (\d+) nt, products up to (\d+) bp$/, 'ajustes: hasta $1 mismatches, extremo 3\' exacto de $2 nt, productos de hasta $3 pb'],
   [/^binding sites: fwd (\d+), rev (\d+)$/, 'sitios de unión: directo $1, inverso $2'],
   [/^no enzyme gives a clean digest for this guide: genotype the amplicon by sequencing$/, 'ninguna enzima da una digestión limpia para esta guía: genotipa el amplicón por secuenciación'],
-  [/^Made with Kerf( v[\d.]+)?( · [\d-]+)?( \(github\.com\/Print-Samuel\/kerf, © 2026 [^)]+\))?\. Sizes are simulated: confirm edited plants by sequencing\. Temperatures marked "usual value" or "heuristic" are not verified\./, 'Hecho con Kerf$1$2$3. Los tamaños son simulados: confirma las plantas editadas por secuenciación. Las temperaturas marcadas como «valor habitual» o «heurístico» no están verificadas.'],
+  [/^Made with Kerf( v[\d.]+)?( · [\d-]+)?\. Sizes are simulated: confirm edited plants by sequencing\. Temperatures marked "usual value" or "heuristic" are not verified\./, 'Hecho con Kerf$1$2. Los tamaños son simulados: confirma las plantas editadas por secuenciación. Las temperaturas marcadas como «valor habitual» o «heurístico» no están verificadas.'],
   [/^Editing report · guide /, 'Informe de edición · guía '],
   [/^Golden Gate programme \(verified\)$/, 'Programa Golden Gate (verificado)'],
   [/^Golden Gate programme \(heuristic: not from a verified protocol\)$/, 'Programa Golden Gate (heurístico: no procede de un protocolo verificado)'],

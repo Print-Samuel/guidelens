@@ -311,10 +311,6 @@ html[data-theme="dark"] .ddp{box-shadow:0 14px 40px rgba(0,0,0,.55),0 2px 6px rg
 @media (prefers-reduced-motion:reduce){.ddp,.ddc,.ddb,.stp,.stb,.ddi{transition:none!important}}
 @media (max-width:700px){.ddi{padding:11px 10px}.stb{width:40px}}
 
-/* ---------- watermark and feedback ---------- */
-.wm{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:900;opacity:.035}
-.wm text{fill:var(--ink)}
-html[data-theme="dark"] .wm{opacity:.05}
-@media print{.wm{opacity:.06}}
+/* ---------- footer links and feedback ---------- */
 footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}footer a:hover{color:var(--accent)}
 #feedback{scroll-margin-top:80px}
