@@ -98,9 +98,7 @@ kerf genotype --genome TAIR10.fa --from-tsv guides.tsv --top 3 --out genotyping.
 of the primer and of its 3' 16-mer in the genome), the best enzyme (fewest sites in the amplicon, no tiny or
 merging fragments), expected fragment sizes for wild type and edited alleles, a **simulated gel** (wild type, het,
 edited) and the PCR programme from `kerf pcr`. The enzyme list has 142 enzymes with palindromic (or interrupted-palindromic) recognition sites from NEB's table,
-degenerate sites such as BanI GGYRCC included. A test checks that every site equals its own reverse complement, which is
-what makes a top-strand search find all sites; the recognition sites were written from NEB's published specificities and
-only partly cross-checked against the live table (the page could not be fetched in full).
+degenerate sites such as BanI GGYRCC included. Tests check that every site equals its own reverse complement (which is what makes a top-strand search find all sites) and, where Biopython is installed, that all 142 sites and cut positions, and the 14 Type IIS sites and cut offsets, agree with the REBASE data bundled in Biopython (all of them do).
 
 Limits: the gel is a simulation (log scale, illustrative marker); indels that keep or recreate the site, and large
 deletions that remove a primer, give other patterns; the primer check finds exact copies only, not mismatched
