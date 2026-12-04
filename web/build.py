@@ -8,6 +8,10 @@ genome = (root.parent / "data" / "example_genome.fa").read_text()
 assert "`" not in genome and "${" not in genome
 page = (root / "template.html").read_text()
 page = page.replace("/*__STYLE__*/", (root / "style.css").read_text()).replace("<!--__BODY__-->", (root / "body.html").read_text()).replace("/*__APP__*/", (root / "app.js").read_text())
+import base64, urllib.parse
+svg = (root / "favicon.svg").read_text().strip()
+page = page.replace("__FAVICON_SVG__", "data:image/svg+xml," + urllib.parse.quote(svg, safe="/:=,;()' "))
+page = page.replace("__FAVICON_PNG__", "data:image/png;base64," + base64.b64encode((root / "favicon.png").read_bytes()).decode())
 page = page.replace("/*__CORE__*/", core).replace("__EXAMPLE_GENOME__", genome).replace("__VERSION__", version)
 out = root.parent / "docs" / "index.html"
 out.parent.mkdir(exist_ok=True)
