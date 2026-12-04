@@ -60,3 +60,20 @@ def test_web_bacteria():
 def test_web_ui_controls():
     r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_ui.py")], capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if l.startswith("FAIL")) or r.stderr[-800:]
+
+
+def test_web_synthetic_examples():
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_examples.py")], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if l.startswith("FAIL")) or r.stderr[-800:]
+
+
+def test_no_lab_identifiers_in_repo():
+    """Nothing that came from a private lab notebook may ship: scan every tracked text file."""
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parent.parent
+    hits = []
+    for f in root.rglob("*"):
+        if f.is_file() and ".git" not in f.parts and f.suffix in {".py", ".js", ".html", ".md", ".csv", ".fa", ".css", ".toml", ".txt"} and f.name != "test_web_e2e.py" and f.name != "e2e_examples.py":
+            if "IMF" in f.read_text(errors="ignore"):
+                hits.append(str(f.relative_to(root)))
+    assert not hits, hits

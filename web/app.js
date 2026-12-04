@@ -1,4 +1,7 @@
 const EXAMPLE_GENOME = `__EXAMPLE_GENOME__`;
+const EXAMPLE_VECTOR = `__EXAMPLE_VECTOR__`;
+// Synthetic demo primers: two pairs that anneal on the invented example genome (chr1 ~1100-1680 and ~3000-3570).
+const DEMO = { F1: 'CATGCGCTAATTTTCAGACTCG', R1: 'GGCACTATACACTCCTAGGTAC', F2: 'GGTACGTACCTCTACATGTAAG', R2: 'GATTCTAGCACCCGGCATGGAC' };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let lang = 'es', ginfo = null, state = null;
@@ -276,12 +279,30 @@ $('gfile').onchange = async e => {
   } catch (err) { ginfo = null; $('ginfo').textContent = 'Could not read the genome: ' + err.message; }
   $('go').disabled = false;
 };
-$('ex').onclick = async () => {
+async function loadExampleGenome() {
   const recs = GL.parseFasta(EXAMPLE_GENOME); ginfo = await Heavy.call('loadText', EXAMPLE_GENOME);
-  $('target').value = '>example_target (chr1:800-2400 of the synthetic example genome)\n' + recs.find(r => r.name === 'chr1').seq.slice(799, 2400).replace(/(.{70})/g, '$1\n');
   $('ginfo').textContent = `Example genome loaded (${recs.length} synthetic sequences, ${(recs.reduce((a, c) => a + c.seq.length, 0) / 1e3).toFixed(1)} kb). Not a real organism.`;
+  return recs;
+}
+$('ex').onclick = async () => {
+  const recs = await loadExampleGenome();
+  $('target').value = '>example_target (chr1:800-2400 of the synthetic example genome)\n' + recs.find(r => r.name === 'chr1').seq.slice(799, 2400).replace(/(.{70})/g, '$1\n');
   $('region').value = '';
 };
+$('vex').onclick = () => {
+  $('vsel').value = 'fasta'; $('vsel').dispatchEvent(new Event('change', { bubbles: true }));
+  $('vtext').value = EXAMPLE_VECTOR; $('vtext').dispatchEvent(new Event('input', { bubbles: true }));
+};
+$('p-ex').onclick = async () => {
+  const recs = await loadExampleGenome(); const chr1 = recs.find(r => r.name === 'chr1').seq;
+  const rc = s => s.split('').reverse().map(c => ({ A: 'T', C: 'G', G: 'C', T: 'A' }[c])).join('');
+  const i = chr1.indexOf(DEMO.F1), j = chr1.indexOf(rc(DEMO.R1)) + DEMO.R1.length;
+  $('pstage').value = 'plant'; $('pstage').dispatchEvent(new Event('change', { bubbles: true }));
+  $('pf').value = DEMO.F1; $('pr').value = DEMO.R1; $('p-amp').value = chr1.slice(i, j); $('pa').value = j - i;
+  $('pgo').click();
+};
+$('gel-ex').onclick = () => { $('gel-lanes').value = 'WT: 600\nedited: 600, 380, 220\nempty vector: 250'; $('gel-go').click(); };
+
 
 /* ---------- vector ---------- */
 let currentVector = null;
@@ -823,7 +844,7 @@ function refreshPrimers() {
 }
 $('inv-text').addEventListener('input', () => loadInventory($('inv-text').value));
 $('inv-file').onchange = async e => { const fs = [...e.target.files]; if (!fs.length) return; const parts = []; for (const f of fs) parts.push(await readFile(f)); $('inv-text').value = parts.join('\n'); loadInventory($('inv-text').value); };
-$('inv-ex').onclick = () => { $('inv-text').value = 'name,sequence,box\noEX001,GACCTGATCGGATACCTGAC,A3\noEX002,CCTTGAGGATTCAAGGTCAG,A4\nM13F,GTAAAACGACGGCCAGT,B1'; loadInventory($('inv-text').value); };
+$('inv-ex').onclick = () => { $('inv-text').value = 'name,sequence,box\noDEMO_001,' + DEMO.F1 + ',A1\noDEMO_002,' + DEMO.R1 + ',A2\noDEMO_003,' + DEMO.F2 + ',A3\noDEMO_004,' + DEMO.R2 + ',A4\nM13F,GTAAAACGACGGCCAGT,B1'; loadInventory($('inv-text').value); };
 $('inv-clear').onclick = () => { $('inv-text').value = ''; inventory = []; store.del('gl_inv'); $('inv-info').textContent = ''; $('pm-out').innerHTML = ''; };
 $('pm-go').onclick = () => {
   const out = $('pm-out');

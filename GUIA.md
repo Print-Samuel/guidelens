@@ -119,3 +119,8 @@ aún no con el servicio real: comprueba el primer gen que cargues con la página
 La pestaña Inserto y clonaje, y el detalle de una guía cuando el vector se lee de un FASTA, exportan el producto simulado de Golden Gate como GenBank anotado (inserto o gRNA,
 las dos uniones y los cebadores de la PCR de colonias). Ábrelo en Benchling o SnapGene para compararlo con tu secuenciación. Las características del vector no se anotan porque un FASTA no las
 trae: cópialas de tu propio mapa. Comprobado leyendo el archivo de vuelta (secuencia, coordenadas y hebra de los cebadores).
+
+
+## Ejemplos sintéticos
+
+Todos los ejemplos de Kerf son inventados (genoma de ejemplo, vector de 2 kb con hueco BsaI, cebadores `oDEMO_001`…`004`, carriles de gel). No proceden de ningún laboratorio ni plásmido real. Están en `data/` y `examples/`, y en la web hay un botón *Cargar un ejemplo* en las pestañas Guías, Cebadores, PCR y Gel.

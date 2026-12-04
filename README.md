@@ -10,7 +10,19 @@ reasons written next to each one. Standard library only, no dependencies.
 It is an educational and portfolio project. It is not a replacement for established tools such as CRISPOR
 or CHOPCHOP: check any shortlisted guide with one of them before ordering oligos.
 
-## v0.11.0
+## Try it with synthetic examples
+
+All the example data is invented: no real lab, plasmid or organism is behind it, so you can use it in screenshots and demos freely.
+
+- **Example genome** (`data/example_genome.fa`): two random chromosomes, 4.2 kb. *Guides* tab → *Load a worked example*.
+- **Example vector** (`examples/vector_synthetic.fa`): an invented 2 kb plasmid with a BsaI guide slot (overhangs ATTG / GTTT). *Guides* tab → vector *Read from my vector FASTA* → *Load a synthetic vector*.
+- **Example primers** (`examples/oligos_synthetic.csv`): four invented primers (`oDEMO_001`…`004`, two pairs that really anneal on the example genome) plus the public M13F. *Primers* tab → *Load a small example*.
+- **PCR lab example**: *Load a synthetic example* fills `oDEMO_001` + `oDEMO_002` (577 bp on the example genome) and runs the calculation and the genome check.
+- **Gel example**: *Load a synthetic example* draws three invented lanes.
+
+From the terminal: `kerf --genome data/example_genome.fa --region chr1:800-2400` works the same way with the example genome. A test (`test_no_lab_identifiers_in_repo`) fails if any identifier from a private lab notebook ever lands in the repository.
+
+## v0.11.x
 
 **UI:** all dropdowns are now custom (animated panel, keyboard and type-ahead support, opens upward when there is no room below), number fields have − / + buttons with press-and-hold acceleration (ArrowUp/Down, Shift = ×10), and the species box is a searchable list grouped into plants and bacteria. The native controls stay underneath, so nothing else changes (`web/ui.js`, test `tests/e2e_ui.py`).
 
