@@ -1,57 +1,26 @@
-# kerf
+# Kerf
+
+**Transparent CRISPR/Cas9 guide design for plants, from the guide to the bench.** Give it a gene (by name, or as a sequence) and it ranks every SpCas9 guide with the reasons written next to each score, builds the oligos for your vector, plans the Golden Gate cloning in *E. coli*, checks the colony PCR, and shows the expected gel. It runs in your browser (one HTML file, nothing is uploaded) and as a Python command line (standard library only).
 
 > Kerf was called guidelens until v0.4.2.
 
-Transparent CRISPR/Cas9 guide-RNA design for plant genomes. Give it a gene region (or a sequence) and a
-genome FASTA, and it lists every SpCas9 guide (20 nt + NGG, both strands), scores how easy each one is
-to use, searches the whole genome for off-target sites, and ranks the guides into three tiers with the
-reasons written next to each one. Standard library only, no dependencies.
+It is an educational and portfolio project. It is not a replacement for established tools such as CRISPOR or CHOPCHOP: check any shortlisted guide with one of them before ordering oligos. Every recommendation in the page is tagged by origin: copied from a manufacturer's protocol, from a paper, a rule of thumb, or not verified.
 
-It is an educational and portfolio project. It is not a replacement for established tools such as CRISPOR
-or CHOPCHOP: check any shortlisted guide with one of them before ordering oligos.
+## Contents
 
-## Try it with synthetic examples
+1. [Quick start](#quick-start)
+2. [Try it with synthetic examples](#try-it-with-synthetic-examples)
+3. [What the web page does](#what-the-web-page-does)
+4. [Command line](#command-line)
+5. [How guides are ranked](#how-guides-are-ranked)
+6. [What is verified and what is not](#what-is-verified-and-what-is-not)
+7. [What it does not do](#what-it-does-not-do) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md) · [Licence](#licence)
 
-All the example data is invented: no real lab, plasmid or organism is behind it, so you can use it in screenshots and demos freely.
+## Quick start
 
-- **Example genome** (`data/example_genome.fa`): two random chromosomes, 4.2 kb. *Guides* tab → *Load a worked example*.
-- **Example vector** (`examples/vector_synthetic.fa`): an invented 2 kb plasmid with a BsaI guide slot (overhangs ATTG / GTTT). *Guides* tab → vector *Read from my vector FASTA* → *Load a synthetic vector*.
-- **Example primers** (`examples/oligos_synthetic.csv`): four invented primers (`oDEMO_001`…`004`, two pairs that really anneal on the example genome) plus the public M13F. *Primers* tab → *Load a small example*.
-- **PCR lab example**: *Load a synthetic example* fills `oDEMO_001` + `oDEMO_002` (577 bp on the example genome) and runs the calculation and the genome check.
-- **Gel example**: *Load a synthetic example* draws three invented lanes.
+**In the browser (no install).** Open `docs/index.html`, or host the `docs/` folder with GitHub Pages (Settings → Pages → branch `main`, folder `/docs`). Press *Load a worked example* in the Guides tab to see everything working.
 
-From the terminal: `kerf --genome data/example_genome.fa --region chr1:800-2400` works the same way with the example genome. A test (`test_no_lab_identifiers_in_repo`) fails if any identifier from a private lab notebook ever lands in the repository.
-
-## v0.11.x
-
-**UI:** all dropdowns are now custom (animated panel, keyboard and type-ahead support, opens upward when there is no room below), number fields have − / + buttons with press-and-hold acceleration (ArrowUp/Down, Shift = ×10), and the species box is a searchable list grouped into plants and bacteria. The native controls stay underneath, so nothing else changes (`web/ui.js`, test `tests/e2e_ui.py`).
-
-**Verification pass (0.11.1):** manufacturer ranges re-checked against NEB pages (Q5, Phusion, OneTaq cycles 25–35, Golden Gate temperatures: BsmAI and BtgZI notes added). Bacterial genome lookup now uses Ensembl's documented `info/genomes/accession/` endpoint. Still NOT verified live: Ensembl Bacteria responses for *Agrobacterium* (name is a candidate list), AarI/non-NEB Golden Gate cycling, Agro colony-PCR timing, Phusion >6 kb extension.
-
-
-- **Editable thermocycler** in the PCR lab: initial denaturation, cycles, denature / anneal / extend, final extension, hold and a 2-step switch. Every value gets a verdict (ok / possible but unusual / likely to fail / cannot run) against the manufacturers' routine-PCR tables (NEB Q5 M0491, NEB/Thermo Phusion, NEB OneTaq M0480), and links to the manufacturer's guide. Ranges per kb are judged with a 5-20 s floor for amplicons under 1 kb. These are the manufacturers' general guidelines, not a guarantee for your primers.
-- **Spanish mode** now translates PCR notes, guide-score explanations, the editing report and the multiplex notes. `tests/scan_es.py` fails if English text shows up in Spanish mode.
-- **Stage selector** in the PCR lab (Arabidopsis plant / E. coli colony / Agrobacterium colony). In the two bacterial stages the template is the plasmid, so the genome check is replaced by a pointer to the clone simulator, OneTaq is preselected and the first step defaults to 2 min at 94 °C (NEB: 2-5 min for colony PCR). Agrobacterium-specific cycling is not verified: strain, antibiotics and lysis are up to your lab. New "Agrobacterium" step in My workflow.
-- **Bacterial gene search** (Guides tab): write `ecoli` or `agrobacterium` in the Species box and a gene symbol or locus tag (lacZ, virD2). It asks Ensembl Bacteria through the same REST server as the plant search, for the reference strains K-12 MG1655 and C58. Tested with mocked answers (including refusing an id that belongs to another genome); not yet run live: the E. coli species name is confirmed from the Ensembl Bacteria address, the Agrobacterium name is tried from several candidates, and you can paste the exact name into the box.
-- PCR lab stages now: Arabidopsis plant, purified plasmid, E. coli colony, Agrobacterium colony. Each has a short sourced note; changing the stage recalculates the results. The clone simulator can send its colony-PCR primers and band size straight to the lab.
-- **Grouped top bar** (Design / Lab / My work) that fits at 360 px and does not cut the last tab.
-
-## Use it in the browser (no terminal)
-
-`docs/index.html` is a single self-contained page: paste a sequence, optionally load a genome, and get the ranked guides,
-the oligos for your vector, the digest-genotyping assay with a simulated gel, and the PCR programme. Nothing is uploaded; it runs
-in your browser. Open the file directly, or host the `docs/` folder with GitHub Pages (Settings, Pages, branch `main`, folder `/docs`).
-
-The page runs `web/kerf_core.js`, a line-by-line port of this package. A test (`tests/test_web_parity.py`, needs Node) checks that it gives
-the same guides, scores, specificities, enzymes, primers, PCR programmes and vector overhangs as the Python code on the example data.
-After editing the JavaScript or the template, rebuild the page with `python web/build.py`.
-
-Limits of the browser version: a whole plant genome (about 120 MB for Arabidopsis) is held in memory and the scan runs on the page's main thread,
-so large genomes will be slow and have not been timed; the Python command line is the better choice for that.
-
-## Install and try it
-
-Python 3.9 or newer.
+**On the command line** (Python 3.9+):
 
 ```bash
 git clone https://github.com/Print-Samuel/kerf.git
@@ -61,10 +30,41 @@ pytest -q
 kerf --genome data/example_genome.fa --region chr1:1000-1226 --out guides.html --tsv guides.tsv
 ```
 
-The example genome is synthetic (random sequence with a few planted near-copies of a guide), so you can
-see what the off-target search finds. Open `guides.html` in a browser.
+Open `guides.html` in a browser. The example genome is synthetic (random sequence with a few planted near-copies of a guide), so you can see what the off-target search finds.
 
-## Use it on a real genome
+## Try it with synthetic examples
+
+All the example data is invented: no real lab, plasmid or organism is behind it, so you can use it in screenshots and demos freely.
+
+| What | Where | In the page |
+|---|---|---|
+| Example genome: two random chromosomes, 4.2 kb | `data/example_genome.fa` | Guides tab → *Load a worked example* |
+| Example vector: an invented 2 kb plasmid with a BsaI guide slot (overhangs ATTG / GTTT) | `examples/vector_synthetic.fa` | Guides tab → vector *Read from my vector FASTA* → *Load a synthetic vector* |
+| Example primers: `oDEMO_001`…`004` (two pairs that really anneal on the example genome) plus the public M13F | `examples/oligos_synthetic.csv` | Primers tab → *Load a small example* |
+| PCR lab: `oDEMO_001` + `oDEMO_002`, a 577 bp product on the example genome | built in | PCR lab → *Load a synthetic example* |
+| Gel: three invented lanes | built in | Gel simulator → *Load a synthetic example* |
+
+A test (`test_no_lab_identifiers_in_repo`) fails if any identifier from a private lab notebook ever lands in the repository.
+
+## What the web page does
+
+`docs/index.html` is a single self-contained page (English and Spanish, light and dark). It runs `web/kerf_core.js`, a line-by-line port of the Python package; `tests/test_web_parity.py` (needs Node) checks that both give the same guides, scores, specificities, enzymes, primers, PCR programmes and vector overhangs. After editing the JavaScript or the template, rebuild with `python web/build.py`.
+
+| Tab | What it gives you |
+|---|---|
+| **Guides** | Every SpCas9 guide (20 nt + NGG, both strands) with design score, off-target specificity and a tier, a locus map, and the cut position inside the CDS. **Gene search by name** through Ensembl: *Arabidopsis* and other plants (Ensembl Plants), and the reference strains of *E. coli* K-12 MG1655 and *Agrobacterium* C58 (Ensembl Bacteria; write `ecoli` or `agrobacterium` in the Species box). |
+| **Insert & cloning** | Golden Gate oligos and primers for 14 Type IIS enzymes, NEB amounts and programmes, a simulated clone with colony-PCR bands and a diagnostic digest, GenBank export, knock-in and two-guide deletion planning, and two guides in one vector (four-primer PCR on pCBC-DT1T2). |
+| **Primers & stock** | Import your own primer list (CSV/TSV/FASTA), match it to a sequence, list what is missing, universal sequencing primers. |
+| **PCR lab** | Annealing, extension and cycles from template copies, GC advice. A stage selector (Arabidopsis plant, purified plasmid, *E. coli* colony, *Agrobacterium* colony) and an **editable thermocycler** whose every value gets a verdict against the manufacturer's table (Q5, Phusion, OneTaq). In silico PCR with mismatches on the loaded genome. |
+| **Gel simulator** | Where your bands run next to 10 markers (GeneRuler, Invitrogen, NEB, Promega) at 0.8–3 % agarose. The genotyping assay, colony PCR and deletion plan each have a *View on gel* button. |
+| **Route** | The workflow checklist: *E. coli* cloning, then *Agrobacterium*, then plant transformation. |
+| **Projects & report** | Projects saved in your own browser (no account, no server; JSON backup), and a printable editing report with guides, oligos, programmes, genotyping primers, digest and expected gel. |
+
+Genome work (reading the FASTA, the off-target scan, primer checks) runs in a Web Worker so the page stays responsive. A whole plant genome (about 120 MB for *Arabidopsis*) is held in memory, so large genomes are slow in the browser and have not been timed; the command line is the better choice for those. The features gel links, report, projects, multiplex and in silico PCR exist only in the web page, not in the CLI. `DOMINIO.md` explains how to put the page on a short domain; `GUIA.md` is a guide in Spanish.
+
+## Command line
+
+### Use it on a real genome
 
 ```bash
 # a gene region, with an off-target search over the whole genome
@@ -83,7 +83,7 @@ Sequence names must match the first word of the FASTA header (for example `Chr1`
 Options: `--max-mismatches 0-5` (default 3), `--promoter u6|u3|none` (default `u6`), `--max-scan N` (search
 the genome for the N best-designed guides, default 500), `--top N`, `--target-not-in-genome`.
 
-## From guide to bench: oligos and PCR conditions
+### From guide to bench: oligos and PCR conditions
 
 ```
 kerf oligos --from-tsv guides.tsv --top 3 --vector phee401e --tsv order_sheet.tsv
@@ -108,7 +108,7 @@ cycle number is chosen by template type, not optimised; final extension is not s
 programme and oligo annealing programme are not given because they were not verified; pDe-CAS9/pEn-Chimera
 overhangs are not included for the same reason. These are starting points for a lab, not validated protocols.
 
-## Genotype the edit with a digest (the part other guide tools leave to you)
+### Genotype the edit with a digest (the part other guide tools leave to you)
 
 Cas9 cuts 3 bp from the PAM, and the repair usually adds or removes a few bases. If a restriction site lies
 across that cut, the edited allele loses it, so PCR + digestion tells wild type, heterozygous and edited plants
@@ -131,7 +131,7 @@ deletions that remove a primer, give other patterns; the primer check finds exac
 binding sites, and does not run an in-silico PCR over the genome; the screen does not replace sequencing of
 the plants you keep. Not tested yet on a real *Arabidopsis* gene or at the bench.
 
-## Use your own vector: read the cloning slot from its sequence
+### Use your own vector: read the cloning slot from its sequence
 
 Export your vector as FASTA (for example from Benchling) and let kerf read it, instead of trusting a preset:
 
@@ -153,44 +153,6 @@ are allowed), so you can compare the colony-PCR band of the right clone with the
 
 Limits: it reads overhangs, it does not design multi-guide arrays; `ispcr` models exact 3' matches only.
 
-## v0.10.0: genome PCR check, projects, report, support
-
-- **In silico PCR on the genome (with mismatches).** For the genotyping primers of a guide, and for any primer pair in the PCR lab tab: it finds every place each primer can bind (up to 0 to 3 mismatches, last 4 nt of the 3' end always exact), pairs sites that face each other within the size you set, and says "one band", "more than one band", "no band" or "wrong product". Search is exact for the mismatch limit (pigeonhole seeds). About 3 s on a 100 Mb genome. Limits: it counts mismatches but does not model Tm of the mismatched duplex, bulges or 3' end mismatches; it needs the genome loaded in the Guides tab.
-- **Projects tab.** Create projects (name, species or gene, notes) and save reports into them. **There is no account or server**: data is stored in your own browser (`localStorage`) and moves with a JSON backup (export and import; importing the same backup twice does not duplicate). Everything read from a backup file is re-validated and shown escaped. A real login (shared across devices) needs a server and is not part of the page.
-- **Editing report.** The old protocol sheet is now the report: project and author, guide, oligos, programmes, genotyping primers, digest, in silico PCR result, multiplex plan and the expected gel. Print or save as PDF with the browser's print dialog, download as Markdown, copy as text, or save it into a project.
-- **Support** block in "How it works": a GitHub star link. The Ko-fi tip button points to ko-fi.com/kerf_crispr; a GitHub Sponsors button appears only if a link is set in `SUPPORT` (top of the Projects code in `web/app.js`).
-- These features (gel links, report, projects, multiplex, in silico PCR) exist only in the web page, not in the Python CLI.
-- **Ensembl gene search** was tested from the live GitHub Pages site by the author and works.
-- `DOMINIO.md` explains how to put the page on a short domain.
-- Audit: `web/audit_matrix.js` (every Type IIS enzyme, polymerase, template, ladder, agarose %, odd inputs: no NaN, only clear errors) and `tests/e2e_matrix.py` (every tab x language x theme x width: no errors or sideways scroll).
-
-## v0.9.0: gel links, protocol sheet, two guides in one vector
-
-- **View on gel.** The genotyping assay, the colony PCR and the deletion plan each have a "View on gel" button. It fills the gel simulator with the expected lanes (wild type, heterozygote, edited), picks the tightest marker that spans the bands and the agarose % that resolves them best (preferring the percentages whose range is verified), and draws it. If no agarose % resolves every band it says so.
-- **Protocol sheet.** In a guide's detail, "Report & protocol" opens a printable page: guide, oligos, Golden Gate programme, genotyping primers, PCR programme, digest (enzyme, temperature, expected sizes) and the expected gel. Print, or copy it as plain text if the viewer blocks printing. Each programme says whether it is verified or heuristic.
-- **Two guides, one vector (Insert tab).** Four-primer PCR on pCBC-DT1T2 (Xing et al. 2014, BMC Plant Biol 14:327) followed by BsaI Golden Gate into a vector with ATTG/GTTT overhangs (pHEE401E, pKSE401, pHSE401 type).
-  - **What is verified:** the primer layout reproduces, base for base, two published four-primer sets (a PLOS ONE 2021 sweet-basil paper and a UMass thesis); the free base after GGTCTC in DT2-BsR differs between papers and does not affect cutting. The ~626 bp product is the size reported in two papers for this primer set.
-  - **What is not:** the original supplementary primer table could not be read, and the template sequence is behind an Addgene login, so the cassette map is a schematic and there is no GenBank export for this mode. Primer concentrations are not given because no verified source was found. Only the first-U6 / second-U6 pairing for two guides is implemented (three or more guides use other templates).
-- Tests: `tests/e2e_gel_links.py`, `tests/e2e_sheet.py`, `tests/e2e_multiplex.py` and new core checks in `web/lab_check.js`.
-
-## Look and feel (v0.8.0)
-
-Blue stays the main accent and green (a plant leaf) is the second one: step numbers, alternate icons, the live badge, focus and hover tints, sample bands in the gel. The home page now moves: an animated DNA helix with a scanning line, a drifting gradient background, a ticker of the enzymes the page knows, a glow that follows the cursor on cards, staggered reveal on scroll, a travelling line over the weekly steps, and bands that migrate down the gel when it is drawn. Everything respects `prefers-reduced-motion` (animations off, content visible), and the helix stops drawing when the tab is hidden or you leave the home view.
-
-## Gel simulator (v0.7.0)
-
-The **Gel simulator** tab shows where your bands should run next to a molecular-weight marker. Pick a marker and an agarose percentage, type one lane per line (`WT: 600`, `edited: 600, 380, 220`) or use the PCR lab amplicon size, and it draws the gel and says between which marker bands each fragment runs.
-
-- Markers: GeneRuler 1 kb, 1 kb Plus, 100 bp and 50 bp, Invitrogen 100 bp and 1 Kb Plus, NEB 1 kb Plus, 100 bp and 50 bp (tables pasted from NEB's product pages; the 500/517 doublet is drawn as one band) and Promega 100 bp have their band lists and reference bands copied from the manufacturers' product sheets (Thermo MAN0013004, MAN0013047, MAN0012997, MAN0013016; Invitrogen MAN0001291 and the 1 Kb Plus sheet; Promega). The NEB 1 kb ladder is not included yet: I only have its range.
-- The gel rescales to what is on it: the largest and smallest bands (marker or sample) always reach the top and bottom, log-linear in between, so a smaller marker stretches the gel instead of piling bands at the end. The agarose percentage is drawn as a shaded window where it resolves best. The windows for 0.8, 1.0 and 1.2 % TAE follow Invitrogen's table; 1.5, 2 and 3 % are typical values, not from a datasheet. Treat positions as orientative: voltage, buffer, stain and loading shift real gels.
-
-## Tests and what is still unverified (v0.7.1)
-
-`pytest` runs 72+ checks: unit and parity tests, REBASE verification of the enzyme table (needs Biopython), `tests/test_contratests.py` (bad CLI input must fail with a one-line reason), and, if Playwright is installed, `tests/e2e_web.py` and `tests/e2e_flows.py`, which drive every tab of `docs/index.html` in headless Chromium (happy paths, bad input, ES/EN, light/dark, a 390 px mobile width, offline gene search). The core contratests live in `web/lab_check.js`.
-
-Corrected in this round: BsmAI is now 37 °C (NEB's current product page; older NEB data give 55 °C as the optimum), and AarI's reaction notes say it needs its activating oligonucleotide (Thermo: 0.5 µM, in the AarI buffer).
-
-Still not verified: Golden Gate programmes for Eco31I, BpiI, AarI, BspMI, BsmAI, BtgZI and BsmFI (they are adapted from NEB's and flagged `verified: false`; a published plant MoClo protocol uses 26 × (37 °C 3 min, 16 °C 4 min) for BpiI and BsaI); AarI's cycling; SmaI (NEB lists 37 °C and suggests 25 °C for digests longer than 1 h; Thermo uses 30 °C and Promega 25 °C); and (before v0.10) the live Ensembl REST call, which could not be reached from the build environment (it is only tested against mocked responses).
 
 ## How guides are ranked
 
@@ -222,9 +184,9 @@ blocks (a site with at most `k` mismatches must match one block exactly) and com
 | Usable | passes the minimums but not both targets |
 | Avoid | `TTTT` with a U6/U3 promoter, design < 60, specificity < 50, or another perfect match elsewhere |
 
-## Checked how
+### Checked how
 
-- 25 automated tests, run on every push with GitHub Actions.
+- Automated tests run on every push with GitHub Actions (`.github/workflows`): unit and parity tests, and browser tests that drive every tab of the page in headless Chromium.
 - The off-target search is compared with an independent brute-force search (every 23-mer, both strands)
   on random genomes with planted sites, at 2, 3 and 4 mismatches.
 - The mismatch weights match the published vector (as given in the CRISPRseek documentation), and the
@@ -232,6 +194,27 @@ blocks (a site with at most `k` mismatches must match one block exactly) and com
 - Speed, measured on a 25 Mb synthetic genome with 200 guides: 10 s at 3 mismatches, 23 s at 4, about
   120 MB of memory. A 120 Mb genome should take a few minutes; that figure is an estimate, not a measurement
   on a real genome, where repeats add candidate sites.
+
+## What is verified and what is not
+
+**Checked against the source** (see the code comments and the changelog for the exact documents):
+
+- Routine-PCR ranges for **Q5**, **Phusion** and **OneTaq** (cycles, denature / anneal / extension times, final extension, colony-PCR first step) against NEB's and Thermo's pages.
+- Golden Gate programmes for **BsaI, BsmBI, BbsI, Esp3I, SapI, BspQI and PaqCI** from NEB's guidelines (NEBridge Ligase Master Mix, M1100; PaqCI also needs its activator).
+- The enzyme table (142 palindromic enzymes and 14 Type IIS sites with cut offsets) against the REBASE data bundled in Biopython (needs Biopython; all agree).
+- The marker band tables for the NEB, Thermo, Invitrogen and Promega ladders, and the four-primer layout for two guides (reproduced base for base from two published primer sets).
+- *E. coli* K-12 MG1655 as the species Ensembl Bacteria uses for `lacZ` (b0344), and the *Agrobacterium* C58 genome accession and taxon.
+- Ensembl **plant** gene search, tested live from the GitHub Pages site by the author.
+
+**Not verified, and marked as such in the page:**
+
+- Live Ensembl Bacteria answers for *Agrobacterium* (its species name is a list of candidates) and for the `info/genomes/accession` lookup. The bacterial search is tested with mocked answers only.
+- Golden Gate cycling for BpiI, Eco31I, AarI, BspMI, BsmAI, BtgZI and BsmFI: adapted from NEB's programmes and flagged `verified: false`. BsmAI runs at 37 °C here, but NEB's own sources disagree (a 55 °C optimum in its Type IIS chart, a 37 °C icon on the product page); BtgZI is a 60 °C enzyme.
+- SmaI: NEB accepts 25 or 37 °C (25 °C for digests longer than 1 h); the table has no SmaI entry yet.
+- *Agrobacterium* colony-PCR timing, Phusion extension times above 6 kb (NEB gives no figure), the supplementary primer table of the two-guide protocol, and the NEB 1 kb ladder table.
+- The design score has not been validated against measured cutting efficiency, and the digest-genotyping assay has not been tested at the bench.
+
+These are starting points for a lab, not validated protocols.
 
 ## What it does not do
 
@@ -256,36 +239,3 @@ blocks (a site with at most `k` mismatches must match one block exactly) and com
 ## Licence
 
 MIT. Built by Samuel Ubiedo Cerqueira.
-
-## What the web page adds in v0.4
-
-The page (`docs/index.html`, one file, no install) now has seven tabs: guides with a locus map, **Insert & cloning**
-(Golden Gate primers with BsaI/BsmBI/BbsI tails, NEB amounts and programmes, a simulated clone with colony-PCR bands and a diagnostic
-digest, knock-in and two-guide deletion planning), **Primers & stock** (import your own primer list as CSV/TSV/FASTA, match it to a sequence,
-list what is missing, universal sequencing primers), **PCR lab** (annealing, extension, cycles from template copies, GC advice, thermal profile)
-and a workflow checklist.
-
-Every recommendation is tagged by origin: copied from an NEB protocol, from a paper, a rule of thumb, or not verified.
-Not verified, and therefore not given as a number: plasmid-donor arm lengths for Arabidopsis knock-in, a universal "best insert size",
-and the BbsI Golden Gate programme (adapted from NEB's BsaI/BsmBI ones). The cycle estimate from template amount is a heuristic anchored on
-NEB's statement that about 10^4 copies are visible after 25-30 cycles. Genes cannot be fetched by name from the page (no network access):
-paste the genomic sequence. Checks for the new functions: `web/lab_check.js` (run by `tests/test_web_lab.py`).
-
-## Gene search by name (v0.4.1)
-
-In the Guides tab, type an Arabidopsis locus (`AT1G01040`), a symbol or an Ensembl ID. The page calls the Ensembl REST API
-(`lookup/id` or `lookup/symbol` with `expand=1`, then `sequence/region`) for the gene model and the genomic sequence, oriented like the gene,
-and then shows where each cut falls (CDS exon and codon, UTR or intron), draws exons on the locus map and can filter guides to the coding sequence.
-It works only where the browser may call `rest.ensembl.org` (a normal web address such as GitHub Pages, not a sandboxed preview).
-It was tested against mocked Ensembl responses and then, by the author, against the live service from the GitHub Pages site (it works). Check the first gene
-you load against the Ensembl page.
-
-## GenBank export of the simulated clone (v0.4.2)
-
-The Insert & cloning tab, and the guide detail when the vector is read from a FASTA, can export the simulated Golden Gate product as an annotated GenBank file
-(inserted sequence or gRNA, the two overhang junctions, and the colony-PCR primers). Open it in Benchling or SnapGene to compare with your sequencing.
-Backbone features are not annotated because a bare FASTA has none: copy them from your own map. Checked by reading the file back (sequence, feature coordinates, primer strands).
-
-
-### Performance (v0.6.3)
-The web page runs the genome work (reading the FASTA, the off-target scan, primer checks against the genome) in a Web Worker, so the page stays responsive; if the browser refuses workers it falls back to the main thread. The scan uses integer-coded blocks instead of strings (same hits in the same order; a test compares it with the previous version). On a synthetic 30 Mb genome the longest main-thread block went from 4.3 s to under 0.1 s and the design step from 14 s to 5 s.
