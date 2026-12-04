@@ -108,6 +108,7 @@ function setLang(l) {
   document.querySelectorAll('[data-en]').forEach(el => { el.innerHTML = el.getAttribute('data-' + l); });
   document.querySelectorAll('option[data-en]').forEach(el => { el.textContent = el.getAttribute('data-' + l); });
   if (typeof renderRoute === 'function') { renderRoute(); refreshInsert(); refreshPrimers(); renderUniversal(); }
+  try { stageTexts(); $('g-sp').dispatchEvent(new Event('input')); } catch (e) { /* page still loading */ }
   startCounters(true);
 }
 $('l-en').onclick = () => setLang('en'); $('l-es').onclick = () => setLang('es');
@@ -715,13 +716,18 @@ $('gg-go').onclick = () => {
     out.innerHTML = h; markDone('anneal');
     if ($('gb-box')) { const nm = (ins.name || 'insert').split(/\s/)[0]; exportBox($('gb-box'), `${nm}_clone.gb`, GL.cloneGenBank(ggSlot.seq, enz, ins.seq, { label: nm, vectorName: ggSlot.name, name: nm + '_clone' }).text); }
     $('gg-copy-order').onclick = () => copyText(`ggF\t${pr.fwd}\nggR\t${pr.rev}`);
-    $('gg-to-pcr').onclick = () => { $('pf').value = pr.fwd; $('pr').value = pr.rev; $('pa').value = pr.ampliconBp; $('p-amp').value = ''; $('pft').value = pr.fwdTail.length; $('prt').value = pr.revTail.length; $('pt').value = 'plasmid'; go('pcr'); $('pgo').click(); };
+    $('gg-to-pcr').onclick = () => { $('pf').value = pr.fwd; $('pr').value = pr.rev; $('pa').value = pr.ampliconBp; $('p-amp').value = ''; $('pft').value = pr.fwdTail.length; $('prt').value = pr.revTail.length; go('pcr'); setStage('plasmid'); $('pgo').click(); };
     if ($('cp-go')) $('cp-go').onclick = () => {
       try {
         const f = $('cp-f').value.trim().toUpperCase(), r = $('cp-r').value.trim().toUpperCase(); if (!f || !r) throw new Error(T('Give both colony-PCR primers.', 'Indica los dos cebadores de la PCR de colonias.'));
         const cp = GL.colonyPcr(app.gg.vec, app.gg.enz, app.gg.ins, f, r);
         $('cp-out').innerHTML = GL.gelLanesSvg([{ label: T('empty vector', 'vector vacío'), sizes: cp.empty }, { label: T('correct clone', 'clon correcto'), sizes: cp.clone }]) + `<p class="small">${T('Empty vector', 'Vector vacío')}: ${cp.empty.join(', ') || T('no product', 'sin producto')} bp · ${T('clone', 'clon')}: ${cp.clone.join(', ') || T('no product', 'sin producto')} bp. ${T('Products above 6 kb are ignored (unlikely in a colony PCR).', 'Se ignoran productos de más de 6 kb (poco probables en PCR de colonias).')}</p>`;
         $('cp-out').insertAdjacentHTML('beforeend', gelBtn('gel-cp')); $('gel-cp').onclick = () => viewInGel([{ label: T('empty', 'vacío'), sizes: cp.empty }, { label: T('clone', 'clon'), sizes: cp.clone }]);
+        if (cp.clone.length === 1) {
+          $('cp-out').insertAdjacentHTML('beforeend', `<div class="actions"><button class="btn ghost" id="cp-pcr-ecoli">${T('Plan this colony PCR (E. coli)', 'Planificar esta PCR de colonia (E. coli)')}</button><button class="btn ghost" id="cp-pcr-agro">${T('Same primers on Agrobacterium', 'Los mismos cebadores en Agrobacterium')}</button></div>`);
+          const toLab = st => { $('pf').value = f; $('pr').value = r; $('pa').value = cp.clone[0]; $('p-amp').value = ''; $('pft').value = 0; $('prt').value = 0; go('pcr'); setStage(st); $('pgo').click(); };
+          $('cp-pcr-ecoli').onclick = () => toLab('ecoli'); $('cp-pcr-agro').onclick = () => toLab('agro');
+        } else $('cp-out').insertAdjacentHTML('beforeend', `<p class="small">${T('The correct clone gives more than one band, so choose the size yourself in the PCR lab.', 'El clon correcto da más de una banda, así que elige tú el tamaño en el Laboratorio PCR.')}</p>`);
         markDone('colony'); exportBox($('gb-box'), `${(ins.name || 'insert').split(/\s/)[0]}_clone.gb`, GL.cloneGenBank(app.gg.vec, app.gg.enz, app.gg.ins, { label: (ins.name || 'insert').split(/\s/)[0], vectorName: ggSlot.name, name: 'clone', primers: [{ name: 'colony_F', seq: f }, { name: 'colony_R', seq: r }] }).text);
       } catch (e) { $('cp-out').innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
     };
@@ -844,7 +850,7 @@ $('pm-seq').addEventListener('change', renderUniversal); $('gg-vec').addEventLis
 $('pt').onchange = () => { const gen = $('pt').value === 'genomic'; $('p-bp').value = gen ? 135000000 : 6000; $('p-ng').value = gen ? 50 : 10; $('p-genome-hint').textContent = gen ? T('Genome size set to about 135 Mb (Arabidopsis, approximate): edit it for another species.', 'Tamaño del genoma fijado en ~135 Mb (Arabidopsis, aproximado): edítalo para otra especie.') : ''; };
 $('p-fromguide').onclick = () => {
   if (!app.sel || !app.sel.assay) { toast(T('Select a guide first (Guides tab)', 'Selecciona antes una guía (pestaña Guías)')); return; }
-  const a = app.sel.assay; $('pf').value = a.pair.fwd.seq; $('pr').value = a.pair.rev.seq; $('pa').value = a.ampliconSeq.length; $('p-amp').value = a.ampliconSeq; $('pft').value = 0; $('prt').value = 0; $('pt').value = 'genomic'; $('pt').onchange(); $('pgo').click();
+  const a = app.sel.assay; $('pf').value = a.pair.fwd.seq; $('pr').value = a.pair.rev.seq; $('pa').value = a.ampliconSeq.length; $('p-amp').value = a.ampliconSeq; $('pft').value = 0; $('prt').value = 0; setStage('plant'); $('pgo').click();
 };
 
 /* ---------- gel simulator ---------- */
@@ -896,15 +902,28 @@ $('pgo').onclick = () => {
   } catch (e) { out.innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
 };
 
-/* ---------- stage: where the template is (plant genome / E. coli plasmid / Agrobacterium plasmid) ---------- */
+/* ---------- stage: where the template is (plant genome / E. coli colony / Agrobacterium colony / purified plasmid) ---------- */
+const STAGE_NOTE = {
+  plant: ['Template: genomic DNA from the plant. This is the stage where the genome you loaded in the Guides tab is the right one to check against.', 'Molde: ADN genómico de la planta. Es la etapa en la que el genoma que cargaste en la pestaña Guías es el correcto para comprobar.'],
+  plasmid: ['Template: purified plasmid (miniprep or a vector stock), for example to amplify an insert. Use a high-fidelity polymerase if the product will be cloned.', 'Molde: plásmido purificado (miniprep o un stock de vector), por ejemplo para amplificar un inserto. Usa una polimerasa de alta fidelidad si el producto se va a clonar.'],
+  ecoli: ['Template: a bacterial colony in E. coli carrying your plasmid. NEB: touch a colony, resuspend it in water and use about 1 µL, because too many cells inhibit the reaction. Start with a 2-5 min step at 94 °C to lyse the cells.', 'Molde: una colonia de E. coli con tu plásmido. NEB: toca una colonia, resuspéndela en agua y usa aproximadamente 1 µL, porque demasiadas células inhiben la reacción. Empieza con 2-5 min a 94 °C para lisar las células.'],
+  agro: ['Template: a colony of Agrobacterium carrying your binary plasmid. Use very little material (excess inhibits the PCR); a crude alkaline lysate has been used as template (protocols.io, Grusky and Dervinis 2025). Cycling times for Agrobacterium are not verified here: the OneTaq colony-PCR programme is only a starting point. Strain and antibiotic selection depend on your lab and vector.', 'Molde: una colonia de Agrobacterium con tu plásmido binario. Usa muy poco material (el exceso inhibe la PCR); se ha usado un lisado alcalino crudo como molde (protocols.io, Grusky y Dervinis 2025). Los tiempos para Agrobacterium no están verificados aquí: el programa de PCR de colonia con OneTaq es solo un punto de partida. La cepa y la selección con antibióticos dependen de tu laboratorio y del vector.']
+};
 function stageApply() {
-  const st = $('pstage').value, bact = st !== 'plant';
-  if (bact) { $('pt').value = 'plasmid'; $('pp').value = 'onetaq'; } else if ($('pp').value === 'onetaq') $('pp').value = 'q5';
+  const st = $('pstage').value, bact = st === 'ecoli' || st === 'agro';
+  if (bact) { $('pt').value = 'plasmid'; $('pp').value = 'onetaq'; }
+  else { $('pt').value = st === 'plant' ? 'genomic' : 'plasmid'; if ($('pp').value === 'onetaq') $('pp').value = 'q5'; }
   $('pt').disabled = bact; $('pt').onchange();
-  $('p-isp-ui').classList.toggle('hidden', bact); $('p-isp-off').classList.toggle('hidden', !bact);
-  $('p-isp-off').textContent = bact ? T('In this stage the template is the plasmid, not the Arabidopsis genome you loaded, so the genome check does not apply. To see the bands from a colony, use the clone simulator in Insert & cloning (it works on your vector sequence).', 'En esta etapa el molde es el plásmido, no el genoma de Arabidopsis que cargaste, así que la comprobación en el genoma no aplica. Para ver las bandas de una colonia usa el simulador de clon en Inserto y clonaje (trabaja sobre la secuencia de tu vector).') : '';
+  $('p-isp-ui').classList.toggle('hidden', st !== 'plant'); $('p-isp-off').classList.toggle('hidden', st === 'plant');
+  stageTexts();
 }
-$('pstage').onchange = stageApply;
+function stageTexts() {
+  const st = $('pstage').value;
+  $('p-isp-off').textContent = st !== 'plant' ? T('In this stage the template is a plasmid, not the Arabidopsis genome you loaded, so the genome check does not apply. To see the bands from a colony, use the clone simulator in Insert & cloning (it works on your vector sequence).', 'En esta etapa el molde es un plásmido, no el genoma de Arabidopsis que cargaste, así que la comprobación en el genoma no aplica. Para ver las bandas de una colonia usa el simulador de clon en Inserto y clonaje (trabaja sobre la secuencia de tu vector).') : '';
+  $('p-stage-note').textContent = T(STAGE_NOTE[st][0], STAGE_NOTE[st][1]);
+}
+function setStage(st) { $('pstage').value = st; stageApply(); }
+$('pstage').onchange = () => { stageApply(); if ($('pout').innerHTML.trim() && $('pf').value.trim() && $('pr').value.trim()) $('pgo').click(); }; stageApply();
 
 /* ---------- editable thermocycler ---------- */
 const CY_FIELDS = [['initT', 'initS', 'Initial denaturation', 'Desnaturalización inicial'], ['denT', 'denS', 'Denaturation', 'Desnaturalización'], ['annT', 'annS', 'Annealing', 'Anillamiento'], ['extT', 'extS', 'Extension', 'Extensión'], ['finT', 'finS', 'Final extension', 'Extensión final']];
@@ -950,7 +969,8 @@ function cyclerUi(lab, amp) {
 
 /* ---------- gene by name (Ensembl) ---------- */
 app.gene = null; app.tIdx = 0;
-$('g-sp-list').innerHTML = GL.PLANT_SPECIES.map(s => `<option value="${s}">`).join('');
+$('g-sp-list').innerHTML = GL.PLANT_SPECIES.map(s => `<option value="${s}">`).join('') + Object.entries(GL.BACTERIA).map(([k, b]) => `<option value="${k}" label="${b.label}">`).join('');
+$('g-sp').addEventListener('input', () => { const k = GL.bacteriaKey($('g-sp').value); $('g-q').placeholder = k ? GL.BACTERIA[k].example : 'AT1G01040'; $('g-sp-hint').textContent = k ? T('Bacterial genome from Ensembl Bacteria (reference strain: ' + GL.BACTERIA[k].label + '). Use a gene symbol (' + GL.BACTERIA[k].example + ') or a locus tag. Your own strain (DH5α, GV3101...) differs from the reference in places: check the primers against your own sequence.', 'Genoma bacteriano de Ensembl Bacteria (cepa de referencia: ' + GL.BACTERIA[k].label + '). Usa un símbolo de gen (' + GL.BACTERIA[k].example + ') o un locus tag. Tu cepa (DH5α, GV3101...) difiere de la de referencia en algunos sitios: comprueba los cebadores con tu propia secuencia.') : ''; });
 const geneActive = () => !!(app.gene && state && !state.region && state.records[0] && state.records[0].seq === app.gene.seq);
 const curTranscript = () => app.gene ? app.gene.transcripts[app.tIdx] : null;
 function cutKind(g) { return GL.locateCut(cutLocalOf(g, 1), curTranscript()).kind; }
@@ -974,16 +994,17 @@ function featureBoxes(lo, hi) {
 }
 function geneErrText(e) {
   if (e.code === 'NETWORK') return T('The browser could not reach Ensembl. This usually means the page is open inside a viewer that blocks internet calls (for example the Claude preview), or you are offline. Open it from your GitHub Pages address or from the downloaded file.', 'El navegador no pudo conectar con Ensembl. Suele pasar si la página está abierta dentro de un visor que bloquea llamadas a internet (por ejemplo la vista previa de Claude) o si no hay conexión. Ábrela desde tu dirección de GitHub Pages o desde el archivo descargado.') + (e.detail ? ` (${e.detail})` : '');
+  if (e.code === 'NOTFOUND' && e.speciesTried) return T('Ensembl Bacteria did not return that gene. Check the gene symbol or locus tag. If you are sure it exists, Ensembl may name this strain differently: open the strain on bacteria.ensembl.org and paste its name from the address bar (for example escherichia_coli_str_k_12_substr_mg1655_gca_000005845) into the Species box.', 'Ensembl Bacteria no devolvió ese gen. Revisa el símbolo o el locus tag. Si estás seguro de que existe, puede que Ensembl llame a esta cepa de otra forma: abre la cepa en bacteria.ensembl.org y pega su nombre de la barra de direcciones (por ejemplo escherichia_coli_str_k_12_substr_mg1655_gca_000005845) en la casilla Especie.') + ` (${e.speciesTried.join(', ')})`;
   if (e.code === 'NOTFOUND') return T('Ensembl does not know that gene in this species: check the spelling and the species name.', 'Ensembl no conoce ese gen en esta especie: revisa la ortografía y el nombre de la especie.') + ` (${e.message})`;
   if (e.code === 'EMPTY') return T('Type a gene name or locus (letters, digits, _ . -).', 'Escribe un nombre de gen o locus (letras, números, _ . -).');
   return T('Ensembl answered with an error', 'Ensembl respondió con un error') + ': ' + e.message;
 }
 function renderGeneCard() {
   const G0 = app.gene, box = $('g-card'); if (!G0) { box.innerHTML = ''; $('f-cds-box').classList.add('hidden'); return; }
-  const g = G0.gene, tr = curTranscript(), url = `https://plants.ensembl.org/${g.species.charAt(0).toUpperCase() + g.species.slice(1)}/Gene/Summary?g=${encodeURIComponent(g.id)}`;
+  const g = G0.gene, tr = curTranscript(), url = `https://${g.site === 'bacteria' ? 'bacteria' : 'plants'}.ensembl.org/${g.species.charAt(0).toUpperCase() + g.species.slice(1)}/Gene/Summary?g=${encodeURIComponent(g.id)}`;
   box.innerHTML = `<div class="note ok"><b>${esc(g.name)}</b> · ${esc(g.id)} · ${esc(g.chr)}:${g.start}-${g.end} (${g.strand > 0 ? '+' : '−'})<br><span class="small">${esc(g.description)}</span><br>
    <span class="small">${T('Transcript', 'Transcrito')}: <select id="g-tr" style="width:auto;display:inline-block;padding:3px 8px">${G0.transcripts.map((t, i) => `<option value="${i}">${t.id}${t.canonical ? ' (canonical)' : ''} · ${t.exons.length} exons · ${t.aa > 0 ? t.aa + ' aa' : 'non-coding'}</option>`).join('')}</select> · <a href="${url}" target="_blank" rel="noopener" style="color:var(--accent)">Ensembl Plants ↗</a></span><br>
-   <span class="small">${T('The sequence below is oriented like the gene (5′→3′ of the transcript) with', 'La secuencia de abajo está orientada como el gen (5′→3′ del transcrito) con')} ${G0.flank} bp ${T('of flank on each side. Source: Ensembl Plants.', 'de flanco a cada lado. Fuente: Ensembl Plants.')}</span></div>`;
+   <span class="small">${T('The sequence below is oriented like the gene (5′→3′ of the transcript) with', 'La secuencia de abajo está orientada como el gen (5′→3′ del transcrito) con')} ${G0.flank} bp ${T('of flank on each side. Source: ' + (g.site === 'bacteria' ? 'Ensembl Bacteria' : 'Ensembl Plants') + '.', 'de flanco a cada lado. Fuente: ' + (g.site === 'bacteria' ? 'Ensembl Bacteria' : 'Ensembl Plants') + '.')}</span></div>`;
   $('g-tr').value = app.tIdx; $('g-tr').onchange = () => { app.tIdx = +$('g-tr').value; if (state && geneActive()) renderResults(); };
   $('f-cds-box').classList.remove('hidden');
 }

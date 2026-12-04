@@ -1150,23 +1150,46 @@
     trs.sort((a, b) => (b.canonical - a.canonical) || (b.cdsLen - a.cdsLen));
     return trs;
   }
+  /* Bacterial genomes served by Ensembl Bacteria through the same REST server. The species name Ensembl uses for the strain is
+     "<genus>_<species>_str_<strain>_gca_<accession digits>" (seen in the Ensembl Bacteria address of E. coli K-12 MG1655).
+     Only that one is confirmed; the others are candidates tried in order, plus the name Ensembl reports for the assembly accession. */
+  const BACTERIA = {
+    escherichia_coli_k12: { label: 'Escherichia coli K-12 MG1655', short: 'E. coli', gca: 'GCA_000005845.2', taxid: 511145, example: 'lacZ', names: ['escherichia_coli_str_k_12_substr_mg1655_gca_000005845', 'escherichia_coli_str_k_12_substr_mg1655'] },
+    agrobacterium_c58: { label: 'Agrobacterium fabrum (tumefaciens) C58', short: 'Agrobacterium', gca: 'GCA_000092025.1', taxid: 176299, example: 'virD2', names: ['agrobacterium_fabrum_str_c58_gca_000092025', 'agrobacterium_tumefaciens_str_c58_gca_000092025', 'agrobacterium_tumefaciens_str_c58', 'agrobacterium_fabrum_str_c58'] }
+  };
+  const BACTERIA_ALIASES = { ecoli: 'escherichia_coli_k12', 'e. coli': 'escherichia_coli_k12', 'e.coli': 'escherichia_coli_k12', escherichia_coli: 'escherichia_coli_k12', agro: 'agrobacterium_c58', agrobacterium: 'agrobacterium_c58', agrobacterium_tumefaciens: 'agrobacterium_c58', agrobacterium_fabrum: 'agrobacterium_c58', 'a. tumefaciens': 'agrobacterium_c58' };
+  const bacteriaKey = sp => { const k = String(sp || '').trim().toLowerCase(); return BACTERIA[k] ? k : (BACTERIA_ALIASES[k] || null); };
+  const isBacterialName = sp => /_gca_\d+$/.test(String(sp || '')) || /^(escherichia|agrobacterium|rhizobium)_/.test(String(sp || ''));
   async function fetchGene(query, species = 'arabidopsis_thaliana', flank = 500, fetchFn = (typeof fetch === 'function' ? fetch : null)) {
     if (!fetchFn) throw Object.assign(new Error('no fetch'), { code: 'NETWORK' });
     let q = String(query || '').trim(); if (!q) throw Object.assign(new Error('empty'), { code: 'EMPTY' });
-    if (!/^[A-Za-z0-9_.\-]+$/.test(q) || !/^[a-z_]+$/.test(species)) throw Object.assign(new Error('bad characters'), { code: 'EMPTY' });
-    let gene = null, tried = [];
-    const byId = async id => ensemblJson(fetchFn, `${ENSEMBL}/lookup/id/${encodeURIComponent(id)}?expand=1;content-type=application/json`);
-    const bySymbol = async s => ensemblJson(fetchFn, `${ENSEMBL}/lookup/symbol/${species}/${encodeURIComponent(s)}?expand=1;content-type=application/json`);
-    const order = isAgi(q) ? [() => byId(q.split('.')[0].toUpperCase())] : (/\d/.test(q) && q.length >= 7 ? [() => byId(q), () => bySymbol(q)] : [() => bySymbol(q), () => byId(q)]);
-    for (const f of order) { try { gene = await f(); if (gene && gene.object_type === 'Gene') break; gene = null; } catch (e) { if (e.code === 'NETWORK') throw e; tried.push(e.message); } }
-    if (!gene) throw Object.assign(new Error(tried[0] || 'not found'), { code: 'NOTFOUND' });
+    const bkey = bacteriaKey(species), spIn = bkey ? bkey : String(species || '').trim().toLowerCase();
+    if (!/^[A-Za-z0-9_.\-]+$/.test(q) || !/^[a-z0-9_]+$/.test(spIn)) throw Object.assign(new Error('bad characters'), { code: 'EMPTY' });
+    // species names to try: for a known bacterium, what Ensembl reports for its assembly accession first, then the candidates
+    let cands = [spIn];
+    if (bkey) {
+      cands = BACTERIA[bkey].names.slice();
+      try { const info = await ensemblJson(fetchFn, `${ENSEMBL}/info/genomes/assembly/${BACTERIA[bkey].gca.split('.')[0]}?content-type=application/json`);
+        const nm = info && (info.name || info.species || info.url_name); if (nm && /^[a-z0-9_]+$/.test(String(nm).toLowerCase())) cands.unshift(String(nm).toLowerCase()); } catch (e) { if (e.code === 'NETWORK') throw e; }
+      cands = [...new Set(cands)];
+    }
+    let gene = null, usedSp = null, tried = [];
+    for (const sp of cands) {
+      const byId = async id => ensemblJson(fetchFn, `${ENSEMBL}/lookup/id/${encodeURIComponent(id)}?expand=1;content-type=application/json`);
+      const bySymbol = async x => ensemblJson(fetchFn, `${ENSEMBL}/lookup/symbol/${sp}/${encodeURIComponent(x)}?expand=1;content-type=application/json`);
+      const order = isAgi(q) ? [() => byId(q.split('.')[0].toUpperCase())] : (/\d/.test(q) && q.length >= 7 ? [() => byId(q), () => bySymbol(q)] : [() => bySymbol(q), () => byId(q)]);
+      for (const f of order) { try { const g = await f(); if (g && g.object_type === 'Gene' && (!bkey || cands.includes(g.species))) { gene = g; break; } } catch (e) { if (e.code === 'NETWORK') throw e; tried.push(e.message); } }
+      if (gene) { usedSp = gene.species || sp; break; }
+    }
+    if (!gene) { const err = Object.assign(new Error(tried[0] || 'not found'), { code: 'NOTFOUND' }); if (bkey) err.speciesTried = cands; throw err; }
     const rs = Math.max(1, gene.start - flank), re = gene.end + flank, strand = gene.strand >= 0 ? 1 : -1;
-    const url = `${ENSEMBL}/sequence/region/${gene.species || species}/${gene.seq_region_name}:${rs}..${re}:${strand}?content-type=text/plain`;
+    const url = `${ENSEMBL}/sequence/region/${usedSp}/${gene.seq_region_name}:${rs}..${re}:${strand}?content-type=text/plain`;
     let r; try { r = await fetchFn(url, { headers: { 'Content-Type': 'text/plain' } }); } catch (e) { throw Object.assign(new Error('network'), { code: 'NETWORK', detail: String(e && e.message || e) }); }
     if (!r.ok) throw Object.assign(new Error('sequence HTTP ' + r.status), { code: 'HTTP', status: r.status });
     const seq = (await r.text()).replace(/[^A-Za-z]/g, '').toUpperCase();
     if (!/^[ACGTN]+$/.test(seq) || seq.length < 50) throw Object.assign(new Error('unexpected sequence'), { code: 'HTTP' });
-    return { gene: { id: gene.id, name: gene.display_name || gene.id, description: (gene.description || '').replace(/\s*\[Source:.*$/, ''), chr: gene.seq_region_name, start: gene.start, end: gene.end, strand, species: gene.species || species },
+    const bacterial = !!bkey || isBacterialName(usedSp);
+    return { gene: { id: gene.id, name: gene.display_name || gene.id, description: (gene.description || '').replace(/\s*\[Source:.*$/, ''), chr: gene.seq_region_name, start: gene.start, end: gene.end, strand, species: usedSp, site: bacterial ? 'bacteria' : 'plants', organism: bkey ? BACTERIA[bkey].label : null },
       seq, rs, re, flank: gene.start - rs, transcripts: geneModel(gene, rs, re) };
   }
   // Where is a cut (index of the base after the cut) relative to the gene model?
@@ -1251,5 +1274,5 @@
     classify, explain, sortKey, cmpArr, TIER_ORDER, ENZYMES, findSites, fragments, spanningEnzymes, cutAfter, cutIndex, PRESETS, designOligos, TYPE_IIS, scanSlot, slotOk,
     vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, primerHits, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
     GG, ggProgram, pmolOf, ngOf, ggCalc, internalSites, ggPrimers, slotGeometry, simulateGG, pcrProducts, colonyPcr, digestSizes, deletionPlan, knockinPlan, ADVICE, cdsInfo,
-    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelLayout, gelMarkerSvg, bracket, PCR_REF, cyclerDefaults, checkCycler, cyclerSeconds, cyclerSteps, primerSites, insilicoPcr, sheetToHtml, sheetToMd, emptyStore, normaliseStore, parseBackup, mergeStores, addReport, newId, suggestGel, gelLanesText, protocolSheet, multiplexPrimers, multiplexPlan, multiplexMapSvg, MX, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
+    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, BACTERIA, bacteriaKey, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelLayout, gelMarkerSvg, bracket, PCR_REF, cyclerDefaults, checkCycler, cyclerSeconds, cyclerSteps, primerSites, insilicoPcr, sheetToHtml, sheetToMd, emptyStore, normaliseStore, parseBackup, mergeStores, addReport, newId, suggestGel, gelLanesText, protocolSheet, multiplexPrimers, multiplexPlan, multiplexMapSvg, MX, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
 });

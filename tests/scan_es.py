@@ -25,11 +25,11 @@ with sync_playwright() as p:
     pg.click('#gg-ex') if pg.locator('#gg-ex').count() else None; pg.wait_for_timeout(300); pg.click('#gg-go'); pg.wait_for_timeout(1000); scan('gg-result')
     for m in ('ki', 'del', 'mx'):
         pg.click(f'#insmode button[data-m={m}]'); pg.wait_for_timeout(300); scan('mode-' + m); pg.click(f'#{m}-go'); pg.wait_for_timeout(1800); scan('result-' + m)
-    view('pcr'); pg.fill('#pf', 'GATCGATTCGACGTTAGCTA'); pg.fill('#pr', 'TTGACCGATCGGATTCAGCA'); pg.fill('#pa', '800') if pg.locator('#pa').count() else None; pg.click('#pgo'); pg.wait_for_timeout(1200); scan('pcr-result')
+    view('pcr'); [ (pg.select_option('#pstage', st), pg.wait_for_timeout(100), scan('stage-' + st)) for st in ('plant', 'plasmid', 'ecoli', 'agro') ]; pg.select_option('#pstage', 'plasmid'); pg.fill('#pf', 'GATCGATTCGACGTTAGCTA'); pg.fill('#pr', 'TTGACCGATCGGATTCAGCA'); pg.fill('#pa', '800') if pg.locator('#pa').count() else None; pg.click('#pgo'); pg.wait_for_timeout(1200); scan('pcr-result')
     view('primers'); scan('primers'); view('gel'); pg.click('#gel-go'); pg.wait_for_timeout(500); scan('gel')
     b.close()
 # Spanish sentences that legitimately keep English technical terms (proper names, product words)
-ALLOW = ('gene targeting', 'Extensión final y mantenimiento', 'La estructura de los cebadores se reconstruyó', "No existe un 'tamaño de inserto óptimo'")
+ALLOW = ('La búsqueda de genes por nombre', 'En esta etapa el molde es un plásmido', 'Molde: ', 'gene targeting', 'Extensión final y mantenimiento', 'La estructura de los cebadores se reconstruyó', "No existe un 'tamaño de inserto óptimo'")
 bad = {t: tag for t, tag in out.items() if not any(a in t for a in ALLOW)}
 for t, tag in bad.items(): print(f'[{tag}] {t}')
 print(len(bad), 'English lines in Spanish mode'); sys.exit(1 if bad else 0)

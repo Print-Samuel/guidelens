@@ -12,7 +12,7 @@ with sync_playwright() as p:
         try: return pg.inner_text(sel).strip()
         except Exception: return ''
     pg.goto(URL); pg.wait_for_timeout(500)
-    view('pcr'); pg.fill('#pf', 'ACGTACGTACGTACGTACGT'); pg.fill('#pr', 'TTGCATTGCATTGCATTGCA'); pg.click('#isp-p'); pg.wait_for_timeout(300)
+    view('pcr'); pg.select_option('#pstage', 'plant'); pg.fill('#pf', 'ACGTACGTACGTACGTACGT'); pg.fill('#pr', 'TTGCATTGCATTGCATTGCA'); pg.click('#isp-p'); pg.wait_for_timeout(300)
     rec('no genome: says to load one', 'genome first' in t('#isp-p-out').lower() or 'genoma' in t('#isp-p-out').lower(), t('#isp-p-out'))
     view('guides'); pg.click('#ex'); pg.wait_for_timeout(1500); pg.click('#go'); pg.wait_for_function("document.querySelectorAll('#tbody tr[data-i]').length>0", timeout=60000)
     got = False
@@ -44,7 +44,7 @@ with sync_playwright() as p:
         o = t('#isp-a-out'); rec('region mode: one band over the cut', 'One band' in o and 'expected' in o, o[:140])
         pg.click('#sheet-open'); pg.wait_for_timeout(300); rec('report includes the in silico PCR result', 'IN SILICO PCR' in t('#sheet-body').upper() and 'single band' in t('#sheet-body'), t('#sheet-body')[:60]); pg.click('#sheet-close')
     # PCR tab cases
-    view('pcr')
+    view('pcr'); pg.select_option('#pstage', 'plant')
     cases = [('', 'TTGCATTGCATTGCATTGCA', 'primer fwd is empty'), ('ACGTNACGTACGTACGTACG', 'TTGCATTGCATTGCATTGCA', 'letters other than A, C, G, T'), ('ACGTACGT', 'TTGCATTGCATTGCATTGCA', 'too short to search with 2 mismatches')]
     for f, r, exp in cases:
         pg.fill('#pf', f); pg.fill('#pr', r); pg.click('#isp-p'); pg.wait_for_timeout(1200)
