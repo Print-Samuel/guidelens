@@ -12,6 +12,8 @@ or CHOPCHOP: check any shortlisted guide with one of them before ordering oligos
 
 ## v0.11.0
 
+**UI:** all dropdowns are now custom (animated panel, keyboard and type-ahead support, opens upward when there is no room below), number fields have − / + buttons with press-and-hold acceleration (ArrowUp/Down, Shift = ×10), and the species box is a searchable list grouped into plants and bacteria. The native controls stay underneath, so nothing else changes (`web/ui.js`, test `tests/e2e_ui.py`).
+
 **Verification pass (0.11.1):** manufacturer ranges re-checked against NEB pages (Q5, Phusion, OneTaq cycles 25–35, Golden Gate temperatures: BsmAI and BtgZI notes added). Bacterial genome lookup now uses Ensembl's documented `info/genomes/accession/` endpoint. Still NOT verified live: Ensembl Bacteria responses for *Agrobacterium* (name is a candidate list), AarI/non-NEB Golden Gate cycling, Agro colony-PCR timing, Phusion >6 kb extension.
 
 

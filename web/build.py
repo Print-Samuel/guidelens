@@ -7,7 +7,7 @@ version = re.search(r"VERSION = '([^']+)'", core).group(1)
 genome = (root.parent / "data" / "example_genome.fa").read_text()
 assert "`" not in genome and "${" not in genome
 page = (root / "template.html").read_text()
-page = page.replace("/*__STYLE__*/", (root / "style.css").read_text()).replace("<!--__BODY__-->", (root / "body.html").read_text()).replace("/*__APP__*/", (root / "app.js").read_text())
+page = page.replace("/*__STYLE__*/", (root / "style.css").read_text()).replace("<!--__BODY__-->", (root / "body.html").read_text()).replace("/*__APP__*/", (root / "app.js").read_text() + "\n" + (root / "ui.js").read_text())
 import base64, urllib.parse
 svg = (root / "favicon.svg").read_text().strip()
 page = page.replace("__FAVICON_SVG__", "data:image/svg+xml," + urllib.parse.quote(svg, safe="/:=,;()' "))

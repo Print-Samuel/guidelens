@@ -172,7 +172,7 @@ details.opt>summary:hover{background:var(--soft)}
 details.opt>*:not(summary){margin-left:14px;margin-right:14px}
 details.opt>*:last-child{margin-bottom:14px}
 .optbadge{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 6px;background:var(--soft)}
-details.opt>input[type=text],details.opt>input[type=number],details.opt>select{width:calc(100% - 28px)}
+details.opt>input[type=text],details.opt>.stp,details.opt>.dd{width:calc(100% - 28px)}
 .actions>label.drop{margin:0;min-width:280px}
 
 /* ---------- v0.8 live layer: green accent + motion ---------- */
@@ -286,6 +286,42 @@ input.cy-warn{border-color:#d97706}input.cy-bad,input.cy-impossible{border-color
  .menu{left:12px;right:12px;top:100%;min-width:0}
 }
 @media(max-width:480px){.tabs>button,.tabs .gbtn{padding:0 5px;font-size:12.5px}.tabs .gbtn{gap:3px}.gbtn i{font-size:9px}.tabs{margin:0 -2px}}
+
+/* ---------- dropdowns, steppers, combobox (web/ui.js) ---------- */
+.dd{position:relative;display:block}.dd-inline{display:inline-block}
+.dd>select.dd-native{position:absolute!important;left:0;top:0;width:1px!important;height:1px!important;opacity:0;pointer-events:none;padding:0!important;border:0!important;margin:0!important}
+.ddb{width:100%;display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:var(--radius);padding:8px 34px 8px 11px;font:inherit;font-size:14px;line-height:1.35;min-height:38px;transition:border-color .15s,box-shadow .15s,background .15s}
+.dd-inline .ddb{width:auto;min-height:0}
+.ddb:hover:not(:disabled){border-color:color-mix(in srgb,var(--ink) 28%,var(--line))}
+.ddb:focus-visible,.dd.open .ddb{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.ddb:disabled{opacity:.55;cursor:not-allowed;background:var(--soft)}
+.ddv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ddv.ph{color:var(--muted)}
+.ddc{position:absolute;right:11px;top:50%;width:12px;height:12px;margin-top:-6px;color:var(--muted);display:flex;pointer-events:none;transition:transform .2s cubic-bezier(.2,.8,.2,1),color .15s}
+.dd.open .ddc{transform:rotate(180deg);color:var(--accent)}
+.combo input{padding-right:34px}.combo .ddc-btn{pointer-events:auto;background:none;border:0;padding:0;cursor:pointer;right:11px;height:100%;top:0;margin-top:0;align-items:center;width:20px;justify-content:center;right:8px}
+.ddp{position:fixed;z-index:1000;left:0;top:0;overflow:auto;overscroll-behavior:contain;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 14px 40px rgba(10,20,40,.18),0 2px 6px rgba(10,20,40,.08);opacity:0;visibility:hidden;transform:translateY(-6px) scale(.98);transform-origin:top center;transition:opacity .14s ease,transform .16s cubic-bezier(.2,.8,.2,1),visibility 0s .16s;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.ddp.up{transform-origin:bottom center;transform:translateY(6px) scale(.98)}
+.ddp.open{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+html[data-theme="dark"] .ddp{box-shadow:0 14px 40px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.4)}
+.ddi{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:13.5px;line-height:1.3;color:var(--ink);transition:background .08s}
+.ddi.act{background:var(--soft)}.ddi.sel{color:var(--accent);font-weight:600;background:var(--accent2)}.ddi.sel.act{background:color-mix(in srgb,var(--accent2) 70%,var(--soft))}
+.ddi.dis{opacity:.45;cursor:not-allowed}
+.ddt1{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;overflow-wrap:anywhere}.dds{font-size:11.5px;color:var(--muted);font-weight:400}
+.ddk{width:12px;height:12px;display:flex;flex:none;color:var(--accent)}
+.ddg{padding:8px 10px 4px;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}.ddg:not(:first-child){margin-top:4px;border-top:1px solid var(--line);padding-top:10px}
+.dde{padding:10px;font-size:12.5px;color:var(--muted)}
+.stp{display:flex;align-items:stretch;width:100%;border:1px solid var(--line);background:var(--paper);border-radius:var(--radius);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.stp:hover:not(.dis){border-color:color-mix(in srgb,var(--ink) 28%,var(--line))}
+.stp:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.stp.dis{opacity:.55;background:var(--soft)}
+.stp input[type=number]{flex:1;min-width:0;width:auto;border:0;border-radius:0;box-shadow:none!important;background:transparent;text-align:center;font-variant-numeric:tabular-nums;padding:8px 4px;-moz-appearance:textfield;appearance:textfield}
+.stp input[type=number]::-webkit-outer-spin-button,.stp input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.stb{flex:none;width:34px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0;user-select:none;touch-action:manipulation;transition:background .12s,color .12s}
+.stb:hover:not(:disabled){background:var(--soft);color:var(--accent)}.stb:active:not(:disabled){background:var(--accent2)}
+.stb:disabled{opacity:.3;cursor:default}
+.stb svg{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.ddp,.ddc,.ddb,.stp,.stb,.ddi{transition:none!important}}
+@media (max-width:700px){.ddi{padding:11px 10px}.stb{width:40px}}
 
 </style>
 </head>
@@ -3113,6 +3149,226 @@ window.addEventListener('dragover', e => e.preventDefault()); window.addEventLis
 
 
 $('p-isp-ui').innerHTML = ispControls('isp-p'); ispBind('isp-p', () => ({ fwd: $('pf').value, rev: $('pr').value, fwdTail: +$('pft').value || 0, revTail: +$('prt').value || 0 }));
+
+/* Kerf UI layer: custom dropdowns, number steppers and a species combobox.
+   The native <select>/<input> stay in the DOM (visually hidden or restyled), so value, events,
+   disabled and programmatic changes keep working for the rest of the app. */
+(function () {
+  const CHEV = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const CHECK = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="m2.5 6.3 2.2 2.2 4.8-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const MINUS = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 6h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  const PLUS = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 6h7M6 2.5v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const fire = (node, type) => node.dispatchEvent(new Event(type, { bubbles: true }));
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- shared floating panel ---------- */
+  const panel = el('div', 'ddp'); panel.setAttribute('role', 'listbox'); panel.id = 'dd-panel';
+  let cur = null; // { anchor, trigger, items, active, pick, onClose, typed, typedAt }
+  let closeTimer = 0;
+  document.body.appendChild(panel);
+
+  function place() {
+    if (!cur) return;
+    if (!document.body.contains(cur.anchor)) { closePanel(true); return; }
+    const r = cur.anchor.getBoundingClientRect(), vh = innerHeight, vw = innerWidth;
+    const w = Math.max(r.width, 180);
+    panel.style.minWidth = w + 'px'; panel.style.width = ''; // content can grow, never smaller than the field
+    panel.style.maxHeight = '';
+    const natural = Math.min(panel.scrollHeight, 300);
+    const below = vh - r.bottom - 12, above = r.top - 12;
+    const up = natural > below && above > below;
+    const mh = Math.max(120, Math.min(300, up ? above : below));
+    panel.style.maxHeight = mh + 'px';
+    const h = Math.min(natural, mh);
+    let left = Math.min(Math.max(8, r.left), vw - Math.max(w, panel.offsetWidth) - 8);
+    panel.style.left = left + 'px';
+    panel.style.top = (up ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+    panel.classList.toggle('up', up);
+  }
+
+  function render() {
+    panel.innerHTML = '';
+    cur.items.forEach((it, i) => {
+      if (it.header) { panel.appendChild(el('div', 'ddg', esc(it.text))); return; }
+      const d = el('div', 'ddi' + (it.selected ? ' sel' : '') + (it.disabled ? ' dis' : '') + (i === cur.active ? ' act' : ''));
+      d.setAttribute('role', 'option'); d.dataset.i = i;
+      d.setAttribute('aria-selected', it.selected ? 'true' : 'false');
+      d.innerHTML = `<span class="ddt1">${esc(it.text)}${it.sub ? `<span class="dds">${esc(it.sub)}</span>` : ''}</span><span class="ddk">${it.selected ? CHECK : ''}</span>`;
+      panel.appendChild(d);
+    });
+    if (!cur.items.some(x => !x.header)) panel.appendChild(el('div', 'dde', esc(cur.empty || '—')));
+  }
+
+  function openPanel(cfg) {
+    clearTimeout(closeTimer);
+    if (cur && cur.anchor !== cfg.anchor) closePanel(true);
+    cur = Object.assign({ active: -1, typed: '', typedAt: 0 }, cfg);
+    if (cur.active < 0) cur.active = cur.items.findIndex(x => x.selected && !x.header && !x.disabled);
+    render(); panel.style.visibility = ''; place();
+    requestAnimationFrame(() => { if (!cur) return; panel.classList.add('open'); cur.trigger.setAttribute('aria-expanded', 'true'); cur.anchor.classList.add('open'); scrollActive(true); });
+  }
+  function refreshPanel(items) { if (!cur) return; cur.items = items; cur.active = Math.min(cur.active, items.length - 1); render(); place(); }
+  function closePanel(now) {
+    if (!cur) return;
+    const c = cur; cur = null;
+    panel.classList.remove('open'); c.trigger.setAttribute('aria-expanded', 'false'); c.anchor.classList.remove('open');
+    if (c.onClose) c.onClose();
+    if (now || reduce()) { panel.innerHTML = ''; return; }
+    closeTimer = setTimeout(() => { if (!cur) panel.innerHTML = ''; }, 170);
+  }
+  function scrollActive(center) {
+    const a = panel.querySelector('.ddi.act') || (center && panel.querySelector('.ddi.sel')); if (!a) return;
+    const top = a.offsetTop, bot = top + a.offsetHeight;
+    if (center) panel.scrollTop = Math.max(0, top - panel.clientHeight / 2 + a.offsetHeight / 2);
+    else if (top < panel.scrollTop) panel.scrollTop = top - 4; else if (bot > panel.scrollTop + panel.clientHeight) panel.scrollTop = bot - panel.clientHeight + 4;
+  }
+  function move(dir) {
+    if (!cur) return; const n = cur.items.length; if (!n) return;
+    let i = cur.active;
+    for (let k = 0; k < n; k++) { i = (i + dir + n) % n; const it = cur.items[i]; if (!it.header && !it.disabled) break; }
+    cur.active = i; panel.querySelectorAll('.ddi').forEach(d => d.classList.toggle('act', +d.dataset.i === i)); scrollActive(false);
+  }
+  function pickActive() { if (!cur || cur.active < 0) return false; const it = cur.items[cur.active]; if (!it || it.header || it.disabled) return false; const p = cur.pick; closePanel(); p(it); return true; }
+  panel.addEventListener('pointermove', e => { const d = e.target.closest('.ddi'); if (!d || !cur || d.classList.contains('dis')) return; const i = +d.dataset.i; if (i !== cur.active) { cur.active = i; panel.querySelectorAll('.ddi').forEach(x => x.classList.toggle('act', x === d)); } });
+  panel.addEventListener('pointerdown', e => e.preventDefault()); // keep focus on the field
+  panel.addEventListener('click', e => { const d = e.target.closest('.ddi'); if (!d || !cur || d.classList.contains('dis')) return; cur.active = +d.dataset.i; const it = cur.items[cur.active], p = cur.pick, tr = cur.trigger; closePanel(); p(it); try { tr.focus({ preventScroll: true }); } catch (x) { } });
+  document.addEventListener('pointerdown', e => { if (cur && !panel.contains(e.target) && !cur.anchor.contains(e.target)) closePanel(); }, true);
+  addEventListener('resize', place); addEventListener('scroll', e => { if (cur && !panel.contains(e.target)) place(); }, true);
+  addEventListener('blur', () => closePanel());
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && cur) { closePanel(); } });
+
+  /* ---------- <select> ---------- */
+  function selItems(sel) {
+    const out = []; let idx = -1;
+    [...sel.children].forEach(ch => {
+      if (ch.tagName === 'OPTGROUP') { out.push({ header: true, text: ch.label }); [...ch.children].forEach(o => { idx++; out.push({ text: o.textContent, idx, disabled: o.disabled || ch.disabled, selected: o.selected }); }); }
+      else if (ch.tagName === 'OPTION') { idx++; out.push({ text: ch.textContent, idx, disabled: ch.disabled, selected: ch.selected }); }
+    });
+    return out;
+  }
+  const selDesc = { value: Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value'), selectedIndex: Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'selectedIndex') };
+
+  function enhanceSelect(sel) {
+    if (sel.dataset.ui || sel.multiple || sel.size > 1) return;
+    sel.dataset.ui = '1';
+    const inline = sel.style.display === 'inline-block' || sel.style.width === 'auto';
+    const wrap = el('span', 'dd' + (inline ? ' dd-inline' : ''));
+    const trig = el('button', 'ddb'); trig.type = 'button';
+    trig.setAttribute('aria-haspopup', 'listbox'); trig.setAttribute('aria-expanded', 'false');
+    const val = el('span', 'ddv'), chev = el('span', 'ddc', CHEV);
+    trig.append(val, chev);
+    if (sel.style.padding) { trig.style.padding = sel.style.padding; trig.style.paddingRight = '28px'; trig.style.fontSize = '13px'; }
+    sel.parentNode.insertBefore(wrap, sel); wrap.append(trig, sel);
+    sel.classList.add('dd-native'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+    const sync = () => {
+      const o = sel.options[sel.selectedIndex];
+      val.textContent = o ? o.textContent : ''; trig.title = val.textContent; val.classList.toggle('ph', !o || !o.value);
+      trig.disabled = sel.disabled; wrap.classList.toggle('dis', sel.disabled);
+      const hide = sel.hidden || sel.style.display === 'none'; wrap.style.display = hide ? 'none' : '';
+      if (cur && cur.trigger === trig) refreshPanel(selItems(sel));
+    };
+    ['value', 'selectedIndex'].forEach(p => Object.defineProperty(sel, p, { configurable: true, get() { return selDesc[p].get.call(this); }, set(v) { selDesc[p].set.call(this, v); sync(); } }));
+    new MutationObserver(sync).observe(sel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'style', 'label'] });
+    sel.addEventListener('change', sync); sel.addEventListener('focus', () => trig.focus());
+    const open = () => { if (sel.disabled) return; openPanel({ anchor: wrap, trigger: trig, items: selItems(sel), pick: it => { if (it.idx !== sel.selectedIndex) { selDesc.selectedIndex.set.call(sel, it.idx); sync(); fire(sel, 'input'); fire(sel, 'change'); } else sync(); } }); };
+    trig.addEventListener('click', () => { cur && cur.trigger === trig ? closePanel() : open(); });
+    trig.addEventListener('keydown', e => {
+      const isOpen = cur && cur.trigger === trig;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!isOpen) open(); else move(e.key === 'ArrowDown' ? 1 : -1); }
+      else if ((e.key === 'Enter' || e.key === ' ') && !(e.key === ' ' && isOpen && cur.typed)) { e.preventDefault(); if (!isOpen) open(); else if (!pickActive()) closePanel(); }
+      else if (e.key === 'Home' || e.key === 'End') { if (isOpen) { e.preventDefault(); cur.active = e.key === 'Home' ? -1 : cur.items.length; move(e.key === 'Home' ? 1 : -1); } }
+      else if (e.key === 'Tab') closePanel();
+      else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { // type-ahead
+        const items = isOpen ? cur.items : selItems(sel); const now = Date.now();
+        const st = isOpen ? cur : (trig._ta = trig._ta || { typed: '', typedAt: 0 });
+        st.typed = (now - st.typedAt > 700 ? '' : st.typed) + e.key.toLowerCase(); st.typedAt = now;
+        const i = items.findIndex(x => !x.header && !x.disabled && x.text.toLowerCase().startsWith(st.typed));
+        if (i >= 0) { if (isOpen) { cur.active = i; panel.querySelectorAll('.ddi').forEach(d => d.classList.toggle('act', +d.dataset.i === i)); scrollActive(false); } else { selDesc.selectedIndex.set.call(sel, items[i].idx); sync(); fire(sel, 'input'); fire(sel, 'change'); } }
+      }
+    });
+    sync();
+  }
+
+  /* ---------- <input type=number> ---------- */
+  function enhanceNumber(inp) {
+    if (inp.dataset.ui || inp.closest('.stp')) return;
+    inp.dataset.ui = '1';
+    const wrap = el('span', 'stp');
+    ['width', 'maxWidth', 'minWidth', 'marginTop', 'marginLeft', 'marginRight', 'marginBottom', 'flex'].forEach(p => { if (inp.style[p]) { wrap.style[p] = inp.style[p]; inp.style[p] = ''; } });
+    const dec = el('button', 'stb', MINUS), inc = el('button', 'stb', PLUS);
+    dec.type = inc.type = 'button'; dec.tabIndex = inc.tabIndex = -1;
+    dec.setAttribute('aria-label', '−'); inc.setAttribute('aria-label', '+');
+    inp.parentNode.insertBefore(wrap, inp); wrap.append(dec, inp, inc);
+    const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+    const stepOf = () => { const s = parseFloat(inp.step); return s > 0 ? s : 1; };
+    const dp = x => { const s = String(x); const i = s.indexOf('.'); return i < 0 ? 0 : s.length - i - 1; };
+    const bounds = () => { const v = num(inp.value, NaN), mn = num(inp.min, -Infinity), mx = num(inp.max, Infinity); dec.disabled = inp.disabled || (isFinite(v) && v <= mn); inc.disabled = inp.disabled || (isFinite(v) && v >= mx); wrap.classList.toggle('dis', inp.disabled); wrap.style.display = (inp.hidden || inp.style.display === 'none') ? 'none' : ''; };
+    const bump = (dir, mult) => {
+      const st = stepOf() * (mult || 1), mn = num(inp.min, -Infinity), mx = num(inp.max, Infinity);
+      let v = num(inp.value, NaN);
+      if (!isFinite(v)) v = isFinite(mn) ? mn : 0; else v = v + dir * st;
+      v = Math.min(mx, Math.max(mn, v)); v = +v.toFixed(Math.max(dp(stepOf()), dp(num(inp.value, 0)), 0));
+      if (String(v) !== inp.value) { nativeSet.call(inp, String(v)); fire(inp, 'input'); fire(inp, 'change'); }
+      bounds();
+    };
+    const nativeSet = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    const nativeGet = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').get;
+    Object.defineProperty(inp, 'value', { configurable: true, get() { return nativeGet.call(this); }, set(v) { nativeSet.call(this, v); bounds(); } });
+    let t1 = 0, t2 = 0, n = 0;
+    const stop = () => { clearTimeout(t1); clearInterval(t2); n = 0; };
+    [[dec, -1], [inc, 1]].forEach(([b, dir]) => {
+      b.addEventListener('pointerdown', e => { if (b.disabled || e.button > 0) return; e.preventDefault(); bump(dir); n = 0; t1 = setTimeout(() => { t2 = setInterval(() => { n++; bump(dir, n > 30 ? 25 : n > 14 ? 5 : 1); }, 70); }, 380); });
+      ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(ev => b.addEventListener(ev, stop));
+      b.addEventListener('click', e => e.preventDefault());
+    });
+    inp.addEventListener('input', bounds); inp.addEventListener('change', bounds);
+    inp.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); bump(e.key === 'ArrowUp' ? 1 : -1, e.shiftKey ? 10 : 1); } });
+    new MutationObserver(bounds).observe(inp, { attributes: true, attributeFilter: ['disabled', 'min', 'max', 'step', 'hidden', 'style'] });
+    bounds();
+  }
+
+  /* ---------- species combobox (input + datalist) ---------- */
+  function enhanceCombo(inp) {
+    if (inp.dataset.ui || !inp.getAttribute('list')) return;
+    const dl = document.getElementById(inp.getAttribute('list')); if (!dl) return;
+    inp.dataset.ui = '1'; inp.removeAttribute('list'); inp.autocomplete = 'off';
+    inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-expanded', 'false'); inp.setAttribute('aria-haspopup', 'listbox');
+    const wrap = el('span', 'dd combo'); const chev = el('button', 'ddc ddc-btn', CHEV); chev.type = 'button'; chev.tabIndex = -1; chev.setAttribute('aria-hidden', 'true');
+    inp.parentNode.insertBefore(wrap, inp); wrap.append(inp, chev);
+    const es = () => document.documentElement.lang === 'es';
+    const items = (all) => {
+      const q = inp.value.trim().toLowerCase().replace(/[\s.]+/g, '_');
+      const opts = [...dl.options].map(o => ({ text: o.value, sub: o.label && o.label !== o.value ? o.label : '', bact: !!(o.label && o.label !== o.value) }));
+      const f = (all || !q) ? opts : opts.filter(o => (o.text + ' ' + o.sub).toLowerCase().replace(/[\s.]+/g, '_').includes(q));
+      const out = []; [[false, es() ? 'Plantas' : 'Plants'], [true, es() ? 'Bacterias (E. coli y Agrobacterium)' : 'Bacteria (E. coli and Agrobacterium)']].forEach(([b, h]) => {
+        const g = f.filter(o => o.bact === b); if (g.length) { out.push({ header: true, text: h }); g.forEach(o => out.push({ text: o.text, sub: o.sub, selected: o.text === inp.value })); }
+      }); return out;
+    };
+    const pick = it => { inp.value = it.text; fire(inp, 'input'); fire(inp, 'change'); };
+    const open = (all) => { const it = items(all); if (cur && cur.trigger === inp) { refreshPanel(it); return; } openPanel({ anchor: wrap, trigger: inp, items: it, pick, active: -1, empty: es() ? 'Sin coincidencias: se usará lo que escribas' : 'No match: what you type will be used' }); };
+    chev.addEventListener('pointerdown', e => { e.preventDefault(); if (cur && cur.trigger === inp) closePanel(); else { inp.focus(); open(true); } });
+    inp.addEventListener('click', () => { if (!(cur && cur.trigger === inp)) open(true); });
+    inp.addEventListener('input', () => { if (document.activeElement !== inp) { if (cur && cur.trigger === inp) closePanel(); return; } open(false); if (cur) { cur.active = cur.items.findIndex(x => !x.header); render(); place(); } });
+    inp.addEventListener('keydown', e => {
+      const isOpen = cur && cur.trigger === inp;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!isOpen) open(true); else move(e.key === 'ArrowDown' ? 1 : -1); }
+      else if (e.key === 'Enter' && isOpen && cur.active >= 0) { e.preventDefault(); pickActive(); }
+      else if (e.key === 'Tab') closePanel();
+    });
+    inp.addEventListener('blur', () => setTimeout(() => { if (cur && cur.trigger === inp && document.activeElement !== inp) closePanel(); }, 120));
+  }
+
+  /* ---------- scan + observe ---------- */
+  function scan(root) {
+    (root || document).querySelectorAll('select:not([data-ui])').forEach(enhanceSelect);
+    (root || document).querySelectorAll('input[type=number]:not([data-ui])').forEach(enhanceNumber);
+    (root || document).querySelectorAll('input[list]:not([data-ui])').forEach(enhanceCombo);
+  }
+  let raf = 0; new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; scan(); }); }).observe(document.body, { childList: true, subtree: true });
+  scan();
+})();
 
 </script>
 </body>
