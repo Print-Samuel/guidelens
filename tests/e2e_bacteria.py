@@ -17,7 +17,7 @@ seen = []
 def handler(route):
     u = route.request.url; seen.append(u); rnd = random.Random(1)
     def js(obj, code=200): route.fulfill(status=code, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(obj))
-    if '/info/genomes/assembly/' in u: return js({'error': 'not available'}, 404)
+    if '/info/genomes/accession/' in u: return js({'error': 'not available'}, 404)
     m = re.search(r'/lookup/symbol/([a-z0-9_]+)/([^?]+)', u)
     if m:
         g = GENES.get((m.group(2).lower(), m.group(1))); return js(g) if g else js({'error': 'No valid lookup found'}, 400)

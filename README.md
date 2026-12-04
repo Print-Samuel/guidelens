@@ -12,6 +12,9 @@ or CHOPCHOP: check any shortlisted guide with one of them before ordering oligos
 
 ## v0.11.0
 
+**Verification pass (0.11.1):** manufacturer ranges re-checked against NEB pages (Q5, Phusion, OneTaq cycles 25–35, Golden Gate temperatures: BsmAI and BtgZI notes added). Bacterial genome lookup now uses Ensembl's documented `info/genomes/accession/` endpoint. Still NOT verified live: Ensembl Bacteria responses for *Agrobacterium* (name is a candidate list), AarI/non-NEB Golden Gate cycling, Agro colony-PCR timing, Phusion >6 kb extension.
+
+
 - **Editable thermocycler** in the PCR lab: initial denaturation, cycles, denature / anneal / extend, final extension, hold and a 2-step switch. Every value gets a verdict (ok / possible but unusual / likely to fail / cannot run) against the manufacturers' routine-PCR tables (NEB Q5 M0491, NEB/Thermo Phusion, NEB OneTaq M0480), and links to the manufacturer's guide. Ranges per kb are judged with a 5-20 s floor for amplicons under 1 kb. These are the manufacturers' general guidelines, not a guarantee for your primers.
 - **Spanish mode** now translates PCR notes, guide-score explanations, the editing report and the multiplex notes. `tests/scan_es.py` fails if English text shows up in Spanish mode.
 - **Stage selector** in the PCR lab (Arabidopsis plant / E. coli colony / Agrobacterium colony). In the two bacterial stages the template is the plasmid, so the genome check is replaced by a pointer to the clone simulator, OneTaq is preselected and the first step defaults to 2 min at 94 °C (NEB: 2-5 min for colony PCR). Agrobacterium-specific cycling is not verified: strain, antibiotics and lysis are up to your lab. New "Agrobacterium" step in My workflow.

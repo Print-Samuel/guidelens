@@ -98,6 +98,14 @@ ES_FIX.push(
   [/^forward 5'-/, 'directo 5\'-'], [/^reverse 5'-/, 'inverso 5\'-'],
   [/^vector: /, 'vector: '], [/^protospacer as transcribed: /, 'protoespaciador tal como se transcribe: ']
 );
+ES_FIX.push(
+  [/adapted from the NEB BsaI\/BsmBI cycling programmes \(this tool has no verified programme for (\w+); (\d+) °C is the working temperature chosen for it here: confirm both with your supplier's manual\)\./, 'adaptado de los programas cíclicos de NEB para BsaI/BsmBI (esta herramienta no tiene un programa verificado para $1; $2 °C es la temperatura de trabajo elegida aquí: confirma ambos con el manual de tu proveedor).'],
+  [/NEB lists 55 °C as BsmAI's reaction temperature \(about 50% activity at 37 °C\), so a 37 °C programme digests more slowly; BcoDI is NEB's 37 °C isoschizomer\./, 'NEB indica 55 °C como temperatura de reacción de BsmAI (aprox. 50% de actividad a 37 °C), así que un programa a 37 °C digiere más despacio; BcoDI es el isoesquizómero de NEB que trabaja a 37 °C.'],
+  [/NEB lists 60 °C for BtgZI \(50% activity at 37 °C\); the ligase works in the 16 °C steps, not at 60 °C\./, 'NEB indica 60 °C para BtgZI (50% de actividad a 37 °C); la ligasa trabaja en los pasos de 16 °C, no a 60 °C.'],
+  [/A plant Golden Gate paper \(Plants 2021, 10:2542\) uses AarI at 37 °C with a 0\.5 µM activating oligonucleotide; its cycling differs from this programme\./, 'Un artículo de Golden Gate en plantas (Plants 2021, 10:2542) usa AarI a 37 °C con 0,5 µM de oligonucleótido activador; su programa de ciclos difiere de este.'],
+  [/ ?AarI needs its activating oligonucleotide in the reaction \(Thermo: 0\.5 µM final, in the AarI buffer\); the amount and cycling here are not from a verified protocol\./, ' AarI necesita su oligonucleótido activador en la reacción (Thermo: 0,5 µM finales, en el tampón de AarI); la cantidad y los ciclos de aquí no proceden de un protocolo verificado.']
+);
+
 const tx = s => (lang === 'es' ? ES_FIX.reduce((a, [r, t]) => a.replace(r, t), s) : s);
 const warnList = ws => ws.length ? `<div class="note">${ws.map(w => '⚠ ' + esc(tx(w))).join('<br>')}</div>` : '';
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1600); }

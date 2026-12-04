@@ -320,14 +320,14 @@ console.log('CONTRATESTS OK');
   const gene = { id: 'b0344', display_name: 'lacZ', description: 'beta-galactosidase [Source:x]', object_type: 'Gene', species: ECO, seq_region_name: 'Chromosome', start: 1000, end: 1999, strand: 1,
     Transcript: [{ id: 't1', is_canonical: 1, Exon: [{ start: 1000, end: 1999 }], Translation: { start: 1000, end: 1999 } }] };
   const mock = async url => { urls.push(url); const j = (o, ok = true, status = 200) => ({ ok, status, json: async () => o });
-    if (url.includes('/info/genomes/assembly/GCA_000005845')) return j({ name: ECO });
+    if (url.includes('/info/genomes/accession/U00096')) return j([{ name: 'other_genome', assembly_accession: 'GCA_999999999.1' }, { name: ECO, assembly_accession: 'GCA_000005845.2' }]);
     if (url.includes('/lookup/symbol/' + ECO + '/lacZ')) return j(gene);
     if (url.includes('/lookup/id/b9999')) return j({ ...gene, id: 'b9999', species: 'escherichia_coli_str_other_gca_000000001' });
     if (url.includes('/sequence/region/')) return { ok: true, text: async () => 'ACGT'.repeat(400) };
     return j({ error: 'No valid lookup found' }, false, 400); };
   const r = await G.fetchGene('lacZ', 'ecoli', 500, mock);
   assert.strictEqual(r.gene.site, 'bacteria'); assert.strictEqual(r.gene.species, ECO); assert.strictEqual(r.gene.organism, 'Escherichia coli K-12 MG1655');
-  assert(urls[0].includes('/info/genomes/assembly/GCA_000005845?') && urls.some(u => u.includes(`/sequence/region/${ECO}/Chromosome:500..2499:1`)));
+  assert(urls[0].includes('/info/genomes/accession/U00096?') && urls.some(u => u.includes(`/sequence/region/${ECO}/Chromosome:500..2499:1`)));
   assert.strictEqual(r.transcripts[0].cdsLen, 1000);
   assert.strictEqual(G.bacteriaKey('E. coli'), 'escherichia_coli_k12'); assert.strictEqual(G.bacteriaKey('Agro'), 'agrobacterium_c58'); assert.strictEqual(G.bacteriaKey('arabidopsis_thaliana'), null);
   await assert.rejects(G.fetchGene('b9999', 'ecoli', 500, mock), e => e.code === 'NOTFOUND' && e.speciesTried.includes(ECO), 'an id from another genome must be refused');

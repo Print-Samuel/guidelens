@@ -1090,10 +1090,10 @@ input.cy-warn{border-color:#d97706}input.cy-bad,input.cy-impossible{border-color
     SapI:  { motif: 'GCTCTTC', c1: 1,  c2: 4,  ggT: 37, neb: true,  kit: 'SapI' },
     BspQI: { motif: 'GCTCTTC', c1: 1,  c2: 4,  ggT: 42, neb: true,  kit: 'BspQI', alias: 'SapI' },
     PaqCI: { motif: 'CACCTGC', c1: 4,  c2: 8,  ggT: 37, neb: true,  kit: 'PaqCI', activator: true },
-    AarI:  { motif: 'CACCTGC', c1: 4,  c2: 8,  ggT: 37, neb: false, kit: 'AarI', alias: 'PaqCI', activator: true },
+    AarI:  { motif: 'CACCTGC', c1: 4,  c2: 8,  ggT: 37, neb: false, kit: 'AarI', alias: 'PaqCI', activator: true, note: 'A plant Golden Gate paper (Plants 2021, 10:2542) uses AarI at 37 °C with a 0.5 µM activating oligonucleotide; its cycling differs from this programme.' },
     BspMI: { motif: 'ACCTGC',  c1: 4,  c2: 8,  ggT: 37, neb: false, kit: 'BspMI' },
-    BsmAI: { motif: 'GTCTC',   c1: 1,  c2: 5,  ggT: 37, neb: false, kit: 'BsmAI' },
-    BtgZI: { motif: 'GCGATG',  c1: 10, c2: 14, ggT: 60, neb: false, kit: 'BtgZI' },
+    BsmAI: { motif: 'GTCTC',   c1: 1,  c2: 5,  ggT: 37, neb: false, kit: 'BsmAI', note: "NEB lists 55 °C as BsmAI's reaction temperature (about 50% activity at 37 °C), so a 37 °C programme digests more slowly; BcoDI is NEB's 37 °C isoschizomer." },
+    BtgZI: { motif: 'GCGATG',  c1: 10, c2: 14, ggT: 60, neb: false, kit: 'BtgZI', note: 'NEB lists 60 °C for BtgZI (50% activity at 37 °C); the ligase works in the 16 °C steps, not at 60 °C.' },
     BsmFI: { motif: 'GGGAC',   c1: 10, c2: 14, ggT: 37, neb: false, kit: 'BsmFI' }
   };
   const TYPE_IIS = {}; for (const [k, v] of Object.entries(GG)) TYPE_IIS[k] = [v.motif, v.c1, v.c2];
@@ -1112,7 +1112,7 @@ input.cy-warn{border-color:#d97706}input.cy-bad,input.cy-impossible{border-color
       return { steps, verified: true, source: `NEB NEBridge Ligase Master Mix protocol guidelines (M1100) for ${e.kit}, ${frags} fragments (vector + ${nInserts} insert${nInserts > 1 ? 's' : ''}). It is written for the Master Mix: with another ligase mix follow its manual.${act}` };
     }
     return { steps: [`(${T} °C, 5 min → 16 °C, 5 min) × 30`, '60 °C, 5 min'], verified: false,
-      source: `adapted from the NEB BsaI/BsmBI cycling programmes (this tool has no verified programme for ${enzyme}; ${T} °C is the digestion temperature NEB or Thermo list for it, but confirm both with your supplier's manual).${act}` };
+      source: `adapted from the NEB BsaI/BsmBI cycling programmes (this tool has no verified programme for ${enzyme}; ${T} °C is the working temperature chosen for it here: confirm both with your supplier's manual).${e.note ? ' ' + e.note : ''}${act}` };
   }
   // NEB: pmol = ng x 1000 / (bp x 650)
   const pmolOf = (ng, bp) => ng * 1000 / (bp * 650);
@@ -1665,9 +1665,9 @@ input.cy-warn{border-color:#d97706}input.cy-bad,input.cy-impossible{border-color
     q5: { name: 'Q5 High-Fidelity (NEB)', maker: 'NEB', guide: 'https://www.neb.com/protocols/2013/12/13/pcr-using-q5-high-fidelity-dna-polymerase-m0491', tm: 'https://tmcalculator.neb.com/', twoStepFrom: 72,
       init: { T: [98, 98], S: [30, 180] }, cycles: [25, 35], cyclesGenomic: [30, 35], den: { T: [98, 98], S: [5, 10] }, ann: { T: [50, 72], S: [10, 30] }, ext: { T: [72, 72], plasmid: [10, 15], genomic: [20, 30], plasmidLong: [20, 30], genomicLong: [30, 50] }, fin: { T: [72, 72], S: [120, 120] }, hold: [4, 10], defFin: [72, 120] },
     phusion: { name: 'Phusion High-Fidelity', maker: 'NEB / Thermo', guide: 'https://international.neb.com/Protocols/0001/01/01/pcr-protocol-m0530', tm: 'https://tmcalculator.neb.com/', twoStepFrom: 72, maxPerKb: 60,
-      init: { T: [98, 98], S: [30, 180] }, cycles: [25, 35], cyclesGenomic: [25, 35], den: { T: [98, 98], S: [5, 10] }, ann: { T: [45, 72], S: [10, 30] }, ext: { T: [72, 72], plasmid: [15, 15], genomic: [30, 30], plasmidLong: [15, 30], genomicLong: [30, 30] }, fin: { T: [72, 72], S: [300, 600] }, hold: [4, 10], defFin: [72, 300] },
+      init: { T: [98, 98], S: [30, 180] }, cycles: [25, 35], cyclesGenomic: [25, 35], den: { T: [98, 98], S: [5, 10] }, ann: { T: [45, 72], S: [10, 30] }, ext: { T: [72, 72], plasmid: [15, 15], genomic: [30, 30], plasmidLong: [15, 60], genomicLong: [30, 60] /* NEB gives no >6 kb figure for Phusion; only Thermo's ceiling of 1 min/kb */ }, fin: { T: [72, 72], S: [300, 600] }, hold: [4, 10], defFin: [72, 300] },
     onetaq: { name: 'OneTaq (NEB)', maker: 'NEB', guide: 'https://international.neb.com/protocols/2012/10/11/onetaqdnapolymerasem0480', tm: 'https://tmcalculator.neb.com/', twoStepFrom: 68,
-      init: { T: [94, 94], S: [30, 240] }, cycles: [25, 35], cyclesGenomic: [25, 35], den: { T: [94, 94], S: [15, 30] }, ann: { T: [45, 68], S: [15, 60] }, ext: { T: [68, 68], plasmid: [60, 60], genomic: [60, 60], plasmidLong: [60, 60], genomicLong: [60, 60] }, fin: { T: [68, 68], S: [300, 300] }, hold: [4, 10], defFin: [68, 300] }
+      init: { T: [94, 94], S: [30, 240] }, cycles: [25, 35], cyclesGenomic: [25, 35], den: { T: [94, 94], S: [15, 30] }, ann: { T: [45, 68], S: [15, 60] }, ext: { T: [68, 68], plasmid: [60, 60], genomic: [60, 60], plasmidLong: [60, 60], genomicLong: [60, 60] }, fin: { T: [68, 68], S: [300, 600] /* 5 min (M0480, M0509) or 10 min (Hot Start M0481) */ }, hold: [4, 10], defFin: [68, 300] }
   };
   function cyclerDefaults(lab, stage) {
     const pol = lab.plan.pol, ref = PCR_REF[pol.key] || PCR_REF.q5, colony = stage === 'ecoli' || stage === 'agro';
@@ -1761,10 +1761,11 @@ input.cy-warn{border-color:#d97706}input.cy-bad,input.cy-impossible{border-color
   }
   /* Bacterial genomes served by Ensembl Bacteria through the same REST server. The species name Ensembl uses for the strain is
      "<genus>_<species>_str_<strain>_gca_<accession digits>" (seen in the Ensembl Bacteria address of E. coli K-12 MG1655).
-     Only that one is confirmed; the others are candidates tried in order, plus the name Ensembl reports for the assembly accession. */
+     Only that one is confirmed; the others are candidates tried in order, after the name Ensembl reports for the chromosome's INSDC accession
+     (Ensembl itself says bacterial names can change between releases and that the assembly accession is the stable identifier). */
   const BACTERIA = {
-    escherichia_coli_k12: { label: 'Escherichia coli K-12 MG1655', short: 'E. coli', gca: 'GCA_000005845.2', taxid: 511145, example: 'lacZ', names: ['escherichia_coli_str_k_12_substr_mg1655_gca_000005845', 'escherichia_coli_str_k_12_substr_mg1655'] },
-    agrobacterium_c58: { label: 'Agrobacterium fabrum (tumefaciens) C58', short: 'Agrobacterium', gca: 'GCA_000092025.1', taxid: 176299, example: 'virD2', names: ['agrobacterium_fabrum_str_c58_gca_000092025', 'agrobacterium_tumefaciens_str_c58_gca_000092025', 'agrobacterium_tumefaciens_str_c58', 'agrobacterium_fabrum_str_c58'] }
+    escherichia_coli_k12: { label: 'Escherichia coli K-12 MG1655', short: 'E. coli', gca: 'GCA_000005845', acc: 'U00096', taxid: 511145, example: 'lacZ', names: ['escherichia_coli_str_k_12_substr_mg1655_gca_000005845', 'escherichia_coli_str_k_12_substr_mg1655'] },
+    agrobacterium_c58: { label: 'Agrobacterium fabrum (tumefaciens) C58', short: 'Agrobacterium', gca: 'GCA_000092025', acc: 'AE007869', taxid: 176299, example: 'virD2', names: ['agrobacterium_fabrum_str_c58_gca_000092025', 'agrobacterium_tumefaciens_str_c58_gca_000092025', 'agrobacterium_tumefaciens_str_c58', 'agrobacterium_fabrum_str_c58'] }
   };
   const BACTERIA_ALIASES = { ecoli: 'escherichia_coli_k12', 'e. coli': 'escherichia_coli_k12', 'e.coli': 'escherichia_coli_k12', escherichia_coli: 'escherichia_coli_k12', agro: 'agrobacterium_c58', agrobacterium: 'agrobacterium_c58', agrobacterium_tumefaciens: 'agrobacterium_c58', agrobacterium_fabrum: 'agrobacterium_c58', 'a. tumefaciens': 'agrobacterium_c58' };
   const bacteriaKey = sp => { const k = String(sp || '').trim().toLowerCase(); return BACTERIA[k] ? k : (BACTERIA_ALIASES[k] || null); };
@@ -1778,7 +1779,9 @@ input.cy-warn{border-color:#d97706}input.cy-bad,input.cy-impossible{border-color
     let cands = [spIn];
     if (bkey) {
       cands = BACTERIA[bkey].names.slice();
-      try { const info = await ensemblJson(fetchFn, `${ENSEMBL}/info/genomes/assembly/${BACTERIA[bkey].gca.split('.')[0]}?content-type=application/json`);
+      // documented endpoint GET info/genomes/accession/:accession (INSDC accession of the main chromosome); may answer one genome or a list
+      try { let info = await ensemblJson(fetchFn, `${ENSEMBL}/info/genomes/accession/${BACTERIA[bkey].acc}?content-type=application/json`);
+        if (Array.isArray(info)) info = info.find(x => String(x.assembly_accession || '').startsWith(BACTERIA[bkey].gca)) || null;
         const nm = info && (info.name || info.species || info.url_name); if (nm && /^[a-z0-9_]+$/.test(String(nm).toLowerCase())) cands.unshift(String(nm).toLowerCase()); } catch (e) { if (e.code === 'NETWORK') throw e; }
       cands = [...new Set(cands)];
     }
@@ -2152,6 +2155,14 @@ ES_FIX.push(
   [/^forward 5'-/, 'directo 5\'-'], [/^reverse 5'-/, 'inverso 5\'-'],
   [/^vector: /, 'vector: '], [/^protospacer as transcribed: /, 'protoespaciador tal como se transcribe: ']
 );
+ES_FIX.push(
+  [/adapted from the NEB BsaI\/BsmBI cycling programmes \(this tool has no verified programme for (\w+); (\d+) °C is the working temperature chosen for it here: confirm both with your supplier's manual\)\./, 'adaptado de los programas cíclicos de NEB para BsaI/BsmBI (esta herramienta no tiene un programa verificado para $1; $2 °C es la temperatura de trabajo elegida aquí: confirma ambos con el manual de tu proveedor).'],
+  [/NEB lists 55 °C as BsmAI's reaction temperature \(about 50% activity at 37 °C\), so a 37 °C programme digests more slowly; BcoDI is NEB's 37 °C isoschizomer\./, 'NEB indica 55 °C como temperatura de reacción de BsmAI (aprox. 50% de actividad a 37 °C), así que un programa a 37 °C digiere más despacio; BcoDI es el isoesquizómero de NEB que trabaja a 37 °C.'],
+  [/NEB lists 60 °C for BtgZI \(50% activity at 37 °C\); the ligase works in the 16 °C steps, not at 60 °C\./, 'NEB indica 60 °C para BtgZI (50% de actividad a 37 °C); la ligasa trabaja en los pasos de 16 °C, no a 60 °C.'],
+  [/A plant Golden Gate paper \(Plants 2021, 10:2542\) uses AarI at 37 °C with a 0\.5 µM activating oligonucleotide; its cycling differs from this programme\./, 'Un artículo de Golden Gate en plantas (Plants 2021, 10:2542) usa AarI a 37 °C con 0,5 µM de oligonucleótido activador; su programa de ciclos difiere de este.'],
+  [/ ?AarI needs its activating oligonucleotide in the reaction \(Thermo: 0\.5 µM final, in the AarI buffer\); the amount and cycling here are not from a verified protocol\./, ' AarI necesita su oligonucleótido activador en la reacción (Thermo: 0,5 µM finales, en el tampón de AarI); la cantidad y los ciclos de aquí no proceden de un protocolo verificado.']
+);
+
 const tx = s => (lang === 'es' ? ES_FIX.reduce((a, [r, t]) => a.replace(r, t), s) : s);
 const warnList = ws => ws.length ? `<div class="note">${ws.map(w => '⚠ ' + esc(tx(w))).join('<br>')}</div>` : '';
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1600); }
