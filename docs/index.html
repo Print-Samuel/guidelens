@@ -602,7 +602,7 @@ input.cy-warn{border-color:#d97706}input.cy-bad,input.cy-impossible{border-color
 <section class="panel" id="support"><h2 data-en="Support Kerf" data-es="Apoya Kerf"></h2><p class="sub" data-en="Kerf is free and open source. If it saved you time, a star on GitHub helps other people find it." data-es="Kerf es libre y de código abierto. Si te ha ahorrado tiempo, una estrella en GitHub ayuda a que otras personas lo encuentren."></p><div class="actions" id="support-links"></div></section>
 </div></div>
 </main>
-<footer><div class="wrap">Kerf v0.11.0 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
+<footer><div class="wrap">Kerf v0.11.1 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
 <div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Protocol sheet"><div class="sheet-bar"><button class="btn" id="sheet-print" data-en="Print / PDF" data-es="Imprimir / PDF"></button><button class="btn ghost" id="sheet-md" data-en="Download .md" data-es="Descargar .md"></button><button class="btn ghost" id="sheet-copy" data-en="Copy as text" data-es="Copiar como texto"></button><select id="sheet-proj" aria-label="Project"></select><button class="btn ghost" id="sheet-save" data-en="Save to project" data-es="Guardar en proyecto"></button><button class="btn ghost" id="sheet-close" data-en="Close" data-es="Cerrar"></button><span class="small" id="sheet-hint"></span></div><article id="sheet-body"></article></div>
 <div class="toast" id="toast"></div>
 
@@ -614,7 +614,7 @@ input.cy-warn{border-color:#d97706}input.cy-bad,input.cy-impossible{border-color
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.11.0';
+  const VERSION = '0.11.1';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
