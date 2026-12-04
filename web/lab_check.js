@@ -132,6 +132,16 @@ G.fetchGene('at1g01040', 'arabidopsis_thaliana', 500, mock).then(res => {
   for (const k in GL.LADDERS) { const b = GL.LADDERS[k].bands; for (let i = 1; i < b.length; i++) if (!(b[i] < b[i - 1])) throw new Error('ladder not strictly descending: ' + k); }
   for (const k in GL.LADDERS) for (const r of GL.LADDERS[k].ref) if (!GL.LADDERS[k].bands.includes(r)) throw new Error('ref band not in ladder ' + k);
   for (const pct of [0.8, 1, 1.2, 1.5, 2, 3]) { const bs = GL.LADDERS.gr1kplus.bands; for (let i = 1; i < bs.length; i++) if (!(GL.gelPos(bs[i], pct) > GL.gelPos(bs[i - 1], pct))) throw new Error('migration not monotonic at ' + pct); }
+  // the gel rescales to what is on it: smallest and largest band always near the bottom and top, and bands never overlap by less than 2 px in a 20-band ladder
+  for (const k in GL.LADDERS) {
+    const g = GL.gelLayout(k, [{ label: 'x', sizes: [] }]), b = GL.LADDERS[k].bands, ys = b.map(g.y);
+    if (!(ys[0] - g.top < 0.12 * g.h)) throw new Error('top band not near top of the gel: ' + k);
+    if (!(g.top + g.h - ys[ys.length - 1] < 0.12 * g.h)) throw new Error('smallest band not near bottom of the gel: ' + k);
+    for (let i = 1; i < ys.length; i++) if (!(ys[i] > ys[i - 1])) throw new Error('bands not ordered on the gel: ' + k);
+    const minGap = Math.min(...ys.slice(1).map((v, i) => v - ys[i])); if (minGap < 3.2) throw new Error('bands too tight on the gel for ' + k + ': ' + minGap.toFixed(1) + ' px');
+  }
+  const small = GL.gelLayout('gr100', [{ label: 'x', sizes: [150] }]), big = GL.gelLayout('gr1kplus', [{ label: 'x', sizes: [150] }]);
+  if (!((small.y(200) - small.y(300)) > 1.5 * (big.y(200) - big.y(300)))) throw new Error('switching to a smaller ladder must stretch the gel');
   eq(GL.bracket('gr1k', 600), { above: 750, below: 500, exact: false }, 'bracket 600');
   eq(GL.bracket('gr1k', 1000).exact, true, 'bracket exact');
   if (!GL.gelMarkerSvg('gr1k', 1, [{ label: 'a', sizes: [600] }]).includes('<svg')) throw new Error('svg');

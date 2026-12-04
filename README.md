@@ -136,7 +136,7 @@ Blue stays the main accent and green (a plant leaf) is the second one: step numb
 The **Gel simulator** tab shows where your bands should run next to a molecular-weight marker. Pick a marker and an agarose percentage, type one lane per line (`WT: 600`, `edited: 600, 380, 220`) or use the PCR lab amplicon size, and it draws the gel and says between which marker bands each fragment runs.
 
 - Markers: GeneRuler 1 kb, 1 kb Plus, 100 bp and 50 bp, Invitrogen 100 bp and 1 Kb Plus, NEB 1 kb Plus, 100 bp and 50 bp (tables pasted from NEB's product pages; the 500/517 doublet is drawn as one band) and Promega 100 bp have their band lists and reference bands copied from the manufacturers' product sheets (Thermo MAN0013004, MAN0013047, MAN0012997, MAN0013016; Invitrogen MAN0001291 and the 1 Kb Plus sheet; Promega). The NEB 1 kb ladder is not included yet: I only have its range.
-- Positions are log-linear inside a resolving window per agarose percentage and compressed outside it. The windows for 0.8, 1.0 and 1.2 % TAE follow Invitrogen's table; 1.5, 2 and 3 % are typical values, not from a datasheet. Treat positions as orientative: voltage, buffer, stain and loading shift real gels.
+- The gel rescales to what is on it: the largest and smallest bands (marker or sample) always reach the top and bottom, log-linear in between, so a smaller marker stretches the gel instead of piling bands at the end. The agarose percentage is drawn as a shaded window where it resolves best. The windows for 0.8, 1.0 and 1.2 % TAE follow Invitrogen's table; 1.5, 2 and 3 % are typical values, not from a datasheet. Treat positions as orientative: voltage, buffer, stain and loading shift real gels.
 
 ## Tests and what is still unverified (v0.7.1)
 

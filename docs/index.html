@@ -522,7 +522,7 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
  </section>
 </div></div>
 </main>
-<footer><div class="wrap">Kerf v0.8.0 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
+<footer><div class="wrap">Kerf v0.8.1 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
 <div class="toast" id="toast"></div>
 
 <script id="core-src">
@@ -533,7 +533,7 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.8.0';
+  const VERSION = '0.8.1';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -1333,26 +1333,28 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
     if (t < 0) t *= 0.35; else if (t > 1) t = 1 + (t - 1) * 0.35;
     return t;
   }
+  // The gel is rescaled to whatever is on it: the largest and smallest band (marker or sample) always reach the top and bottom, log-linear in between.
+  function gelLayout(ladderKey, lanes, H = 460, top = 34, bottom = 18) {
+    const L = LADDERS[ladderKey] || LADDERS.gr1k, all = L.bands.concat(...lanes.map(l => l.sizes));
+    const hi = Math.max(...all) * 1.08, lo = Math.min(...all) / 1.08, h = H - top - bottom, span = Math.log10(hi) - Math.log10(lo);
+    return { L, hi, lo, top, h, H, y: bp => top + h * (Math.log10(hi) - Math.log10(Math.min(hi, Math.max(lo, bp)))) / span };
+  }
   function gelMarkerSvg(ladderKey, pct, lanes) {
-    const L = LADDERS[ladderKey] || LADDERS.gr1k, W = 150 + 92 * (lanes.length + 1), H = 430, top = 34, h = H - top - 18;
-    const y = bp => top + h * Math.min(1, Math.max(0, (gelPos(bp, pct) + 0.4) / 1.8));
-    const off = bp => (gelPos(bp, pct) + 0.4) / 1.8 > 1;
+    const g = gelLayout(ladderKey, lanes), { L, y, top, h, H } = g, W = 150 + 92 * (lanes.length + 1), w = GEL_RES[pct] || GEL_RES[1.0];
     let s = `<rect x="0" y="0" width="${W}" height="${H}" rx="12" fill="var(--gelbg)"/>`;
+    // shaded window where this agarose % resolves best
+    if (w[1] >= g.lo && w[0] <= g.hi) { const y0 = y(Math.min(w[1], g.hi)), y1 = y(Math.max(w[0], g.lo)); s += `<rect x="96" y="${y0.toFixed(1)}" width="${W - 108}" height="${Math.max(2, y1 - y0).toFixed(1)}" rx="4" fill="var(--gelleaf,#5fd39a)" opacity=".07"/><text x="${W - 14}" y="${(y0 + 11).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--gelleaf,#5fd39a)" opacity=".75">${pct} % resolves ${w[0]}–${w[1]} bp best</text>`; }
     s += `<text x="${W - 12}" y="14" text-anchor="end" font-size="10" fill="var(--gelink)" opacity=".7">${pct} % agarose · TAE</text>`;
     s += `<text x="68" y="14" text-anchor="middle" font-size="10.5" fill="var(--gelink)">M</text><rect x="44" y="${top - 8}" width="48" height="6" rx="2" fill="var(--gelink)" opacity=".18"/>`;
     let lastY = -99;
-    for (const b of L.bands) { // bands in descending size = ascending y; spread labels at least 10 px apart
+    for (const b of L.bands) { // descending size = ascending y; keep labels at least 10 px apart
       const r = L.ref.includes(b), ly = Math.max(y(b), lastY + 10); lastY = ly;
       s += `<rect x="44" y="${(y(b) - (r ? 2.5 : 1.5)).toFixed(1)}" width="48" height="${r ? 5 : 3}" rx="1.5" fill="var(--gelband)" opacity="${r ? 0.95 : 0.55}"/><text x="38" y="${(ly + 3.3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--gelink)" opacity="${r ? 1 : 0.8}"${r ? ' font-weight="600"' : ''}>${b}</text>`;
     }
     lanes.forEach((l, i) => {
-      const x = 130 + 92 * i;
+      const x = 130 + 92 * i; let d = 0;
       s += `<text x="${x + 24}" y="14" text-anchor="middle" font-size="10.5" fill="var(--gelink)">${l.label}</text><rect x="${x}" y="${top - 8}" width="48" height="6" rx="2" fill="var(--gelink)" opacity=".18"/>`;
-      let d = 0;
-      for (const b of l.sizes) {
-        const yy = off(b) ? H - 10 : y(b);
-        s += `<g class="band" style="animation-delay:${(d += 0.08).toFixed(2)}s"><rect x="${x}" y="${(yy - 2.5).toFixed(1)}" width="48" height="5" rx="2.5" fill="var(--gelleaf,#5fd39a)"/><text x="${x + 52}" y="${(yy + 3.5).toFixed(1)}" font-size="9.5" fill="var(--gelink)">${b}${off(b) ? ' (off)' : ''}</text></g>`;
-      }
+      for (const b of l.sizes) s += `<g class="band" style="animation-delay:${(d += 0.08).toFixed(2)}s"><rect x="${x}" y="${(y(b) - 2.5).toFixed(1)}" width="48" height="5" rx="2.5" fill="var(--gelleaf,#5fd39a)"/><text x="${x + 52}" y="${(y(b) + 3.5).toFixed(1)}" font-size="9.5" fill="var(--gelink)">${b}</text></g>`;
     });
     return `<svg viewBox="0 0 ${W} ${H}" class="gel2" role="img" aria-label="gel with ${L.name}">${s}</svg>`;
   }
@@ -1493,7 +1495,7 @@ section.panel:hover{border-color:color-mix(in srgb,var(--leaf) 30%,var(--line))}
     classify, explain, sortKey, cmpArr, TIER_ORDER, ENZYMES, findSites, fragments, spanningEnzymes, cutAfter, cutIndex, PRESETS, designOligos, TYPE_IIS, scanSlot, slotOk,
     vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, primerHits, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
     GG, ggProgram, pmolOf, ngOf, ggCalc, internalSites, ggPrimers, slotGeometry, simulateGG, pcrProducts, colonyPcr, digestSizes, deletionPlan, knockinPlan, ADVICE, cdsInfo,
-    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelMarkerSvg, bracket, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
+    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelLayout, gelMarkerSvg, bracket, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
 });
 
 </script>
