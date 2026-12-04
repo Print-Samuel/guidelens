@@ -58,6 +58,7 @@ with sync_playwright() as p:
     pg.click('#l-es'); pg.wait_for_timeout(200); rec('Spanish tab and note', 'Proyectos' in t('#tabs button[data-view=projects]'), t('#tabs button[data-view=projects]')); pg.click('#l-en')
     # support block
     view('about'); rec('support block with a star link', pg.locator('#support-links a[href*="github.com/Print-Samuel"]').count() == 1, t('#support-links'))
+    rec('Ko-fi tip button points to the Ko-fi page', pg.locator('#support-links a[href="https://ko-fi.com/kerf_crispr"][target=_blank][rel~=noopener]').count() == 1, t('#support-links'))
     rec('no empty tip buttons shown', pg.locator('#support-links a[href=""]').count() == 0)
     rec('no JS errors', not [e for e in errs if 'Failed to load resource' not in e and 'ERR_' not in e and 'CORS' not in e], ' ; '.join(errs[:3]))
     # storage blocked

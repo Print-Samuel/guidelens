@@ -2366,7 +2366,7 @@ $('pj-import').onchange = async e => {
     m.innerHTML = `<div class="note">${T('Imported', 'Importado')}: ${inc.projects.length} ${T('projects', 'proyectos')}.</div>`; renderProjects();
   } catch (err) { m.innerHTML = `<div class="note err">${esc(tx(err.message))}</div>`; }
 };
-const SUPPORT = { repo: 'https://github.com/Print-Samuel/kerf', sponsors: '', kofi: '', other: '' };
+const SUPPORT = { repo: 'https://github.com/Print-Samuel/kerf', sponsors: '', kofi: 'https://ko-fi.com/kerf_crispr', other: '' };
 (function () {
   const L = [`<a class="btn" href="${SUPPORT.repo}" target="_blank" rel="noopener">★ ${T('Star on GitHub', 'Dar una estrella en GitHub')}</a>`];
   if (SUPPORT.sponsors) L.push(`<a class="btn ghost" href="${SUPPORT.sponsors}" target="_blank" rel="noopener">${T('Sponsor on GitHub', 'Patrocinar en GitHub')}</a>`);
