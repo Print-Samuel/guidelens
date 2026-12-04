@@ -123,6 +123,7 @@ G.fetchGene('at1g01040', 'arabidopsis_thaliana', 500, mock).then(res => {
   eq(GL.LADDERS.gr1k.bands.length, 14, 'GeneRuler 1 kb has 14 bands');
   eq(GL.LADDERS.gr1kplus.bands.length, 15, 'GeneRuler 1 kb Plus has 15 bands');
   eq(GL.LADDERS.inv100.bands.length, 13, 'Invitrogen 100 bp has 13 bands');
+  eq(GL.LADDERS.neb1kplus.bands.length, 19, 'NEB 1 kb Plus has 19 fragments');
   eq(GL.LADDERS.gr50.bands.length, 13, 'GeneRuler 50 bp has 13 bands');
   eq(GL.LADDERS.inv1kplus.bands.length, 18, 'Invitrogen 1 Kb Plus has 18 bands');
   eq(GL.LADDERS.gr100.bands.length, 10, 'GeneRuler 100 bp has 10 bands');

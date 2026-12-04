@@ -5,7 +5,7 @@
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.7.2';
+  const VERSION = '0.7.3';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -789,6 +789,7 @@
     gr1kplus: { name: 'GeneRuler 1 kb Plus (Thermo)', bands: [20000, 10000, 7000, 5000, 4000, 3000, 2000, 1500, 1000, 700, 500, 400, 300, 200, 75], ref: [5000, 1500, 500], verified: true },
     inv100: { name: '100 bp DNA Ladder (Invitrogen)', bands: [2000, 1500, 1200, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [2000, 1500, 600], verified: true },
     prom100: { name: '100 bp DNA Ladder (Promega)', bands: [1500, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [500], verified: true },
+    neb1kplus: { name: '1 kb Plus DNA Ladder (NEB N3200)', bands: [10002, 8001, 6001, 5001, 4001, 3001, 2017, 1517, 1200, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [3001, 1000, 500], verified: true }, // table from NEB; the 500 band is the 500/517 doublet, drawn as one band
     gr50: { name: 'GeneRuler 50 bp (Thermo)', bands: [1000, 900, 800, 700, 600, 500, 400, 300, 250, 200, 150, 100, 50], ref: [500, 250], verified: true },
     inv1kplus: { name: '1 Kb Plus DNA Ladder (Invitrogen)', bands: [15000, 10000, 8000, 7000, 6000, 5000, 4000, 3000, 2000, 1500, 1000, 850, 650, 500, 400, 300, 200, 100], ref: [1500], verified: true },
     gr100: { name: 'GeneRuler 100 bp (Thermo)', bands: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [500], verified: true }
