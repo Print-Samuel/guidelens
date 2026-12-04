@@ -179,4 +179,59 @@ G.fetchGene('at1g01040', 'arabidopsis_thaliana', 500, mock).then(res => {
   assert.strictEqual(G.LADDERS.gr100.verified, true);
   assert.ok(/activating oligonucleotide/.test(G.ggProgram('AarI', 1).source));
 })();
+
+// ---- suggestGel / gelLanesText (v0.9) ----
+{
+  for (const z of [[600, 380, 220], [2500, 300], [60, 50], [1000], [9000, 9500]]) {
+    const r = G.suggestGel(z); assert(G.LADDERS[r.ladder], 'ladder exists'); assert(G.GEL_RES[+r.pct], 'pct exists');
+    const L = G.LADDERS[r.ladder].bands; assert(Math.max(...L) >= Math.max(...z) && Math.min(...L) <= Math.min(...z), 'ladder spans ' + z);
+  }
+  assert.strictEqual(G.suggestGel([60, 50]).ladder, 'gr50');
+  assert.strictEqual(G.suggestGel([40000, 300]).allInWindow, false); // honest: nothing resolves both
+  for (const bad of [[], [5], [NaN], null, undefined, [200000]]) assert.throws(() => G.suggestGel(bad), /no valid fragment size/);
+  const t = G.gelLanesText([{ label: 'a: b\nc', sizes: [600.4, 600, 220] }, { label: '123456789012345', sizes: [100] }, { label: '', sizes: [50] }]);
+  assert.strictEqual(t, 'a b c: 600, 220\nn123456789012: 100\nlane: 50');
+  assert.throws(() => G.gelLanesText([{ label: 'x', sizes: [] }]), /no band/);
+  assert.throws(() => G.gelLanesText([{ label: 'x', sizes: [5, 200000] }]), /no band/);
+}
+
+// ---- protocolSheet (v0.9) ----
+{
+  const base = { guide: { seq: 'GACCTAACCTGAGGTAAACC', pam: 'AGG', id: 'g1' } };
+  const mini = G.protocolSheet(base); assert(/== Guide ==/.test(mini.text) && /not available/.test(mini.text), 'works without oligos/assay');
+  const full = G.protocolSheet({ ...base, guide: { ...base.guide, rflp: ['HpyAV'], specificity: 91.4, tier: 'recommended', designScore: 70 },
+    oligos: { forward: 'ATTGAAA', reverse: 'AAACTTT' }, vector: { name: 'v<1>', enzyme: 'BsaI' }, gg: G.ggProgram('BsaI', 1),
+    assay: { polymerase: 'q5', pair: { fwd: { seq: 'AAAA', tm: 58, gc: 0.5 }, rev: { seq: 'CCCC', tm: 59, gc: 0.5 } }, ampliconBp: 498, pcr: { steps: ['98 C'], warnings: ['a<b'] }, chosen: { enzyme: { name: 'X', site: 'CCTTC', temp: 55 }, wt: [290, 208], edited: [498] } }, version: '0.9.0', date: '2026-01-01' });
+  assert(/heterozygote: 498 \+ 290 \+ 208 bp/.test(full.text), 'het = wt + edited'); assert(/not 37 °C/.test(full.text), 'non-37 flagged');
+  assert(full.html.includes('v&lt;1&gt;') && full.html.includes('a&lt;b') && !full.html.includes('v<1>'), 'html escaped');
+  assert(/verified\)/.test(full.text) || /heuristic/.test(full.text), 'programme verification stated');
+  const noEnz = G.protocolSheet({ ...base, assay: { pair: { fwd: { seq: 'A', tm: 1, gc: .1 }, rev: { seq: 'C', tm: 1, gc: .1 } }, ampliconBp: 300, chosen: null } });
+  assert(/by sequencing/.test(noEnz.text), 'no-enzyme case explained');
+  for (const bad of [null, {}, { guide: {} }, { guide: { seq: 'ACGT' } }, { guide: { seq: 'GACCTAACCTGAGGTAAACN' } }, { guide: { seq: 12 } }]) assert.throws(() => G.protocolSheet(bad), /20-nt guide/);
+}
+
+// ---- multiplex (two guides, one vector): must reproduce published primer sets exactly ----
+{
+  const sets = [ // PLOS ONE 2021 sweet basil (pKSE401, S1+S2) and UMass honors thesis (pCBC-DT1T2 'p1385'); BsR's free base after GGTCTC differs between papers and is masked
+    { n1: 'CACATACTGCAAAGAAGTT', n2: 'GGTAATCCGAAAGTCAGATC', BsF: 'ATATATGGTCTCGATTGCACATACTGCAAAGAAGTTGTT', F0: 'TGCACATACTGCAAAGAAGTTGTTTTAGAGCTAGAAATAGC', R0: 'AACGATCTGACTTTCGGATTACCAATCTCTTAGTCGACTCTAC', BsR: 'ATTATTGGTCTCTAAACGATCTGACTTTCGGATTACCAA' },
+    { n1: 'CGAAACCGAGAACGGTGTAG', n2: 'GTGCACCGTGGGACATCAAAG', BsF: 'ATATATGGTCTCGATTGCGAAACCGAGAACGGTGTAGGTT', F0: 'TGCGAAACCGAGAACGGTGTAGGTTTTAGAGCTAGAAATAGC', R0: 'AACCTTTGATGTCCCACGGTGCACAATCTCTTAGTCGACTCTAC', BsR: 'ATTATTGGTCTCGAAACCTTTGATGTCCCACGGTGCACAA' }];
+  const m = x => x.replace(/^(ATTATTGGTCTC)./, '$1_');
+  for (const v of sets) { const p = G.multiplexPrimers(v.n1, v.n2);
+    assert.strictEqual(p['DT1-BsF'], v.BsF); assert.strictEqual(p['DT1-F0'], v.F0); assert.strictEqual(p['DT2-R0'], v.R0); assert.strictEqual(m(p['DT2-BsR']), m(v.BsR)); }
+  const pl = G.multiplexPlan('GACCTAACCTGAGGTAAACC', 'GGTAATCCGAAAGTCAGATC');
+  assert.strictEqual(pl.payload.n1, 'ACCTAACCTGAGGTAAACC'); assert.strictEqual(pl.payload.n2, 'GGTAATCCGAAAGTCAGATC');
+  assert(pl.primers['DT1-BsF'].startsWith('ATATATGGTCTCGATTGACCTAACC')); assert.strictEqual(pl.warnings.filter(w => /BsaI/.test(w)).length, 0);
+  assert(/starts with A|starts with C|starts with T/.test(G.multiplexPlan('GACCTAACCTGAGGTAAACC', 'TTGCACCGTGGGACATCAAA').warnings.join('|')), 'guide 2 not G is flagged');
+  assert(G.multiplexPlan('AACCTAACCTGAGGTAAACC', 'GGTAATCCGAAAGTCAGATC').warnings.some(w => /replaced by G/.test(w)), 'guide 1 first base replaced');
+  assert(G.multiplexPlan('GGGTCTCAACCTGAGGTAAA', 'GGTAATCCGAAAGTCAGATC').warnings.some(w => /BsaI site/.test(w)), 'BsaI site in guide 1');
+  assert(G.multiplexPlan('GACCTAACCTGAGGTAAACC', 'GGAGACCACCGTGGGACATC').warnings.some(w => /guide 2 contains a BsaI/.test(w)), 'BsaI site (reverse) in guide 2');
+  assert(/<svg/.test(G.multiplexMapSvg(pl)) && /626/.test(G.multiplexMapSvg(pl)));
+  assert.throws(() => G.multiplexPlan('GACCTAACCTGAGGTAAACC', 'GACCTAACCTGAGGTAAACC'), /same sequence/);
+  assert.throws(() => G.multiplexPlan('gacctaacctgaggtaaacc', 'GACCTAACCTGAGGTAAACC'), /same sequence/, 'case-insensitive duplicate');
+  assert.throws(() => G.multiplexPlan('', 'GACCTAACCTGAGGTAAACC'), /guide 1 must be a 20-nt/);
+  assert.throws(() => G.multiplexPlan('GACCTAACCTGAGGTAAACC', 'GACCTAACCTGAGGTAAAC'), /guide 2 must be a 20-nt/);
+  assert.throws(() => G.multiplexPlan('GACCTAACCTGAGGTAAACN', 'GACCTAACCTGAGGTAAACC'), /guide 1 must be a 20-nt/);
+  assert.throws(() => G.multiplexPlan(null, undefined), /guide 1 must be a 20-nt/);
+  assert.throws(() => G.multiplexPrimers('ACGT', 'ACGTACGTACGTACGTACGT'), /15-25 nt/);
+}
 console.log('CONTRATESTS OK');

@@ -133,7 +133,7 @@
 <!-- INSERT -->
 <div class="view" id="view-insert"><div class="wrap">
  <div class="pagehead"><h1 data-en="Insert &amp; cloning" data-es="Inserto y clonaje"></h1><p data-en="Tell it what you want to put in (or take out) and get the sizes, primers, amounts and the bands to expect. Each recommendation says where it comes from." data-es="Dile qué quieres insertar (o quitar) y te da tamaños, cebadores, cantidades y las bandas esperadas. Cada recomendación indica de dónde sale."></p></div>
- <div class="seg" id="insmode"><button data-m="gg" class="on" data-en="Golden Gate insert" data-es="Inserto Golden Gate"></button><button data-m="ki" data-en="Knock-in (donor)" data-es="Knock-in (donante)"></button><button data-m="del" data-en="Deletion (two guides)" data-es="Deleción (dos guías)"></button></div>
+ <div class="seg" id="insmode"><button data-m="gg" class="on" data-en="Golden Gate insert" data-es="Inserto Golden Gate"></button><button data-m="ki" data-en="Knock-in (donor)" data-es="Knock-in (donante)"></button><button data-m="del" data-en="Deletion (two guides)" data-es="Deleción (dos guías)"></button><button data-m="mx" data-en="Two guides, one vector" data-es="Dos guías, un vector"></button></div>
  <div class="small" style="margin:-4px 0 6px"><span class="tag v">NEB</span> <span data-en="verified in the vendor's protocol" data-es="verificado en el protocolo del fabricante"></span> · <span class="tag l">lit.</span> <span data-en="from a paper" data-es="de un artículo"></span> · <span class="tag h">heur.</span> <span data-en="rule of thumb" data-es="regla práctica"></span> · <span class="tag u">?</span> <span data-en="could not be verified" data-es="no se pudo verificar"></span></div>
 
  <div id="m-gg">
@@ -176,6 +176,15 @@
    <div class="actions"><button class="btn" id="del-go" data-en="Plan the deletion" data-es="Planificar la deleción"></button></div>
   </section>
   <div id="del-out"></div>
+ </div>
+ <div id="m-mx" class="hidden">
+  <section class="panel">
+   <h2 data-en="Two guides in one vector (multiplex)" data-es="Dos guías en un mismo vector (multiplex)"></h2>
+   <p class="sub" data-en="Four-primer PCR on pCBC-DT1T2 (Xing et al. 2014) puts two guides, each with its own U6 promoter, into a BsaI vector with ATTG/GTTT overhangs (pHEE401E, pKSE401, pHSE401 type). Pick the two guides from your Guides tab." data-es="Una PCR de cuatro cebadores sobre pCBC-DT1T2 (Xing et al. 2014) mete dos guías, cada una con su promotor U6, en un vector BsaI con extremos ATTG/GTTT (tipo pHEE401E, pKSE401, pHSE401). Elige las dos guías de tu pestaña Guías."></p>
+   <div id="mx-sel"></div>
+   <div class="actions"><button class="btn" id="mx-go" data-en="Design the four primers" data-es="Diseñar los cuatro cebadores"></button></div>
+  </section>
+  <div id="mx-out"></div>
  </div>
 </div></div>
 
@@ -276,4 +285,5 @@
 </div></div>
 </main>
 <footer><div class="wrap">Kerf v__VERSION__ · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
+<div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Protocol sheet"><div class="sheet-bar"><button class="btn" id="sheet-print" data-en="Print" data-es="Imprimir"></button><button class="btn ghost" id="sheet-copy" data-en="Copy as text" data-es="Copiar como texto"></button><button class="btn ghost" id="sheet-close" data-en="Close" data-es="Cerrar"></button><span class="small" id="sheet-hint"></span></div><article id="sheet-body"></article></div>
 <div class="toast" id="toast"></div>

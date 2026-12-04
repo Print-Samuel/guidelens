@@ -10,3 +10,18 @@ def test_web_e2e():
 def test_web_flows():
     r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_flows.py")], capture_output=True, text=True, timeout=400)
     assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if l.startswith("FAIL")) or r.stderr[-800:]
+
+
+def test_web_gel_links():
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_gel_links.py")], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if l.startswith("FAIL")) or r.stderr[-800:]
+
+
+def test_web_sheet():
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_sheet.py")], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if l.startswith("FAIL")) or r.stderr[-800:]
+
+
+def test_web_multiplex():
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_multiplex.py")], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if l.startswith("FAIL")) or r.stderr[-800:]

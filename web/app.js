@@ -322,6 +322,37 @@ function copyBtn(text) { return `<button class="copy" onclick="try{navigator.cli
 function planHtml(plan) {
   return `<pre>${esc(plan.steps.map(tx).join('\n'))}</pre>` + (plan.warnings.length ? `<div class="note">${plan.warnings.map(w => '⚠ ' + esc(w)).join('<br>')}</div>` : '') + `<details><summary>Notes and sources</summary><ul class="n">${plan.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>`;
 }
+/* ---------- printable protocol sheet ---------- */
+let sheetText = '';
+function openSheet(r, g, vec) {
+  try {
+    const a = app.sel && app.sel.row === r ? app.sel.assay : null;
+    let oligos = null, gg = null;
+    if (vec) { try { oligos = GL.designOligos(g.seq, vec, g.id); } catch (e) { oligos = null; }
+      const en = String(vec.enzyme || '').match(/^[A-Za-z0-9]+/); if (en) { try { gg = GL.ggProgram(en[0], 1); } catch (e) { gg = null; } } }
+    const polEl = $('apol');
+    const sh = GL.protocolSheet({ guide: { seq: g.seq, pam: g.pam, id: g.id, locus: GL.locus(g), tier: r.tier, designScore: g.designScore, specificity: r.s ? r.s.specificity : null, rflp: g.rflp },
+      oligos, vector: vec ? { name: vec.name, enzyme: vec.enzyme } : null, gg,
+      assay: a ? { polymerase: polEl ? polEl.value : '', pair: a.pair, ampliconBp: a.ampliconSeq.length, pcr: a.pcr, chosen: a.chosen } : null,
+      version: GL.VERSION, date: new Date().toISOString().slice(0, 10) });
+    let html = sh.html;
+    if (a && a.chosen) { const c = a.chosen;
+      const gel = GL.gelLanesSvg([{ label: T('wild type', 'silvestre'), sizes: c.wt }, { label: T('heterozyg.', 'heterocigoto'), sizes: [...c.wt, ...c.edited] }, { label: T('edited', 'editado'), sizes: c.edited }]);
+      html = html.replace('<p class="foot">', `<h2>${T('Expected gel (simulation)', 'Gel esperado (simulación)')}</h2><div class="gel">${gel}</div><p class="foot">`); }
+    sheetText = sh.text; $('sheet-body').innerHTML = html; $('sheet').classList.remove('hidden'); $('sheet').scrollTop = 0; document.body.style.overflow = 'hidden';
+    $('sheet-hint').textContent = a ? '' : T('The genotyping assay was not ready, so this sheet has no PCR section.', 'El ensayo de genotipado no estaba listo, así que la hoja no incluye la PCR.');
+  } catch (e) { toast(esc(tx(e.message))); }
+}
+function closeSheet() { $('sheet').classList.add('hidden'); document.body.style.overflow = ''; }
+$('sheet-close').onclick = closeSheet;
+$('sheet-copy').onclick = () => copyText(sheetText);
+$('sheet-print').onclick = () => {
+  document.body.classList.add('printing-sheet');
+  const done = () => document.body.classList.remove('printing-sheet'); window.addEventListener('afterprint', done, { once: true });
+  try { window.print(); } catch (e) { done(); toast(T('Printing is blocked here: use Copy as text, or open the page in its own tab.', 'Aquí está bloqueada la impresión: usa Copiar como texto, o abre la página en su propia pestaña.')); }
+  setTimeout(done, 4000);
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').classList.contains('hidden')) closeSheet(); });
 /* ---------- guide detail ---------- */
 const app = { sel: null, pasteVec: '' };
 async function ctxFor(gs) {
@@ -330,6 +361,19 @@ async function ctxFor(gs) {
   return { ctx: state.records.find(x => x.name === g0.chrom).seq, ctxStart: 1 };
 }
 const cutLocalOf = (g, ctxStart) => GL.cutAfter(g.start, g.strand) - ctxStart + 1;
+/* ---------- hand a set of lanes to the gel simulator ---------- */
+function viewInGel(lanes) {
+  try {
+    const ok = lanes.filter(l => l.sizes && l.sizes.length);
+    if (!ok.length) throw new Error(T('There is no band to show on a gel.', 'No hay ninguna banda que mostrar en un gel.'));
+    const sg = GL.suggestGel(ok.flatMap(l => l.sizes));
+    $('gel-lanes').value = GL.gelLanesText(ok); $('gel-ladder').value = sg.ladder; $('gel-pct').value = sg.pct;
+    go('gel'); $('gel-go').click();
+    if (!sg.allInWindow) toast(T('Some bands fall outside the resolving range of any agarose %: check the table.', 'Alguna banda queda fuera del rango de resolución de cualquier % de agarosa: revisa la tabla.'));
+  } catch (e) { toast(esc(tx(e.message))); }
+}
+const gelBtn = id => `<button type="button" class="btn ghost" id="${id}" style="margin-top:6px" data-en="View on gel" data-es="Ver en gel">${T('View on gel', 'Ver en gel')}</button>`;
+
 async function selectGuide(i) {
   const r = state.rows[i], g = r.g;
   document.querySelectorAll('#tbody tr').forEach(tr => tr.classList.toggle('sel', +tr.dataset.i === i));
@@ -339,7 +383,7 @@ async function selectGuide(i) {
     const inserted = o.inserted[0] !== g.seq[0] ? `<span class="mm">${o.inserted[0]}</span>${o.inserted.slice(1)}` : o.inserted;
     oligo = `<div class="seqline"><span class="lab">forward</span><span class="mono">5'-${o.forward}-3'</span>${copyBtn(o.forward)}</div><div class="seqline"><span class="lab">reverse</span><span class="mono">5'-${o.reverse}-3'</span>${copyBtn(o.reverse)}</div><p class="small">Vector: ${esc(currentVector.name)} · ${T('transcribed guide', 'guía transcrita')} ${inserted}</p>` + o.notes.map(n => `<div class="note">${esc(n)}</div>`).join('');
   } catch (e) { oligo = `<div class="note err">${esc(e.message)}</div>`; } }
-  d.innerHTML = `<h2>${g.seq} <span class="small">${g.pam} · ${esc(GL.locus(g))}</span></h2><span class="pill ${r.tier}">${r.tier}</span> <span class="small">design ${g.designScore}${r.s ? ' · specificity ' + r.s.specificity.toFixed(0) : ''}</span>
+  d.innerHTML = `<h2>${g.seq} <span class="small">${g.pam} · ${esc(GL.locus(g))}</span></h2><span class="pill ${r.tier}">${r.tier}</span> <span class="small">design ${g.designScore}${r.s ? ' · specificity ' + r.s.specificity.toFixed(0) : ''}</span> <button type="button" class="btn ghost" id="sheet-open" style="margin-left:8px" data-en="Protocol sheet" data-es="Hoja de protocolo">${T('Protocol sheet', 'Hoja de protocolo')}</button>
   <div id="map" style="margin-top:10px"></div><div id="cdsbox"></div>
   <div class="detail two" style="margin-top:12px"><div class="card"><h3>${T('Oligos to order', 'Oligos para pedir')}</h3>${oligo}</div><div class="card" id="assay"><h3>${T('Genotyping assay', 'Ensayo de genotipado')}</h3><p class="small">${T('Designing primers...', 'Diseñando cebadores...')}</p></div></div><div id="gclone"></div>`;
   d.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -375,11 +419,14 @@ async function selectGuide(i) {
       for (const [nm, c] of [['fwd', p.fwd], ['rev', p.rev]]) h += `<div class="seqline"><span class="lab">${nm}</span><span class="mono">5'-${c.seq}-3'</span>${copyBtn(c.seq)}<span class="small">Tm ${c.tm.toFixed(1)} · GC ${(100 * c.gc).toFixed(0)}%${c.genomeHits >= 0 ? ' · ' + T('genome copies', 'copias en el genoma') + ' ' + c.genomeHits : ''}</span></div>`;
       if (a.chosen) { const o = a.chosen;
         h += `<p><b>${o.enzyme.name}</b> <span class="small">(${T('site', 'sitio')} ${o.enzyme.site}) ${T('spans the Cas9 cut.', 'abarca el corte de Cas9.')}</span><br><span class="small">${T('Incubate at', 'Incubar a')} <b>${o.enzyme.temp} °C</b> ${o.enzyme.temp !== 37 ? T('(not 37 °C: this is the optimum NEB lists)', '(no es 37 °C: es el óptimo que indica NEB)') : T('(usual NEB value; confirm it on the product page)', '(valor habitual de NEB; confírmalo en la ficha del producto)')}</span><br>${T('Wild type', 'Silvestre')}: <b>${o.wt.join(' + ')}</b> bp · ${T('edited (site lost)', 'editado (sitio perdido)')}: <b>${o.edited.join(' + ')}</b> bp${o.note ? ` <span class="small">(${esc(o.note)})</span>` : ''}</p>${GL.gelLanesSvg([{ label: T('undigested', 'sin digerir'), sizes: [a.ampliconSeq.length] }, { label: 'WT + ' + o.enzyme.name, sizes: o.wt }, { label: T('edited', 'editado'), sizes: o.edited }])}`;
+        h += gelBtn('gel-assay');
         const alt = a.options.slice(1, 4).map(x => x.enzyme.name).join(', '); if (alt) h += `<p class="small">${T('Alternatives', 'Alternativas')}: ${alt}</p>`;
       } else h += `<div class="note">${T('No enzyme in the list gives a clean digest for this guide. Genotype the amplicon by sequencing, or pick a guide marked digest-genotypable.', 'Ninguna enzima de la lista da una digestión limpia para esta guía. Genotipa el amplicón por secuenciación o elige una guía marcada como genotipable por digestión.')}</div>`;
       h += `<h3 style="margin-top:12px">${T('PCR programme', 'Programa de PCR')}</h3>` + planHtml(a.pcr) + warnList(p.warnings);
       h += `<p class="small">${T('The gel is a simulation. Confirm edited plants by sequencing.', 'El gel es una simulación. Confirma las plantas editadas por secuenciación.')}</p>`;
       box.innerHTML = h; const sel = $('apol'); sel.value = pol; sel.onchange = () => render(sel.value);
+      if ($('gel-assay') && a.chosen) $('gel-assay').onclick = () => { const o = a.chosen, n = a.ampliconSeq.length;
+        viewInGel([{ label: T('undigested', 'sin cortar'), sizes: [n] }, { label: T('wild type', 'silvestre'), sizes: o.wt }, { label: T('heterozyg.', 'heterocigoto'), sizes: [...o.wt, ...o.edited] }, { label: T('edited', 'editado'), sizes: o.edited }]); };
       // locus map around the amplicon
       const lo = Math.max(0, a.pair.amplicon[0] - 40), hi = Math.min(ctx.length, a.pair.amplicon[1] + 40);
       const gl = state.rows.filter(x => x.g.chrom === g.chrom && x.g.start - ctxStart >= lo && x.g.end - ctxStart + 1 <= hi).map(x => ({ start: x.g.start - ctxStart - lo, end: x.g.end - ctxStart + 1 - lo, strand: x.g.strand, tier: x.tier, id: x.g.id, label: `${x.g.seq} ${x.g.pam} · ${x.tier}` + (x.g.rflp.length ? ' · ' + x.g.rflp.join('/') : '') }));
@@ -389,6 +436,7 @@ async function selectGuide(i) {
         GL.locusSvg({ len: hi - lo, offset1: ctxStart + lo, guides: gl, cut: cutLocal - lo, primers: [{ start: p.fwd.start - lo, end: p.fwd.end - lo, strand: '+' }, { start: p.rev.start - lo, end: p.rev.end - lo, strand: '-' }], amplicon: [a.pair.amplicon[0] - lo, a.pair.amplicon[1] - lo], enzymes: a.chosen ? [{ name: a.chosen.enzyme.name, pos: cutLocal - lo }] : [], cds, exons });
     } catch (err) { box.innerHTML = `<h3>${T('Genotyping assay', 'Ensayo de genotipado')}</h3><div class="note err">${esc(err.message)}</div>`; }
   };
+  $('sheet-open').onclick = () => openSheet(r, g, currentVector);
   await render('onetaq');
 }
 
@@ -431,7 +479,7 @@ function needGuide(box) { box.innerHTML = `<div class="note">${T('Choose a guide
 /* ---------- insert & cloning ---------- */
 document.querySelectorAll('#insmode button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#insmode button').forEach(x => x.classList.toggle('on', x === b));
-  for (const m of ['gg', 'ki', 'del']) $('m-' + m).classList.toggle('hidden', m !== b.dataset.m);
+  for (const m of ['gg', 'ki', 'del', 'mx']) $('m-' + m).classList.toggle('hidden', m !== b.dataset.m);
   refreshInsert();
 });
 function readFileInto(inputId, areaId, after) { $(inputId).onchange = async e => { if (e.target.files[0]) { $(areaId).value = await readFile(e.target.files[0]); after && after(); } }; }
@@ -497,6 +545,7 @@ $('gg-go').onclick = () => {
         const f = $('cp-f').value.trim().toUpperCase(), r = $('cp-r').value.trim().toUpperCase(); if (!f || !r) throw new Error(T('Give both colony-PCR primers.', 'Indica los dos cebadores de la PCR de colonias.'));
         const cp = GL.colonyPcr(app.gg.vec, app.gg.enz, app.gg.ins, f, r);
         $('cp-out').innerHTML = GL.gelLanesSvg([{ label: T('empty vector', 'vector vacío'), sizes: cp.empty }, { label: T('correct clone', 'clon correcto'), sizes: cp.clone }]) + `<p class="small">${T('Empty vector', 'Vector vacío')}: ${cp.empty.join(', ') || T('no product', 'sin producto')} bp · ${T('clone', 'clon')}: ${cp.clone.join(', ') || T('no product', 'sin producto')} bp. ${T('Products above 6 kb are ignored (unlikely in a colony PCR).', 'Se ignoran productos de más de 6 kb (poco probables en PCR de colonias).')}</p>`;
+        $('cp-out').insertAdjacentHTML('beforeend', gelBtn('gel-cp')); $('gel-cp').onclick = () => viewInGel([{ label: T('empty', 'vacío'), sizes: cp.empty }, { label: T('clone', 'clon'), sizes: cp.clone }]);
         markDone('colony'); exportBox($('gb-box'), `${(ins.name || 'insert').split(/\s/)[0]}_clone.gb`, GL.cloneGenBank(app.gg.vec, app.gg.enz, app.gg.ins, { label: (ins.name || 'insert').split(/\s/)[0], vectorName: ggSlot.name, name: 'clone', primers: [{ name: 'colony_F', seq: f }, { name: 'colony_R', seq: r }] }).text);
       } catch (e) { $('cp-out').innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
     };
@@ -511,12 +560,31 @@ function selectedGuideBox() {
 function refreshInsert() {
   $('ki-guide').innerHTML = selectedGuideBox() || ''; if (!app.sel) needGuide($('ki-guide'));
   const rows = state ? state.rows.filter(r => r.tier !== 'avoid') : [];
-  if (!rows.length) { $('del-sel').innerHTML = `<div class="note">${T('Design guides first (Guides tab).', 'Diseña primero las guías (pestaña Guías).')} <button class="btn ghost" id="del-gg">${T('Go to Guides', 'Ir a Guías')}</button></div>`; $('del-gg').onclick = () => go('guides'); return; }
+  if (!rows.length) { $('mx-sel').innerHTML = `<div class="note">${T('Design guides first (Guides tab).', 'Diseña primero las guías (pestaña Guías).')}</div>`; $('del-sel').innerHTML = `<div class="note">${T('Design guides first (Guides tab).', 'Diseña primero las guías (pestaña Guías).')} <button class="btn ghost" id="del-gg">${T('Go to Guides', 'Ir a Guías')}</button></div>`; $('del-gg').onclick = () => go('guides'); return; }
   const opt = r => `<option value="${state.rows.indexOf(r)}">${r.g.id} · ${r.g.seq} ${r.g.pam} · ${r.g.start}${r.g.strand} · ${r.tier}</option>`;
   const prevA = $('del-a') ? $('del-a').value : '', prevB = $('del-b') ? $('del-b').value : '';
   $('del-sel').innerHTML = `<div class="row"><div><label>${T('Guide on the left', 'Guía de la izquierda')}</label><select id="del-a">${rows.map(opt).join('')}</select></div><div><label>${T('Guide on the right', 'Guía de la derecha')}</label><select id="del-b">${rows.map(opt).join('')}</select></div></div>`;
   if (prevA) $('del-a').value = prevA; if (prevB) $('del-b').value = prevB; else if (rows.length > 1) $('del-b').selectedIndex = rows.length - 1;
+  const m1 = $('mx-a') ? $('mx-a').value : '', m2 = $('mx-b') ? $('mx-b').value : '';
+  $('mx-sel').innerHTML = `<div class="row"><div><label>${T('Guide 1 (first U6 promoter)', 'Guía 1 (primer promotor U6)')}</label><select id="mx-a">${rows.map(opt).join('')}</select></div><div><label>${T('Guide 2 (second U6 promoter)', 'Guía 2 (segundo promotor U6)')}</label><select id="mx-b">${rows.map(opt).join('')}</select></div></div>`;
+  if (m1) $('mx-a').value = m1; if (m2) $('mx-b').value = m2; else if (rows.length > 1) $('mx-b').selectedIndex = 1;
 }
+$('mx-go').onclick = () => {
+  const out = $('mx-out'); if (!$('mx-a')) { out.innerHTML = `<div class="note err">${T('Design guides first (Guides tab).', 'Diseña primero las guías (pestaña Guías).')}</div>`; return; }
+  try {
+    const a = state.rows[+$('mx-a').value].g, b = state.rows[+$('mx-b').value].g, pl = GL.multiplexPlan(a.seq, b.seq);
+    let h = `<section class="panel reveal in"><h2>${T('Four primers', 'Cuatro cebadores')} ${tagHtml('l')}</h2>`;
+    h += Object.entries(pl.primers).map(([k, v]) => seqLine(k, v, `${v.length} nt`)).join('');
+    h += `<div class="actions"><button class="btn ghost" id="mx-copy">${T('Copy order list', 'Copiar lista de pedido')}</button></div>`;
+    h += `<p class="small">${T('Template', 'Molde')}: ${esc(pl.template)} · ${T('product', 'producto')} ≈ <b>${pl.amplicon} bp</b> · ${T('BsaI overhangs', 'extremos BsaI')} ${pl.overhangs.join(' / ')}. ${esc(tx(pl.note))}</p>${warnList(pl.warnings.map(tx))}`;
+    h += `<div class="note">${tagHtml('l')} ${T('The primer layout was rebuilt from published sets of this scheme (it reproduces two of them exactly); the original supplementary table could not be read, and the template plasmid sequence is behind a login, so the map below is a schematic and there is no GenBank export.', 'La estructura de los cebadores se reconstruyó a partir de conjuntos publicados de este esquema (reproduce exactamente dos de ellos); no se pudo leer la tabla suplementaria original y la secuencia del plásmido molde está tras un login, así que el mapa es un esquema y no hay exportación GenBank.')}</div>`;
+    h += `<div class="actions">${gelBtn('gel-mx')}</div>${GL.multiplexMapSvg(pl)}</section>`;
+    h += `<section class="panel reveal in"><h2>${T('Golden Gate into the vector', 'Golden Gate en el vector')} ${tagHtml(pl.gg.verified ? 'v' : 'h')}</h2><pre>${esc(pl.gg.steps.map(tx).join('\n'))}</pre><p class="small">${esc(tx(pl.gg.source))}</p><p class="small">${T('Run the PCR first, clean it up, then use it as the insert (about 2:1 insert:vector, as in the Insert tab). The Plan-a-PCR tab can size the reaction with the two inner primers, F0 and R0.', 'Haz primero la PCR, límpiala y úsala como inserto (aprox. 2:1 inserto:vector, como en la pestaña Inserto). La pestaña Planificar PCR puede dimensionar la reacción con los dos cebadores internos, F0 y R0.')}</p></section>`;
+    out.innerHTML = h; observeReveal();
+    $('mx-copy').onclick = () => copyText(Object.entries(pl.primers).map(([k, v]) => `${k}_${a.id}_${b.id}\t${v}`).join('\n'));
+    $('gel-mx').onclick = () => viewInGel([{ label: T('cassette PCR', 'PCR casete'), sizes: [pl.amplicon] }]);
+  } catch (e) { $('mx-out').innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
+};
 function bandsFor(label, sizes) { return { label, sizes }; }
 $('ki-go').onclick = async () => {
   const out = $('ki-out'); if (!app.sel) { needGuide(out); return; }
@@ -546,9 +614,11 @@ $('del-go').onclick = async () => {
       h += `<h3>${T('Genotyping primers (flank both cuts)', 'Cebadores de genotipado (flanquean ambos cortes)')}</h3>` + seqLine('fwd', p.fwd.seq, `Tm ${p.fwd.tm.toFixed(1)}`) + seqLine('rev', p.rev.seq, `Tm ${p.rev.tm.toFixed(1)}`) +
         GL.gelLanesSvg([bandsFor(T('wild type', 'silvestre'), [o.wtBp]), bandsFor(T('heterozygote', 'heterocigoto'), [o.wtBp, o.deletedBp]), bandsFor(T('deletion', 'deleción'), [o.deletedBp])]) +
         `<p class="small">${T('Wild type', 'Silvestre')} ${o.wtBp} bp · ${T('deleted allele', 'alelo delecionado')} ≈ ${o.deletedBp} bp.</p>` +
+        gelBtn('gel-del') +
         GL.locusSvg({ len: hi - lo, offset1: ctxStart + lo, guides: [a, b].map(g => ({ start: g.start - ctxStart - lo, end: g.end - ctxStart + 1 - lo, strand: g.strand, tier: state.rows.find(r => r.g === g).tier, label: g.seq })), cut: null, primers: [{ start: p.fwd.start - lo, end: p.fwd.end - lo, strand: '+' }, { start: p.rev.start - lo, end: p.rev.end - lo, strand: '-' }], amplicon: [p.amplicon[0] - lo, p.amplicon[1] - lo] }) + warnList(p.warnings);
     } else h += `<div class="note">${T('No primer pair found around both cuts.', 'No se encontró pareja de cebadores alrededor de ambos cortes.')}</div>`;
     out.innerHTML = h + '</section>'; observeReveal();
+    if ($('gel-del') && d.options.length) $('gel-del').onclick = () => { const o = d.options[0]; viewInGel([{ label: T('wild type', 'silvestre'), sizes: [o.wtBp] }, { label: T('heterozyg.', 'heterocigoto'), sizes: [o.wtBp, o.deletedBp] }, { label: T('deletion', 'deleción'), sizes: [o.deletedBp] }]); };
   } catch (e) { out.innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
 };
 

@@ -5,7 +5,7 @@
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.8.1';
+  const VERSION = '0.9.0';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -837,6 +837,105 @@
     return { above: up.length ? up[up.length - 1] : null, below: dn.length ? dn[0] : null, exact: b.includes(bp) };
   }
 
+  // Pick marker and agarose % for a set of fragment sizes (bp). Prefers percentages with verified resolving ranges.
+  function suggestGel(sizes) {
+    const z = (sizes || []).map(Number).filter(n => Number.isFinite(n) && n >= 10 && n <= 100000);
+    if (!z.length) throw new Error('no valid fragment size (10 to 100000 bp) to put on a gel');
+    const mn = Math.min(...z), mx = Math.max(...z);
+    let pct = null, best = Infinity;
+    for (const k of ['1', '1.2', '0.8', '1.5', '2', '3']) {
+      const w = GEL_RES[k]; if (!w) continue;
+      const miss = Math.max(0, Math.log10(w[0]) - Math.log10(mn)) + Math.max(0, Math.log10(mx) - Math.log10(w[1]));
+      if (miss < best - 1e-9) { best = miss; pct = k; }
+    }
+    // tightest ladder that still spans the sizes (least unused range); if none spans them, the widest one
+    let ladder = null, cost = Infinity, widest = null, wr = 0;
+    for (const [k, L] of Object.entries(LADDERS)) {
+      const hi = Math.max(...L.bands), lo = Math.min(...L.bands), r = Math.log10(hi / lo);
+      if (r > wr) { wr = r; widest = k; }
+      if (hi >= mx && lo <= mn) { const c = r - Math.log10(mx / mn); if (c < cost) { cost = c; ladder = k; } }
+    }
+    ladder = ladder || widest;
+    return { ladder, pct: String(pct), allInWindow: best === 0 };
+  }
+  // Turn lanes into the text format of the gel tab ("name: size, size"), labels clean and at most 12 characters.
+  function gelLanesText(lanes) {
+    return lanes.map(l => {
+      const lab = String(l.label || 'lane').replace(/[:\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12) || 'lane';
+      const sz = [...new Set((l.sizes || []).map(n => Math.round(Number(n))).filter(n => n >= 10 && n <= 100000))].sort((a, b) => b - a);
+      if (!sz.length) throw new Error(`lane "${lab}" has no band between 10 and 100000 bp`);
+      return `${/^\d/.test(lab) ? 'n' + lab : lab}: ${sz.join(', ')}`.slice(0, 200);
+    }).join('\n');
+  }
+
+  /* ---------- printable protocol sheet (pure: returns structured sections, plain text and HTML) ---------- */
+  function protocolSheet(d) {
+    if (!d || !d.guide || !/^[ACGT]{20}$/.test(String(d.guide.seq || '').toUpperCase())) throw new Error('the protocol sheet needs a 20-nt guide sequence (A/C/G/T)');
+    const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const g = d.guide, S = [], num = (v, n = 1) => (Number.isFinite(+v) ? (+v).toFixed(n) : '?');
+    const L = ['sequence 5\'-' + g.seq.toUpperCase() + '-3\' + PAM ' + (g.pam || '?')];
+    if (g.locus) L.push('locus ' + g.locus);
+    L.push('tier ' + (g.tier || '?') + ' · design score ' + (g.designScore ?? '?') + (g.specificity != null ? ' · specificity ' + num(g.specificity, 0) : ''));
+    if (g.rflp && g.rflp.length) L.push('cut-site loss detectable with: ' + g.rflp.join(', '));
+    S.push({ h: 'Guide', lines: L });
+    if (d.oligos) {
+      const o = d.oligos, ol = ['forward 5\'-' + o.forward + '-3\'', 'reverse 5\'-' + o.reverse + '-3\''];
+      if (o.inserted) ol.push('protospacer as transcribed: ' + o.inserted);
+      if (d.vector && d.vector.name) ol.push('vector: ' + d.vector.name + (d.vector.enzyme ? ' (' + d.vector.enzyme + ')' : ''));
+      S.push({ h: 'Oligos to order (guide cloning)', lines: ol });
+    }
+    if (d.gg) S.push({ h: 'Golden Gate programme (' + (d.gg.verified ? 'verified' : 'heuristic: not from a verified protocol') + ')', lines: d.gg.steps.concat(d.gg.source ? ['source: ' + d.gg.source] : []) });
+    const a = d.assay;
+    if (a && a.pair) {
+      const pl = ['polymerase ' + (a.polymerase || '?'), 'fwd 5\'-' + a.pair.fwd.seq + '-3\' · Tm ' + num(a.pair.fwd.tm) + ' °C · GC ' + num(100 * a.pair.fwd.gc, 0) + '%',
+        'rev 5\'-' + a.pair.rev.seq + '-3\' · Tm ' + num(a.pair.rev.tm) + ' °C · GC ' + num(100 * a.pair.rev.gc, 0) + '%', 'amplicon ' + a.ampliconBp + ' bp'];
+      S.push({ h: 'Genotyping PCR', lines: pl.concat(a.pcr && a.pcr.steps ? a.pcr.steps : [], (a.pcr && a.pcr.warnings || []).map(w => 'warning: ' + w)) });
+      if (a.chosen) {
+        const c = a.chosen, hz = [...c.wt, ...c.edited].sort((x, y) => y - x);
+        S.push({ h: 'Digest of the PCR product', lines: [c.enzyme.name + ' (site ' + c.enzyme.site + ') spans the Cas9 cut', 'incubate at ' + c.enzyme.temp + ' °C' + (c.enzyme.temp !== 37 ? ' (not 37 °C)' : ' (usual value: confirm it on the product sheet)'),
+          'wild type: ' + c.wt.join(' + ') + ' bp', 'heterozygote: ' + hz.join(' + ') + ' bp', 'edited (site lost): ' + c.edited.join(' + ') + ' bp'] });
+      } else S.push({ h: 'Digest of the PCR product', lines: ['no enzyme gives a clean digest for this guide: genotype the amplicon by sequencing'] });
+    } else S.push({ h: 'Genotyping PCR', lines: ['not available (no primer pair or the assay was not computed)'] });
+    const foot = 'Made with Kerf' + (d.version ? ' v' + d.version : '') + (d.date ? ' · ' + d.date : '') + '. Sizes are simulated: confirm edited plants by sequencing. Temperatures marked "usual value" or "heuristic" are not verified.';
+    const title = 'Protocol sheet · guide ' + (g.id || g.seq.toUpperCase());
+    const text = [title, ''].concat(...S.map(x => ['== ' + x.h + ' ==', ...x.lines, ''])).concat(foot).join('\n');
+    const html = '<h1>' + esc(title) + '</h1>' + S.map(x => '<h2>' + esc(x.h) + '</h2><ul>' + x.lines.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>').join('') + '<p class="foot">' + esc(foot) + '</p>';
+    return { title, sections: S, text, html, foot };
+  }
+
+  /* ---------- two guides in one vector (Xing et al. 2014, BMC Plant Biol 14:327) ----------
+     PCR on pCBC-DT1T2 (Addgene #50590, dicots) with four primers, then BsaI Golden Gate into a BsaI vector with ATTG/GTTT overhangs
+     (pHEE401E, pKSE401, pHSE401 type). Primer layout reconstructed from published sets of the same scheme (BRI1, HSP23.5, SHMT9, ObDMR1 papers),
+     not read from the original supplementary table: the free base after GGTCTC differs between papers and does not matter (BsaI cuts after it). */
+  const MX = { template: 'pCBC-DT1T2 (Addgene #50590, dicots; pCBC-MT1T2 for monocots)', ampliconNominal: 626, overhangL: 'ATTG', overhangR: 'GTTT',
+    scaffold: 'GTTTTAGAGCTAGAAATAGC', u629: 'AATCTCTTAGTCGACTCTAC' };
+  function multiplexPrimers(n1, n2) {
+    const ok = x => /^[ACGT]{15,25}$/.test(x);
+    if (!ok(n1) || !ok(n2)) throw new Error('each target needs 15-25 nt of A/C/G/T');
+    const r2 = revcomp(n2);
+    return { 'DT1-BsF': 'ATATATGGTCTCGATTG' + n1 + 'GTT', 'DT1-F0': 'TG' + n1 + MX.scaffold, 'DT2-R0': 'AAC' + r2 + MX.u629, 'DT2-BsR': 'ATTATTGGTCTCGAAAC' + r2 + 'AA' };
+  }
+  function multiplexPlan(g1, g2) {
+    const clean = (x, nm) => { const v = String(x || '').toUpperCase(); if (!/^[ACGT]{20}$/.test(v)) throw new Error(nm + ' must be a 20-nt guide of A/C/G/T'); return v; };
+    const a = clean(g1, 'guide 1'), b = clean(g2, 'guide 2');
+    if (a === b) throw new Error('guide 1 and guide 2 are the same sequence: choose two different guides');
+    const n1 = a.slice(1), n2 = b, w = [];
+    if (a[0] !== 'G') w.push('guide 1 starts with ' + a[0] + ': the vector\'s ATTG supplies the first G, so the first base is replaced by G (as in the single-guide oligos)');
+    if (b[0] !== 'G') w.push('guide 2 starts with ' + b[0] + ': it is transcribed from the second U6 promoter; a 5\' G is the usual choice (heuristic, not verified for this promoter)');
+    for (const [nm, x] of [['guide 1', n1], ['guide 2', n2]]) if (/GGTCTC|GAGACC/.test(x)) w.push(nm + ' contains a BsaI site (GGTCTC): BsaI would cut inside the cassette');
+    const pr = multiplexPrimers(n1, n2), prog = ggProgram('BsaI', 1);
+    return { primers: pr, payload: { n1, n2 }, amplicon: MX.ampliconNominal, template: MX.template, overhangs: [MX.overhangL, MX.overhangR], gg: prog, warnings: w,
+      note: 'Product size is the ~626 bp reported for this primer set with BsaI vectors (two papers); it moves by a few nt with the target lengths. The mix uses two outer primers (BsF, BsR) and two inner ones (F0, R0) that carry the targets.' };
+  }
+  // schematic, not to scale: the template sequence is not public without a login, so the cassette is drawn as parts
+  function multiplexMapSvg(plan) {
+    const parts = [['vector', 'var(--muted,#888)'], ['ATTG', '#6b7'], ['guide 1', '#e9a23b'], ['scaffold', '#4a8'], ['U6-26 term.', '#889'], ['U6-29 promoter', '#6b7'], ['guide 2', '#e9a23b'], ['GTTT', '#6b7'], ['vector', 'var(--muted,#888)']];
+    const w = [80, 50, 90, 80, 90, 120, 90, 50, 80], gap = 3; let x = 8, s = '';
+    parts.forEach((p, i) => { s += `<rect x="${x}" y="24" width="${w[i]}" height="34" rx="6" fill="${p[1]}" opacity=".85"/><text x="${x + w[i] / 2}" y="46" text-anchor="middle" font-size="11" fill="#fff" font-family="system-ui,sans-serif">${p[0]}</text>`; x += w[i] + gap; });
+    const bs = `<text x="8" y="14" font-size="11" fill="currentColor" font-family="system-ui,sans-serif">BsaI Golden Gate: cassette ≈ ${plan.amplicon} bp (not to scale)</text>`;
+    return `<svg viewBox="0 0 ${x + 8} 72" width="100%" role="img" aria-label="Two-guide cassette">${bs}${s}</svg>`;
+  }
+
   /* ---------- gene lookup by name (Ensembl REST; works only where the browser may call rest.ensembl.org) ---------- */
   const ENSEMBL = 'https://rest.ensembl.org';
   const PLANT_SPECIES = ['arabidopsis_thaliana', 'oryza_sativa', 'solanum_lycopersicum', 'zea_mays', 'glycine_max', 'hordeum_vulgare', 'triticum_aestivum', 'brassica_napus'];
@@ -967,5 +1066,5 @@
     classify, explain, sortKey, cmpArr, TIER_ORDER, ENZYMES, findSites, fragments, spanningEnzymes, cutAfter, cutIndex, PRESETS, designOligos, TYPE_IIS, scanSlot, slotOk,
     vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, primerHits, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
     GG, ggProgram, pmolOf, ngOf, ggCalc, internalSites, ggPrimers, slotGeometry, simulateGG, pcrProducts, colonyPcr, digestSizes, deletionPlan, knockinPlan, ADVICE, cdsInfo,
-    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelLayout, gelMarkerSvg, bracket, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
+    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelLayout, gelMarkerSvg, bracket, suggestGel, gelLanesText, protocolSheet, multiplexPrimers, multiplexPlan, multiplexMapSvg, MX, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
 });

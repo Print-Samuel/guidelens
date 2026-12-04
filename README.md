@@ -127,6 +127,15 @@ are allowed), so you can compare the colony-PCR band of the right clone with the
 
 Limits: it reads overhangs, it does not design multi-guide arrays; `ispcr` models exact 3' matches only.
 
+## v0.9.0: gel links, protocol sheet, two guides in one vector
+
+- **View on gel.** The genotyping assay, the colony PCR and the deletion plan each have a "View on gel" button. It fills the gel simulator with the expected lanes (wild type, heterozygote, edited), picks the tightest marker that spans the bands and the agarose % that resolves them best (preferring the percentages whose range is verified), and draws it. If no agarose % resolves every band it says so.
+- **Protocol sheet.** In a guide's detail, "Protocol sheet" opens a printable page: guide, oligos, Golden Gate programme, genotyping primers, PCR programme, digest (enzyme, temperature, expected sizes) and the expected gel. Print, or copy it as plain text if the viewer blocks printing. Each programme says whether it is verified or heuristic.
+- **Two guides, one vector (Insert tab).** Four-primer PCR on pCBC-DT1T2 (Xing et al. 2014, BMC Plant Biol 14:327) followed by BsaI Golden Gate into a vector with ATTG/GTTT overhangs (pHEE401E, pKSE401, pHSE401 type).
+  - **What is verified:** the primer layout reproduces, base for base, two published four-primer sets (a PLOS ONE 2021 sweet-basil paper and a UMass thesis); the free base after GGTCTC in DT2-BsR differs between papers and does not affect cutting. The ~626 bp product is the size reported in two papers for this primer set.
+  - **What is not:** the original supplementary primer table could not be read, and the template sequence is behind an Addgene login, so the cassette map is a schematic and there is no GenBank export for this mode. Primer concentrations are not given because no verified source was found. Only the first-U6 / second-U6 pairing for two guides is implemented (three or more guides use other templates).
+- Tests: `tests/e2e_gel_links.py`, `tests/e2e_sheet.py`, `tests/e2e_multiplex.py` and new core checks in `web/lab_check.js`.
+
 ## Look and feel (v0.8.0)
 
 Blue stays the main accent and green (a plant leaf) is the second one: step numbers, alternate icons, the live badge, focus and hover tints, sample bands in the gel. The home page now moves: an animated DNA helix with a scanning line, a drifting gradient background, a ticker of the enzymes the page knows, a glow that follows the cursor on cards, staggered reveal on scroll, a travelling line over the weekly steps, and bands that migrate down the gel when it is drawn. Everything respects `prefers-reduced-motion` (animations off, content visible), and the helix stops drawing when the tab is hidden or you leave the home view.
