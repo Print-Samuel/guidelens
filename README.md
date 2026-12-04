@@ -14,7 +14,7 @@ It is an educational and portfolio project. It is not a replacement for establis
 4. [Command line](#command-line)
 5. [How guides are ranked](#how-guides-are-ranked)
 6. [What is verified and what is not](#what-is-verified-and-what-is-not)
-7. [What it does not do](#what-it-does-not-do) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md) · [Licence](#licence)
+7. [Feedback and authorship](#feedback-bugs-and-authorship) · [What it does not do](#what-it-does-not-do) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md) · [Licence](#licence)
 
 ## Quick start
 
@@ -215,6 +215,11 @@ blocks (a site with at most `k` mismatches must match one block exactly) and com
 - The design score has not been validated against measured cutting efficiency, and the digest-genotyping assay has not been tested at the bench.
 
 These are starting points for a lab, not validated protocols.
+
+## Feedback, bugs and authorship
+
+- **Suggestions and bug reports:** in the page, *About → Suggestions and bug reports* (or the link in the footer) opens a pre-filled GitHub issue with the Kerf version, language, browser and current tab. Your sequences are never added. You can also [open an issue](https://github.com/Print-Samuel/kerf/issues/new/choose) directly; there are templates for bugs, suggestions and "a value or protocol looks wrong" (please link the manufacturer's page or the paper).
+- **Authorship:** Kerf is © 2026 Samuel Ubiedo Cerqueira. The page carries a faint watermark, a credit in the footer, `author`/`generator` meta tags, and every report, GenBank export and gel image says it was made with Kerf and links to this repository. Source files start with a copyright line. These marks make the origin visible; they do not stop anyone from reading the code, and what others may do with it is set by the [licence](LICENSE).
 
 ## What it does not do
 

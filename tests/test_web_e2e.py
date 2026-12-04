@@ -73,7 +73,17 @@ def test_no_lab_identifiers_in_repo():
     root = pathlib.Path(__file__).resolve().parent.parent
     hits = []
     for f in root.rglob("*"):
-        if f.is_file() and ".git" not in f.parts and f.suffix in {".py", ".js", ".html", ".md", ".csv", ".fa", ".css", ".toml", ".txt"} and f.name != "test_web_e2e.py" and f.name != "e2e_examples.py":
+        if f.is_file() and ".git" not in f.parts and f.suffix in {".py", ".js", ".html", ".md", ".csv", ".fa", ".css", ".toml", ".txt"} and f.name not in {"test_web_e2e.py", "e2e_examples.py", "e2e_brand.py"}:
             if "IMF" in f.read_text(errors="ignore"):
                 hits.append(str(f.relative_to(root)))
     assert not hits, hits
+
+
+def test_web_brand_and_feedback():
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_brand.py")], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if l.startswith("FAIL")) or r.stderr[-800:]
+
+
+def test_web_no_spanish_in_english_mode():
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "scan_en.py")], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout[-1500:]

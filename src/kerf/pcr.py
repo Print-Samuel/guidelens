@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file.
 """Phase 2: primer melting temperature and a PCR programme for a chosen polymerase.
 
 Tm: SantaLucia 1998 unified nearest-neighbour parameters (PNAS 95:1460), salt correction on the

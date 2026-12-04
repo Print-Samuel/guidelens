@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file.
 """Restriction enzymes used to genotype Cas9 edits by PCR + digestion.
 
 A Cas9 cut is repaired with small insertions/deletions that usually destroy a restriction site lying

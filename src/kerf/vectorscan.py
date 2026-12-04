@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file.
 """Read the Golden Gate cloning slot of a vector straight from its sequence.
 
 Instead of trusting a hard-coded preset, give kerf the vector FASTA (for example exported from

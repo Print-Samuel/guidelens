@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file. */
 /* Kerf: sober, corporate-technical theme */
 :root{--bg:#ffffff;--paper:#ffffff;--ink:#161a1d;--muted:#5b646d;--line:#dfe3e8;--soft:#f4f6f8;--accent:#1d4ed8;--accent2:#eaf0fd;--leaf:#15803d;--leaf2:#e7f6ee;--gelleaf:#5fd39a;--sun:#b7791f;--clay:#b4532a;--good:#1a7f4b;--warn:#9a6700;--bad:#c0332b;--shadow:none;--gelbg:#14181c;--gelband:#8fb4ff;--gelink:#cbd5e1;--radius:6px;--mono:ui-monospace,"SF Mono",Consolas,monospace;--serif:inherit;
  --fg:var(--ink);--card:var(--paper)}
@@ -309,3 +310,11 @@ html[data-theme="dark"] .ddp{box-shadow:0 14px 40px rgba(0,0,0,.55),0 2px 6px rg
 .stb svg{pointer-events:none}
 @media (prefers-reduced-motion:reduce){.ddp,.ddc,.ddb,.stp,.stb,.ddi{transition:none!important}}
 @media (max-width:700px){.ddi{padding:11px 10px}.stb{width:40px}}
+
+/* ---------- watermark and feedback ---------- */
+.wm{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:900;opacity:.035}
+.wm text{fill:var(--ink)}
+html[data-theme="dark"] .wm{opacity:.05}
+@media print{.wm{opacity:.06}}
+footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}footer a:hover{color:var(--accent)}
+#feedback{scroll-margin-top:80px}

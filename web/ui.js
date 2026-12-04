@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file. */
 /* Kerf UI layer: custom dropdowns, number steppers and a species combobox.
    The native <select>/<input> stay in the DOM (visually hidden or restyled), so value, events,
    disabled and programmatic changes keep working for the rest of the app. */

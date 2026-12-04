@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file.
 """Genotyping assay planner: flanking primers + restriction digest that tells wild type from edited.
 
 Idea: Cas9 cuts 3 bp from the PAM. If a restriction site spans that cut, small indels destroy it, so
@@ -12,6 +13,7 @@ from dataclasses import dataclass, field
 from html import escape
 from typing import Dict, List, Optional, Tuple
 
+from . import __version__
 from .enzymes import ENZYMES, Enzyme, cut_positions, find_sites, fragments, spanning_enzymes
 from .fasta import revcomp
 from .pcr import PcrPlan, format_plan, plan_pcr, tm_nn
@@ -287,6 +289,6 @@ def write_assay_html(assays: List[Assay], path: str) -> None:
             "band positions are on a log scale and the marker is illustrative, not a commercial ladder. Indels that keep or recreate the "
             "site, or large deletions that remove a primer, give other patterns. Confirm edited plants by Sanger sequencing. "
             "Primer checks look for exact copies only (no mismatched binding sites, no in-silico PCR across the genome).</div>"
-            f"{body}</body></html>")
+            f"{body}<p class='foot' style='color:#667;font-size:12px'>Made with Kerf v{__version__} (github.com/Print-Samuel/kerf), &copy; 2026 Samuel Ubiedo Cerqueira.</p></body></html>")
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(html)

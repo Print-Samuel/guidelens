@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file.
 """Render ranked guides as a self-contained HTML report or a TSV."""
 from __future__ import annotations
 
@@ -89,5 +90,5 @@ CRISPOR or CHOPCHOP) before ordering oligos.</div>
 <div class="summary">{cards}</div>
 <div class="scroll"><table><thead><tr><th>Tier</th><th>Guide (5'&rarr;3') and PAM</th><th>Locus</th><th>GC</th>
 <th>Design</th><th>Specificity</th><th>Off-targets</th><th>Digest genotyping</th><th>Notes</th></tr></thead>
-<tbody>{''.join(body)}</tbody></table></div></body></html>"""
+<tbody>{''.join(body)}</tbody></table></div><p class="foot" style="color:#667;font-size:12px;margin-top:24px">Made with Kerf v{__version__} (github.com/Print-Samuel/kerf), &copy; 2026 Samuel Ubiedo Cerqueira.</p></body></html>"""
     Path(path).write_text(html, encoding="utf-8")

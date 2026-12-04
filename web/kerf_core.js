@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file. */
 /* kerf core: a line-by-line port of the Python package so the web page gives the same results.
    Pure functions, no DOM. Works in the browser (window.GL) and in Node (module.exports). */
 (function (root, factory) {
@@ -6,6 +7,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const VERSION = '0.11.1';
+  const PROVENANCE = { name: 'Kerf', author: 'Samuel Ubiedo Cerqueira', year: 2026, repo: 'https://github.com/Print-Samuel/kerf' };
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -777,6 +779,7 @@
       for (const b of l.sizes) { s += `<g class="band" style="animation-delay:${(d += 0.08).toFixed(2)}s"><rect x="${x}" y="${y(b) - 2.5}" width="48" height="5" rx="2.5" fill="var(--gelband)"/><text x="${x + 52}" y="${y(b) + 3.5}" font-size="9.5" fill="var(--gelink)">${b}</text></g>`; }
       if (!l.sizes.length) s += `<text x="${x + 24}" y="${top + h / 2}" text-anchor="middle" font-size="10" fill="var(--gelink)" opacity=".6">no band</text>`;
     });
+    s += `<text x="${W - 8}" y="${H - 7}" text-anchor="end" font-size="8.5" fill="var(--gelink)" opacity=".38">kerf · github.com/Print-Samuel/kerf</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" class="gel2" role="img" aria-label="simulated gel">${s}</svg>`;
   }
 
@@ -828,6 +831,7 @@
       s += `<text x="${x + 24}" y="14" text-anchor="middle" font-size="10.5" fill="var(--gelink)">${l.label}</text><rect x="${x}" y="${top - 8}" width="48" height="6" rx="2" fill="var(--gelink)" opacity=".18"/>`;
       for (const b of l.sizes) s += `<g class="band" style="animation-delay:${(d += 0.08).toFixed(2)}s"><rect x="${x}" y="${(y(b) - 2.5).toFixed(1)}" width="48" height="5" rx="2.5" fill="var(--gelleaf,#5fd39a)"/><text x="${x + 52}" y="${(y(b) + 3.5).toFixed(1)}" font-size="9.5" fill="var(--gelink)">${b}</text></g>`;
     });
+    s += `<text x="${W - 8}" y="${H - 7}" text-anchor="end" font-size="8.5" fill="var(--gelink)" opacity=".38">kerf · github.com/Print-Samuel/kerf</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" class="gel2" role="img" aria-label="gel with ${L.name}">${s}</svg>`;
   }
   // Which marker bands bracket a fragment (for the "runs between" line)
@@ -937,7 +941,7 @@
     } else S.push({ h: 'Genotyping PCR', lines: ['not available (no primer pair or the assay was not computed)'] });
     if (d.isp) { const r = d.isp; S.push({ h: 'In silico PCR on the loaded genome', lines: [r.say, 'settings: up to ' + r.settings.maxMM + ' mismatches, exact 3\' end of ' + r.settings.strict3 + ' nt, products up to ' + r.settings.maxSize + ' bp', 'binding sites: fwd ' + r.sitesFwd.length + ', rev ' + r.sitesRev.length].concat(r.products.slice(0, 8).map(x => (x.intended ? 'product ' : 'extra ') + x.size + ' bp, ' + x.mm + ' mm, ' + x.chrom + ':' + x.start + '-' + x.end)) }); }
     if (d.multiplex) { const m = d.multiplex; S.push({ h: 'Two guides in one vector (multiplex)', lines: ['template: ' + m.template, 'product about ' + m.amplicon + ' bp; BsaI overhangs ' + m.overhangs.join(' / ')].concat(Object.entries(m.primers).map(([k, v]) => k + ' 5\'-' + v + '-3\''), m.warnings.map(w => 'warning: ' + w), ['primer layout rebuilt from published sets of this scheme; template sequence not checked']) }); }
-    const foot = 'Made with Kerf' + (d.version ? ' v' + d.version : '') + (d.date ? ' · ' + d.date : '') + '. Sizes are simulated: confirm edited plants by sequencing. Temperatures marked "usual value" or "heuristic" are not verified.';
+    const foot = 'Made with Kerf' + (d.version ? ' v' + d.version : '') + (d.date ? ' · ' + d.date : '') + ' (github.com/Print-Samuel/kerf, © 2026 Samuel Ubiedo Cerqueira). Sizes are simulated: confirm edited plants by sequencing. Temperatures marked "usual value" or "heuristic" are not verified.';
     const title = 'Editing report · guide ' + (g.id || g.seq.toUpperCase());
     const tr = typeof d.tr === 'function' ? d.tr : null;
     if (tr) { S.forEach(x => { x.h = tr(x.h); x.lines = x.lines.map(tr); }); }
@@ -1220,7 +1224,8 @@
     const date = `${String(d.getDate()).padStart(2, '0')}-${months[d.getMonth()]}-${d.getFullYear()}`;
     let s = `LOCUS       ${name.padEnd(20)} ${String(n).padStart(7)} bp    DNA     ${o.circular === false ? 'linear  ' : 'circular'} SYN ${date}\n`;
     s += `DEFINITION  ${o.definition || 'Simulated construct.'}\nACCESSION   .\nVERSION     .\nKEYWORDS    .\nSOURCE      synthetic construct\n  ORGANISM  synthetic construct\n            other sequences; artificial sequences.\n`;
-    if (o.comment) for (const [i, l] of o.comment.split('\n').entries()) s += (i ? '            ' : 'COMMENT     ') + l + '\n';
+    const cm = (o.comment ? o.comment + '\n' : '') + `Made with Kerf v${VERSION} (${PROVENANCE.repo}), (c) ${PROVENANCE.year} ${PROVENANCE.author}.`;
+    for (const [i, l] of cm.split('\n').entries()) s += (i ? '            ' : 'COMMENT     ') + l + '\n';
     s += 'FEATURES             Location/Qualifiers\n';
     const q = (k, v) => `                     /${k}="${String(v).replace(/"/g, "'")}"\n`;
     s += `     ${'source'.padEnd(16)}1..${n}\n` + q('organism', 'synthetic construct') + q('mol_type', 'other DNA');
@@ -1273,7 +1278,7 @@
     return `<svg viewBox="0 0 ${W} ${axisY + 74 + extra}" class="locus" role="img" aria-label="locus map">${s}</svg>`;
   }
 
-  return { VERSION, revcomp, gcFraction, parseFasta, cleanSequence, hasHairpin, designScore, findGuides, locus, WEIGHTS, mitSiteScore, specificity, scanGenome, summarise,
+  return { VERSION, PROVENANCE, revcomp, gcFraction, parseFasta, cleanSequence, hasHairpin, designScore, findGuides, locus, WEIGHTS, mitSiteScore, specificity, scanGenome, summarise,
     classify, explain, sortKey, cmpArr, TIER_ORDER, ENZYMES, findSites, fragments, spanningEnzymes, cutAfter, cutIndex, PRESETS, designOligos, TYPE_IIS, scanSlot, slotOk,
     vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, primerHits, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
     GG, ggProgram, pmolOf, ngOf, ggCalc, internalSites, ggPrimers, slotGeometry, simulateGG, pcrProducts, colonyPcr, digestSizes, deletionPlan, knockinPlan, ADVICE, cdsInfo,

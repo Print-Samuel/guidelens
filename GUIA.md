@@ -124,3 +124,8 @@ trae: cópialas de tu propio mapa. Comprobado leyendo el archivo de vuelta (secu
 ## Ejemplos sintéticos
 
 Todos los ejemplos de Kerf son inventados (genoma de ejemplo, vector de 2 kb con hueco BsaI, cebadores `oDEMO_001`…`004`, carriles de gel). No proceden de ningún laboratorio ni plásmido real. Están en `data/` y `examples/`, y en la web hay un botón *Cargar un ejemplo* en las pestañas Guías, Cebadores, PCR y Gel.
+
+
+## Sugerencias y errores
+
+En la web: pestaña *Info* → *Sugerencias e informes de errores* (o el enlace del pie de página). Abre una incidencia de GitHub ya rellenada con la versión, el idioma, el navegador y la pestaña; nunca se añaden tus secuencias. También puedes abrir una incidencia directamente en el repositorio. Kerf es © 2026 Samuel Ubiedo Cerqueira: la página lleva una marca de agua discreta y los informes, los archivos GenBank y las imágenes de gel indican que están hechos con Kerf.

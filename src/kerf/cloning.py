@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file.
 """Phase 1: turn a protospacer into the two oligos to order for a given cloning vector.
 
 Only pHEE401E has been checked against a published protocol (Bio-protocol prep2280, Wang et al. 2015).

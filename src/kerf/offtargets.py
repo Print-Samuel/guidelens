@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file.
 """PAM-aware off-target search with the position-weighted MIT score of Hsu et al. (2013).
 
 Search: a whole-genome pass over every NGG site on both strands. Candidate guides are indexed by

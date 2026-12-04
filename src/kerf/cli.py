@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file.
 """Command line: design and rank SpCas9 guides for a region or sequence of a plant genome."""
 from __future__ import annotations
 

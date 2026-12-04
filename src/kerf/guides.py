@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file.
 """Find SpCas9 candidate guides (20-nt protospacer followed by an NGG PAM) on both strands."""
 from __future__ import annotations
 

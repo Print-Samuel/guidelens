@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file. */
 const EXAMPLE_GENOME = `__EXAMPLE_GENOME__`;
 const EXAMPLE_VECTOR = `__EXAMPLE_VECTOR__`;
 // Synthetic demo primers: two pairs that anneal on the invented example genome (chr1 ~1100-1680 and ~3000-3570).
@@ -88,7 +89,7 @@ ES_FIX.push(
   [/^settings: up to (\d+) mismatches, exact 3' end of (\d+) nt, products up to (\d+) bp$/, 'ajustes: hasta $1 mismatches, extremo 3\' exacto de $2 nt, productos de hasta $3 pb'],
   [/^binding sites: fwd (\d+), rev (\d+)$/, 'sitios de unión: directo $1, inverso $2'],
   [/^no enzyme gives a clean digest for this guide: genotype the amplicon by sequencing$/, 'ninguna enzima da una digestión limpia para esta guía: genotipa el amplicón por secuenciación'],
-  [/^Made with Kerf( v[\d.]+)?( · [\d-]+)?\. Sizes are simulated: confirm edited plants by sequencing\. Temperatures marked "usual value" or "heuristic" are not verified\./, 'Hecho con Kerf$1$2. Los tamaños son simulados: confirma las plantas editadas por secuenciación. Las temperaturas marcadas como «valor habitual» o «heurístico» no están verificadas.'],
+  [/^Made with Kerf( v[\d.]+)?( · [\d-]+)?( \(github\.com\/Print-Samuel\/kerf, © 2026 [^)]+\))?\. Sizes are simulated: confirm edited plants by sequencing\. Temperatures marked "usual value" or "heuristic" are not verified\./, 'Hecho con Kerf$1$2$3. Los tamaños son simulados: confirma las plantas editadas por secuenciación. Las temperaturas marcadas como «valor habitual» o «heurístico» no están verificadas.'],
   [/^Editing report · guide /, 'Informe de edición · guía '],
   [/^Golden Gate programme \(verified\)$/, 'Programa Golden Gate (verificado)'],
   [/^Golden Gate programme \(heuristic: not from a verified protocol\)$/, 'Programa Golden Gate (heurístico: no procede de un protocolo verificado)'],
@@ -120,6 +121,7 @@ function setLang(l) {
   document.querySelectorAll('option[data-en]').forEach(el => { el.textContent = el.getAttribute('data-' + l); });
   if (typeof renderRoute === 'function') { renderRoute(); refreshInsert(); refreshPrimers(); renderUniversal(); }
   try { stageTexts(); $('g-sp').dispatchEvent(new Event('input')); } catch (e) { /* page still loading */ }
+  try { renderSupport(); updateVector(); } catch (e) { /* page still loading */ }
   startCounters(true);
 }
 $('l-en').onclick = () => setLang('en'); $('l-es').onclick = () => setLang('es');
@@ -528,12 +530,13 @@ $('pj-import').onchange = async e => {
   } catch (err) { m.innerHTML = `<div class="note err">${esc(tx(err.message))}</div>`; }
 };
 const SUPPORT = { repo: 'https://github.com/Print-Samuel/kerf', sponsors: '', kofi: 'https://ko-fi.com/kerf_crispr', other: '' };
-(function () {
+function renderSupport() {
   const L = [`<a class="btn" href="${SUPPORT.repo}" target="_blank" rel="noopener">★ ${T('Star on GitHub', 'Dar una estrella en GitHub')}</a>`];
   if (SUPPORT.sponsors) L.push(`<a class="btn ghost" href="${SUPPORT.sponsors}" target="_blank" rel="noopener">${T('Sponsor on GitHub', 'Patrocinar en GitHub')}</a>`);
   if (SUPPORT.kofi) L.push(`<a class="btn ghost" href="${SUPPORT.kofi}" target="_blank" rel="noopener">${T('Leave a tip', 'Dejar una propina')}</a>`);
   $('support-links').innerHTML = L.join(' ');
-})();
+}
+renderSupport();
 /* ---------- guide detail ---------- */
 const app = { sel: null, pasteVec: '' };
 async function ctxFor(gs) {
@@ -1077,3 +1080,18 @@ window.addEventListener('dragover', e => e.preventDefault()); window.addEventLis
 
 
 $('p-isp-ui').innerHTML = ispControls('isp-p'); ispBind('isp-p', () => ({ fwd: $('pf').value, rev: $('pr').value, fwdTail: +$('pft').value || 0, revTail: +$('prt').value || 0 }));
+
+/* ---- suggestions / bug reports: pre-filled GitHub issue, no data leaves the page until the user clicks ---- */
+function fbCompose() {
+  const type = $('fb-type').value, label = { bug: 'bug', idea: 'enhancement', data: 'data', question: 'question' }[type];
+  const kind = { bug: 'Bug', idea: 'Suggestion', data: 'Value or protocol looks wrong', question: 'Question' }[type];
+  const view = (document.querySelector('.view.on') || {}).id || '';
+  const title = ($('fb-title').value.trim() || kind).slice(0, 120);
+  const env = `\n\n---\nKerf v${GL.VERSION} · language: ${lang} · tab: ${view.replace('view-', '')} · ${navigator.userAgent}\nNo sequences are included in this report.`;
+  const body = ($('fb-body').value.trim() || '(describe it here)').slice(0, 3000) + env;
+  const url = `${GL.PROVENANCE.repo}/issues/new?labels=${encodeURIComponent(label)}&title=${encodeURIComponent('[' + kind + '] ' + title)}&body=${encodeURIComponent(body.slice(0, 5500))}`;
+  return { title: '[' + kind + '] ' + title, body, url };
+}
+$('fb-go').onclick = () => { const r = fbCompose(); window.open(r.url, '_blank', 'noopener'); $('fb-note').textContent = T('Opened GitHub in a new tab: press "Submit new issue" there. If nothing opened, use "Copy as text".', 'Se ha abierto GitHub en otra pestaña: pulsa "Submit new issue" allí. Si no se abrió nada, usa "Copiar como texto".'); };
+$('fb-copy').onclick = async () => { const r = fbCompose(); const txt = r.title + '\n\n' + r.body; try { await navigator.clipboard.writeText(txt); $('fb-note').textContent = T('Copied.', 'Copiado.'); } catch (e) { $('fb-body').value = txt; $('fb-note').textContent = T('Could not use the clipboard: the text is in the box, copy it from there.', 'No se pudo usar el portapapeles: el texto está en la caja, cópialo de ahí.'); } };
+$('foot-fb').onclick = e => { e.preventDefault(); go('about'); setTimeout(() => $('feedback').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Samuel Ubiedo Cerqueira. Kerf: https://github.com/Print-Samuel/kerf. Licensed under the licence in the repository's LICENSE file.
 """Transparent design rules for a guide, each with the reason it was applied.
 
 These are hand-written design heuristics, not a trained model. They say a guide is easy or
