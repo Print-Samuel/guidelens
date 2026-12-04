@@ -88,7 +88,7 @@ with sync_playwright() as p:
     expect_err('gel: no numbers',errtext('#gel-out'),'no valid size')
     fresh(); view('gel'); pg.click('#gel-go'); pg.wait_for_timeout(600)
     rec('gel: default renders svg', pg.locator('#gel-out svg').count()==1)
-    for k in ['gr1k','gr1kplus','inv100','prom100','gr100']:
+    for k in ['gr1k','gr1kplus','inv100','prom100','gr100','gr50','inv1kplus']:
         for pc in ['0.8','1','1.2','1.5','2','3']:
             pg.select_option('#gel-ladder',k); pg.select_option('#gel-pct',pc)
         rec(f'gel: ladder {k} all %', pg.locator('#gel-out svg').count()==1)

@@ -123,6 +123,10 @@ G.fetchGene('at1g01040', 'arabidopsis_thaliana', 500, mock).then(res => {
   eq(GL.LADDERS.gr1k.bands.length, 14, 'GeneRuler 1 kb has 14 bands');
   eq(GL.LADDERS.gr1kplus.bands.length, 15, 'GeneRuler 1 kb Plus has 15 bands');
   eq(GL.LADDERS.inv100.bands.length, 13, 'Invitrogen 100 bp has 13 bands');
+  eq(GL.LADDERS.gr50.bands.length, 13, 'GeneRuler 50 bp has 13 bands');
+  eq(GL.LADDERS.inv1kplus.bands.length, 18, 'Invitrogen 1 Kb Plus has 18 bands');
+  eq(GL.LADDERS.gr100.bands.length, 10, 'GeneRuler 100 bp has 10 bands');
+  for (const k in GL.LADDERS) { const b = GL.LADDERS[k].bands; for (let i = 1; i < b.length; i++) if (!(b[i] < b[i - 1])) throw new Error('ladder not strictly descending: ' + k); }
   for (const k in GL.LADDERS) for (const r of GL.LADDERS[k].ref) if (!GL.LADDERS[k].bands.includes(r)) throw new Error('ref band not in ladder ' + k);
   for (const pct of [0.8, 1, 1.2, 1.5, 2, 3]) { const bs = GL.LADDERS.gr1kplus.bands; for (let i = 1; i < bs.length; i++) if (!(GL.gelPos(bs[i], pct) > GL.gelPos(bs[i - 1], pct))) throw new Error('migration not monotonic at ' + pct); }
   eq(GL.bracket('gr1k', 600), { above: 750, below: 500, exact: false }, 'bracket 600');

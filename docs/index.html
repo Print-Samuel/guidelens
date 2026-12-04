@@ -447,7 +447,7 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
  </section>
 </div></div>
 </main>
-<footer><div class="wrap">Kerf v0.7.1 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
+<footer><div class="wrap">Kerf v0.7.2 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
 <div class="toast" id="toast"></div>
 
 <script id="core-src">
@@ -458,7 +458,7 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.7.1';
+  const VERSION = '0.7.2';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -1236,12 +1236,14 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
 
   /* ---------- gel with a commercial marker ----------
      Band lists copied from the manufacturers' product sheets (Thermo Fisher MAN0013004, MAN0013047, MAN0001291; Promega 100 bp).
-     verified:false = range and band count confirmed but the individual sizes are inferred. (Thermo MAN0012997 for GeneRuler 100 bp.) */
+     verified:false = range and band count confirmed but the individual sizes are inferred. (Thermo MAN0012997 for GeneRuler 100 bp, MAN0013016 for 50 bp; Invitrogen 1 Kb Plus sheet.) */
   const LADDERS = {
     gr1k: { name: 'GeneRuler 1 kb (Thermo)', bands: [10000, 8000, 6000, 5000, 4000, 3500, 3000, 2500, 2000, 1500, 1000, 750, 500, 250], ref: [6000, 3000, 1000], verified: true },
     gr1kplus: { name: 'GeneRuler 1 kb Plus (Thermo)', bands: [20000, 10000, 7000, 5000, 4000, 3000, 2000, 1500, 1000, 700, 500, 400, 300, 200, 75], ref: [5000, 1500, 500], verified: true },
     inv100: { name: '100 bp DNA Ladder (Invitrogen)', bands: [2000, 1500, 1200, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [2000, 1500, 600], verified: true },
     prom100: { name: '100 bp DNA Ladder (Promega)', bands: [1500, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [500], verified: true },
+    gr50: { name: 'GeneRuler 50 bp (Thermo)', bands: [1000, 900, 800, 700, 600, 500, 400, 300, 250, 200, 150, 100, 50], ref: [500, 250], verified: true },
+    inv1kplus: { name: '1 Kb Plus DNA Ladder (Invitrogen)', bands: [15000, 10000, 8000, 7000, 6000, 5000, 4000, 3000, 2000, 1500, 1000, 850, 650, 500, 400, 300, 200, 100], ref: [1500], verified: true },
     gr100: { name: 'GeneRuler 100 bp (Thermo)', bands: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [500], verified: true }
   };
   // Resolving window (bp) per agarose %, TAE. 0.8/1.0/1.2 % are Invitrogen's recommendation table; the others are typical values (not from a datasheet).
