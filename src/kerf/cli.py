@@ -25,6 +25,17 @@ def _log(msg: str) -> None:
     print(msg, file=sys.stderr)
 
 
+def _explain(exc: Exception) -> str:
+    """One-line reason: a file problem names the file and the cause, not a raw errno."""
+    if isinstance(exc, FileNotFoundError):
+        return f"cannot read '{exc.filename}': the file does not exist"
+    if isinstance(exc, IsADirectoryError):
+        return f"cannot read '{exc.filename}': it is a folder, not a FASTA file"
+    if isinstance(exc, PermissionError):
+        return f"cannot read '{exc.filename}': permission denied"
+    return str(exc)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="kerf", description="Design and rank SpCas9 guides with explainable rules.")
     p.add_argument("--genome", help="genome FASTA (.gz allowed); needed for --region and for the off-target search")
@@ -78,10 +89,10 @@ def run(args) -> int:
     try:
         guides = _collect(args)
     except (ValueError, OSError) as exc:
-        _log(f"error: {exc}")
+        _log(f"error: {_explain(exc)}")
         return 2
     if not guides:
-        _log("error: no NGG guides found in the target")
+        _log("error: no guides found: the target needs at least 23 nt of A/C/G/T containing an NGG PAM (it may be empty, too short, or made of N)")
         return 2
     _log(f"{len(guides)} candidate guides (20 nt + NGG, both strands)")
 
@@ -97,7 +108,7 @@ def run(args) -> int:
         try:
             hits = scan_genome(read_fasta(args.genome), scan_guides, args.max_mismatches)
         except (ValueError, OSError) as exc:
-            _log(f"error: {exc}")
+            _log(f"error: {_explain(exc)}")
             return 2
         for i, s in zip(scan_idx, summarise(scan_guides, hits, args.max_mismatches,
                                               target_in_genome=not args.target_not_in_genome)):
@@ -193,7 +204,7 @@ def _run_oligos(a) -> int:
             raise ValueError("no guides to design oligos for")
         pairs = [design_oligos(seq, vec, gid) for gid, seq in guides]
     except (ValueError, OSError, KeyError) as exc:
-        _log(f"error: {exc}")
+        _log(f"error: {_explain(exc)}")
         return 2
     print(f"vector: {vec.name} | enzyme: {vec.enzyme} | verified: {'yes' if vec.verified else 'NO'}")
     print(f"source: {vec.source}")
@@ -236,7 +247,7 @@ def _run_genotype(a) -> int:
             ctx = chroms[chrom][lo - 1:hi]
             assays.append(build_assay(r["guide_id"], r["protospacer"], r["locus"], ctx, lo, chroms, a.polymerase))
     except (ValueError, OSError, KeyError) as exc:
-        _log(f"error: {exc}")
+        _log(f"error: {_explain(exc)}")
         return 2
     write_assay_html(assays, a.out)
     for x in assays:
@@ -260,7 +271,7 @@ def _run_vector(a) -> int:
         if not recs:
             raise ValueError("no matching record")
     except (ValueError, OSError) as exc:
-        _log(f"error: {exc}")
+        _log(f"error: {_explain(exc)}")
         return 2
     code = 0
     for name, seq in recs:
@@ -288,7 +299,7 @@ def _run_ispcr(a) -> int:
             if set(p.upper()) - set("ACGT"):
                 raise ValueError("primers must contain only A, C, G, T")
     except (ValueError, OSError) as exc:
-        _log(f"error: {exc}")
+        _log(f"error: {_explain(exc)}")
         return 2
     for name, seq in recs:
         prods = predict_products(seq, a.fwd, a.rev, a.min_match)
@@ -302,7 +313,7 @@ def _run_pcr(a) -> int:
         plan = plan_pcr(a.fwd, a.rev, a.amplicon_bp, a.polymerase, a.template, a.fwd_tail, a.rev_tail,
                         a.na_mM, a.primer_nM)
     except ValueError as exc:
-        _log(f"error: {exc}")
+        _log(f"error: {_explain(exc)}")
         return 2
     text = format_plan(plan)
     print(text)

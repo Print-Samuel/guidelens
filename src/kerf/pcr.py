@@ -128,8 +128,12 @@ def analyse_primer(name: str, seq: str, tail: int = 0, na_mM: float = 50.0, prim
     seq = seq.upper()
     if set(seq) - set("ACGT"):
         raise ValueError(f"primer {name} has characters other than A, C, G, T")
-    if not 0 <= tail <= len(seq) - 8:
-        raise ValueError(f"primer {name}: tail must leave at least 8 annealing nucleotides")
+    if tail < 0:
+        raise ValueError(f"primer {name}: the 5' tail cannot be negative")
+    if tail == 0 and len(seq) < 8:
+        raise ValueError(f"primer {name} is only {len(seq)} nt: it needs at least 8 nt to anneal")
+    if tail > len(seq) - 8:
+        raise ValueError(f"primer {name}: a {tail}-nt tail leaves {max(0, len(seq) - tail)} annealing nt of {len(seq)}; at least 8 must anneal")
     part = seq[tail:]
     tm = tm_nn(part, na_mM, primer_nM)
     gc = gc_fraction(part)

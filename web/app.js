@@ -230,14 +230,17 @@ updateVector();
 
 /* ---------- design ---------- */
 function showMsg(html, cls = '') { $('msg').innerHTML = html ? `<div class="note ${cls}">${html}</div>` : ''; }
+let badLetters = 0;
 $('go').onclick = async () => {
-  showMsg(''); $('results').classList.add('hidden'); $('detail').classList.add('hidden');
+  badLetters = 0; showMsg(''); $('results').classList.add('hidden'); $('detail').classList.add('hidden');
   try {
     const promoter = $('promoter').value, maxMm = +$('mm').value, regionTxt = $('region').value.trim();
     let records = null;
     if (regionTxt) { if (!ginfo) throw new Error('A region needs a genome loaded (see "Optional: genome").'); }
     else {
       records = GL.cleanSequence($('target').value); if (!records.length) throw new Error('Paste a target sequence first (or load the example).');
+      const raw = $('target').value.split('\n').filter(l => !l.startsWith('>')).join('').replace(/[^A-Za-z]/g, ''), odd = (raw.match(/[^ACGTNacgtn]/g) || []).length;
+      if (odd) badLetters = odd;
       if (records.reduce((a, r) => a + r.seq.length, 0) < 23) throw new Error('The sequence is too short.');
     }
     $('go').disabled = true; $('status').textContent = 'Finding guides...';
@@ -249,9 +252,10 @@ $('go').onclick = async () => {
     state = { rows: res.rows, records: res.records, region: res.region, maxMm: res.hadGenome ? maxMm : null, promoter, scanned: res.scanned };
     $('bar').style.display = 'none'; $('status').textContent = '';
     if (state.scanned) showMsg(`Only the 500 best-designed of ${state.scanned} guides were searched against the genome.`);
+    else if (badLetters) showMsg(`${badLetters} letter${badLetters > 1 ? 's' : ''} other than A/C/G/T/N ${badLetters > 1 ? 'were' : 'was'} read as N: guides cannot include them.`, 'warn');
     else if (!res.hadGenome) showMsg('No genome loaded: guides are ranked by design rules only, without an off-target search.');
     renderResults();
-  } catch (err) { showMsg(esc(err.message), 'err'); $('bar').style.display = 'none'; $('status').textContent = ''; }
+  } catch (err) { showMsg(esc(err.message) + (badLetters ? ` ${badLetters} letter${badLetters > 1 ? 's' : ''} other than A/C/G/T/N ${badLetters > 1 ? 'were' : 'was'} read as N, and no guide can include an N.` : ''), 'err'); $('bar').style.display = 'none'; $('status').textContent = ''; }
   $('go').disabled = false;
 };
 
@@ -435,6 +439,8 @@ $('gg-go').onclick = () => {
   try {
     const enz = $('gg-enz').value, ins = GL.cleanSequence($('gg-ins').value)[0];
     if (!ins) throw new Error(T('Paste the insert sequence first.', 'Pega primero la secuencia del inserto.'));
+    if (ins.seq.length < 40) throw new Error(T(`The insert is ${ins.seq.length} nt; it must be at least 40 nt.`, `El inserto tiene ${ins.seq.length} nt; debe tener al menos 40 nt.`));
+    if (/N/.test(ins.seq)) throw new Error(T('The insert contains N or non-ACGT letters: replace them with real bases.', 'El inserto contiene N u otras letras que no son ACGT: sustitúyelas por bases reales.'));
     const L = ($('gg-L').value || (ggSlot ? ggSlot.rep.leftOverhang : '')).toUpperCase(), R = ($('gg-R').value || (ggSlot ? ggSlot.rep.rightOverhang : '')).toUpperCase();
     if (!L || !R) throw new Error(T('Give the two overhangs, or load a vector so they can be read.', 'Indica los dos extremos, o carga un vector para que se lean solos.'));
     const pr = GL.ggPrimers(ins.seq, L, R, enz), prog = GL.ggProgram(enz, 1);
@@ -590,7 +596,10 @@ $('p-fromguide').onclick = () => {
   }
   function run() {
     const lanes = parse(), key = lad.value, p = +pct.value, L = GL.LADDERS[key], w = GL.GEL_RES[p];
-    if (!lanes.length) { $('gel-out').innerHTML = `<div class="note">${T('Add at least one lane.', 'Añade al menos un carril.')}</div>`; return; }
+    const fail = m => { $('gel-out').innerHTML = `<div class="note err">${m}</div>`; };
+    if (!lanes.length) return fail(T('Add at least one lane (for example  WT: 600).', 'Añade al menos un carril (por ejemplo  WT: 600).'));
+    const empty = lanes.filter(l => !l.sizes.length);
+    if (empty.length) return fail(T(`Lane "${esc(empty[0].label)}" has no valid size: use numbers between 10 and 100000 bp (for example  ${esc(empty[0].label)}: 600, 250).`, `El carril "${esc(empty[0].label)}" no tiene ningún tamaño válido: usa números entre 10 y 100000 pb (por ejemplo  ${esc(empty[0].label)}: 600, 250).`));
     let h = GL.gelMarkerSvg(key, p, lanes);
     const rows = lanes.flatMap(l => l.sizes.map(b => { const r = GL.bracket(key, b); return `<tr><td>${l.label}</td><td>${b} bp</td><td>${r.exact ? T('same size as a marker band', 'mismo tamaño que una banda del marcador') : (r.above && r.below ? `${T('between', 'entre')} ${r.below} ${T('and', 'y')} ${r.above} bp` : r.above ? `${T('below the smallest band (', 'por debajo de la banda menor (')}${r.above})` : `${T('above the largest band (', 'por encima de la banda mayor (')}${r.below})`)}</td><td>${b < w[0] || b > w[1] ? T('outside the best resolution range', 'fuera del rango de mejor resolución') : ''}</td></tr>`; }));
     if (rows.length) h += `<div class="scroll" style="margin-top:8px"><table><thead><tr><th>${T('Lane', 'Carril')}</th><th>${T('Size', 'Tamaño')}</th><th>${T('Runs', 'Corre')}</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;

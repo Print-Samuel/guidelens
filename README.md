@@ -131,8 +131,16 @@ Limits: it reads overhangs, it does not design multi-guide arrays; `ispcr` model
 
 The **Gel simulator** tab shows where your bands should run next to a molecular-weight marker. Pick a marker and an agarose percentage, type one lane per line (`WT: 600`, `edited: 600, 380, 220`) or use the PCR lab amplicon size, and it draws the gel and says between which marker bands each fragment runs.
 
-- Markers: GeneRuler 1 kb, GeneRuler 1 kb Plus, Invitrogen 100 bp and Promega 100 bp have their band lists and reference bands copied from the manufacturers' product sheets. GeneRuler 100 bp is marked with an asterisk: its range and band count are confirmed, the individual sizes are inferred. NEB ladders are not included because I could not retrieve their exact band lists.
+- Markers: GeneRuler 1 kb, GeneRuler 1 kb Plus, GeneRuler 100 bp, Invitrogen 100 bp and Promega 100 bp have their band lists and reference bands copied from the manufacturers' product sheets (Thermo MAN0013004, MAN0013047, MAN0012997; Invitrogen MAN0001291; Promega). NEB ladders are not included because I could not retrieve their exact band lists.
 - Positions are log-linear inside a resolving window per agarose percentage and compressed outside it. The windows for 0.8, 1.0 and 1.2 % TAE follow Invitrogen's table; 1.5, 2 and 3 % are typical values, not from a datasheet. Treat positions as orientative: voltage, buffer, stain and loading shift real gels.
+
+## Tests and what is still unverified (v0.7.1)
+
+`pytest` runs 72+ checks: unit and parity tests, REBASE verification of the enzyme table (needs Biopython), `tests/test_contratests.py` (bad CLI input must fail with a one-line reason), and, if Playwright is installed, `tests/e2e_web.py` and `tests/e2e_flows.py`, which drive every tab of `docs/index.html` in headless Chromium (happy paths, bad input, ES/EN, light/dark, a 390 px mobile width, offline gene search). The core contratests live in `web/lab_check.js`.
+
+Corrected in this round: BsmAI is now 37 °C (NEB's current product page; older NEB data give 55 °C as the optimum), and AarI's reaction notes say it needs its activating oligonucleotide (Thermo: 0.5 µM, in the AarI buffer).
+
+Still not verified: Golden Gate programmes for Eco31I, BpiI, AarI, BspMI, BsmAI, BtgZI and BsmFI (they are adapted from NEB's and flagged `verified: false`; a published plant MoClo protocol uses 26 × (37 °C 3 min, 16 °C 4 min) for BpiI and BsaI); AarI's cycling; SmaI (NEB lists 37 °C and suggests 25 °C for digests longer than 1 h; Thermo uses 30 °C and Promega 25 °C); and the live Ensembl REST call, which could not be reached from the build environment (it is only tested against mocked responses).
 
 ## How guides are ranked
 

@@ -5,7 +5,7 @@
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.7.0';
+  const VERSION = '0.7.1';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -292,7 +292,9 @@
   function analysePrimer(name, seq, tail = 0, naMM = 50, primerNM = 500) {
     seq = seq.toUpperCase();
     if (/[^ACGT]/.test(seq)) throw new Error(`primer ${name} has characters other than A, C, G, T`);
-    if (!(tail >= 0 && tail <= seq.length - 8)) throw new Error(`primer ${name}: tail must leave at least 8 annealing nucleotides`);
+    if (!(tail >= 0)) throw new Error(`primer ${name}: the 5' tail cannot be negative`);
+    if (tail === 0 && seq.length < 8) throw new Error(`primer ${name} is only ${seq.length} nt: it needs at least 8 nt to anneal`);
+    if (tail > seq.length - 8) throw new Error(`primer ${name}: a ${tail}-nt tail leaves ${Math.max(0, seq.length - tail)} annealing nt of ${seq.length}; at least 8 must anneal`);
     const part = seq.slice(tail), tm = tmNN(part, naMM, primerNM), gc = gcFraction(part), w = [];
     if (!(tm >= 50 && tm <= 72)) w.push(`Tm ${tm.toFixed(1)} C is outside NEB's 50-72 C`);
     if (!(seq.length >= 20 && seq.length <= 40)) w.push(`length ${seq.length} nt is outside NEB's 20-40 nt`);
@@ -481,7 +483,7 @@
     PaqCI: { motif: 'CACCTGC', c1: 4,  c2: 8,  ggT: 37, neb: true,  kit: 'PaqCI', activator: true },
     AarI:  { motif: 'CACCTGC', c1: 4,  c2: 8,  ggT: 37, neb: false, kit: 'AarI', alias: 'PaqCI', activator: true },
     BspMI: { motif: 'ACCTGC',  c1: 4,  c2: 8,  ggT: 37, neb: false, kit: 'BspMI' },
-    BsmAI: { motif: 'GTCTC',   c1: 1,  c2: 5,  ggT: 55, neb: false, kit: 'BsmAI' },
+    BsmAI: { motif: 'GTCTC',   c1: 1,  c2: 5,  ggT: 37, neb: false, kit: 'BsmAI' },
     BtgZI: { motif: 'GCGATG',  c1: 10, c2: 14, ggT: 60, neb: false, kit: 'BtgZI' },
     BsmFI: { motif: 'GGGAC',   c1: 10, c2: 14, ggT: 37, neb: false, kit: 'BsmFI' }
   };
@@ -490,7 +492,7 @@
   function ggProgram(enzyme, nInserts = 1) {
     const e = GG[enzyme]; if (!e) throw new Error('unknown Type IIS enzyme: ' + enzyme + ' (choose one of ' + Object.keys(GG).join(', ') + ')');
     const T = e.ggT, frags = nInserts + 1, end = '60 °C, 5 min (end soak)';
-    const act = e.activator ? ' Add PaqCI Activator (20 µM): 0.5 µl for up to 6 fragments, 1.25 µl for 7 or more (NEB, 1:1 pmol:U with the enzyme).' : '';
+    const act = enzyme === 'AarI' ? ' AarI needs its activating oligonucleotide in the reaction (Thermo: 0.5 µM final, in the AarI buffer); the amount and cycling here are not from a verified protocol.' : e.activator ? ' Add PaqCI Activator (20 µM): 0.5 µl for up to 6 fragments, 1.25 µl for 7 or more (NEB, 1:1 pmol:U with the enzyme).' : '';
     if (e.neb) {
       // NEB 'NEBridge Ligase Master Mix protocol guidelines' (M1100): BbsI-HF, BsaI-HFv2, Esp3I, PaqCI, SapI at 37 °C; BsmBI-v2 and BspQI at 42 °C
       if (enzyme === 'BsmBI' && nInserts === 1) return { steps: ['42 °C, 5 min', '60 °C, 5 min (enzyme inactivation)'], verified: true, source: 'NEB E1602 protocol (BsmBI-v2), 1 insert' };
@@ -720,6 +722,8 @@
   }
   function pcrLab(fwd, rev, amplicon, opts = {}) {
     const o = Object.assign({ polymerase: 'q5', template: 'plasmid', templateNg: 10, templateBp: 5000, fwdTail: 0, revTail: 0 }, opts);
+    if (!(o.templateNg > 0)) throw new Error('template amount must be greater than 0 ng');
+    if (!(o.templateBp >= 100)) throw new Error('template size must be at least 100 bp');
     const ampBp = typeof amplicon === 'string' ? amplicon.length : amplicon;
     const plan = planPcr(fwd, rev, ampBp, o.polymerase, o.template, o.fwdTail, o.revTail);
     const copies = copiesOf(o.templateNg, o.templateBp), cy = cycleAdvice(copies, o.polymerase, o.template);
@@ -779,13 +783,13 @@
 
   /* ---------- gel with a commercial marker ----------
      Band lists copied from the manufacturers' product sheets (Thermo Fisher MAN0013004, MAN0013047, MAN0001291; Promega 100 bp).
-     verified:false = range and band count confirmed but the individual sizes are inferred. */
+     verified:false = range and band count confirmed but the individual sizes are inferred. (Thermo MAN0012997 for GeneRuler 100 bp.) */
   const LADDERS = {
     gr1k: { name: 'GeneRuler 1 kb (Thermo)', bands: [10000, 8000, 6000, 5000, 4000, 3500, 3000, 2500, 2000, 1500, 1000, 750, 500, 250], ref: [6000, 3000, 1000], verified: true },
     gr1kplus: { name: 'GeneRuler 1 kb Plus (Thermo)', bands: [20000, 10000, 7000, 5000, 4000, 3000, 2000, 1500, 1000, 700, 500, 400, 300, 200, 75], ref: [5000, 1500, 500], verified: true },
     inv100: { name: '100 bp DNA Ladder (Invitrogen)', bands: [2000, 1500, 1200, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [2000, 1500, 600], verified: true },
     prom100: { name: '100 bp DNA Ladder (Promega)', bands: [1500, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [500], verified: true },
-    gr100: { name: 'GeneRuler 100 bp (Thermo)', bands: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [], verified: false }
+    gr100: { name: 'GeneRuler 100 bp (Thermo)', bands: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [500], verified: true }
   };
   // Resolving window (bp) per agarose %, TAE. 0.8/1.0/1.2 % are Invitrogen's recommendation table; the others are typical values (not from a datasheet).
   const GEL_RES = { 0.8: [800, 10000, true], 1.0: [400, 8000, true], 1.2: [300, 7000, true], 1.5: [200, 3000, false], 2.0: [100, 2000, false], 3.0: [50, 1000, false] };

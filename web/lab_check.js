@@ -129,3 +129,37 @@ G.fetchGene('at1g01040', 'arabidopsis_thaliana', 500, mock).then(res => {
   eq(GL.bracket('gr1k', 1000).exact, true, 'bracket exact');
   if (!GL.gelMarkerSvg('gr1k', 1, [{ label: 'a', sizes: [600] }]).includes('<svg')) throw new Error('svg');
 })();
+
+// ---- contratests: bad input must throw, with a message that says why ----
+(function () {
+  const bad = (fn, re, name) => { let m = null; try { fn(); } catch (e) { m = e.message; } if (m === null) throw new Error('contratest: did not throw: ' + name); if (!re.test(m)) throw new Error('contratest: unclear message for ' + name + ': ' + m); };
+  const ok = 'ACGTACGTAGCTAGCTAAC', ok2 = 'TTGACCGATCGATCGGATC';
+  bad(() => G.pcrLab('ACGT', ok2, 600), /only 4 nt.*at least 8 nt to anneal/, 'short primer');
+  bad(() => G.pcrLab('ACGTXZ12ACGTAC', ok2, 600), /characters other than A, C, G, T/, 'invalid primer chars');
+  bad(() => G.pcrLab(ok, ok2, 20), /at least 50 bp/, 'amplicon < 50');
+  bad(() => G.pcrLab(ok, ok2, 600, { templateNg: -5 }), /greater than 0 ng/, 'negative ng');
+  bad(() => G.pcrLab(ok, ok2, 600, { templateNg: 0 }), /greater than 0 ng/, 'zero ng');
+  bad(() => G.pcrLab(ok, ok2, 600, { templateBp: 10 }), /at least 100 bp/, 'tiny template');
+  bad(() => G.pcrLab(ok, ok2, 600, { fwdTail: 50 }), /tail leaves .* at least 8 must anneal/, 'tail too long');
+  bad(() => G.pcrLab(ok, ok2, 600, { fwdTail: -1 }), /cannot be negative/, 'negative tail');
+  bad(() => G.pcrLab(ok, ok2, 600, { polymerase: 'nope' }), /unknown polymerase/, 'unknown polymerase');
+  bad(() => G.ggProgram('NotAnEnzyme', 1), /unknown Type IIS enzyme.*choose one of/, 'unknown GG enzyme');
+  bad(() => G.ggPrimers('ACGT'.repeat(5), 'ATTG', 'GTTT', 'BsaI'), /at least 40 nt/, 'short insert');
+  bad(() => G.ggPrimers('ACGTNNGT'.repeat(8), 'ATTG', 'GTTT', 'BsaI'), /ambiguous bases \(N\)/, 'N insert');
+  bad(() => G.ggPrimers('ACGT'.repeat(15), 'AT', 'GTTT', 'BsaI'), /4-nt overhangs/, 'wrong overhang length');
+  bad(() => G.ggPrimers('ACGT'.repeat(15), 'ATTG', 'GTTT', 'SapI'), /3-nt overhangs/, 'SapI needs 3-nt overhangs');
+  bad(() => G.ggCalc(50, 100), /must be positive/, 'bad sizes');
+  // sanity of non-throwing paths: empty / weird sequences give empty results, not crashes
+  assert.deepStrictEqual(G.cleanSequence(''), []);
+  assert.deepStrictEqual(G.cleanSequence('12 34 !!'), []);
+  assert.strictEqual(G.findGuides('ACGT').length, 0);
+  assert.strictEqual(G.findGuides('T'.repeat(80)).length, 0);
+  assert.strictEqual(G.bracket('gr1k', 99999).above, null);
+  assert.strictEqual(G.bracket('gr1k', 10).below, null);
+  assert.ok(G.gelMarkerSvg('doesnotexist', 99, [{ label: 'x', sizes: [500] }]).includes('<svg'), 'unknown ladder/pct fall back');
+  // regression: enzyme corrections made in this version
+  assert.strictEqual(G.GG.BsmAI.ggT, 37);
+  assert.strictEqual(G.LADDERS.gr100.verified, true);
+  assert.ok(/activating oligonucleotide/.test(G.ggProgram('AarI', 1).source));
+})();
+console.log('CONTRATESTS OK');
