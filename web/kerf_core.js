@@ -5,7 +5,7 @@
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.6.2';
+  const VERSION = '0.6.3';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -80,31 +80,37 @@
     return out;
   }
   const tick = () => new Promise(r => setTimeout(r, 0));
+  // Genome scan: the sequence is turned into 2-bit codes (A0 C1 G2 T3, anything else 4) and guides are looked up by integer block keys
+  // (pigeonhole: with k mismatches allowed, at least one of k+1 blocks matches exactly). Same hits, same order as the string version.
+  const CODE = new Uint8Array(256).fill(4); CODE[65] = 0; CODE[67] = 1; CODE[71] = 2; CODE[84] = 3;
   async function scanGenome(chroms, guides, maxMm = 3, onProgress) {
-    const blocks = makeBlocks(maxMm + 1);
+    const blocks = makeBlocks(maxMm + 1), nb = blocks.length;
+    const gcodes = guides.map(g => { const a = new Uint8Array(20); for (let k = 0; k < 20; k++) a[k] = CODE[g.seq.charCodeAt(k)]; return a; });
     const tables = blocks.map(() => new Map());
-    guides.forEach((g, gi) => blocks.forEach(([s, e], b) => { const k = g.seq.slice(s, e); const t = tables[b]; if (!t.has(k)) t.set(k, []); t.get(k).push(gi); }));
-    const gseqs = guides.map(g => g.seq), hits = [];
-    const total = chroms.reduce((a, c) => a + c.seq.length, 0); let done = 0, lastYield = Date.now();
-    const W = 1 << 21;
+    gcodes.forEach((a, gi) => blocks.forEach(([s, e], b) => { let key = 0; for (let k = s; k < e; k++) key = key * 4 + a[k]; const t = tables[b]; const l = t.get(key); if (l) l.push(gi); else t.set(key, [gi]); }));
+    const hits = [], total = chroms.reduce((a, c) => a + c.seq.length, 0); let done = 0, lastYield = Date.now();
+    const W = 1 << 21, LET = 'ACGT', site = new Uint8Array(20), tried = new Int32Array(guides.length).fill(-1); let stamp = 0;
     for (const { name, seq } of chroms) {
       for (let pos = 0; pos < seq.length; pos += W) {
-        const sub = seq.slice(pos, pos + W + 22);
-        for (const strand of ['+', '-']) {
-          const re = strand === '+' ? /(?=([ACGT]{20})[ACGT]GG)/g : /(?=CC[ACGT]([ACGT]{20}))/g; let m;
-          while ((m = re.exec(sub))) {
-            const j = m.index; re.lastIndex = j + 1;
-            if (j >= W) break;
-            const proto = strand === '+' ? m[1] : revcomp(m[1]);
-            let tried = null;
-            for (let b = 0; b < blocks.length; b++) {
-              const cands = tables[b].get(proto.slice(blocks[b][0], blocks[b][1])); if (!cands) continue;
-              for (const gi of cands) {
-                if (tried === null) tried = new Set(); else if (tried.has(gi)) continue;
-                tried.add(gi);
-                const gs = gseqs[gi], mm = [];
-                for (let k = 0; k < 20; k++) if (gs[k] !== proto[k]) mm.push(k);
-                if (mm.length <= maxMm) hits.push({ gi, chrom: name, start: pos + j + 1, strand, mm, site: proto, score: mitSiteScore(mm) });
+        const sub = seq.slice(pos, pos + W + 22), n = sub.length, c = new Uint8Array(n);
+        for (let i = 0; i < n; i++) c[i] = CODE[sub.charCodeAt(i)];
+        const last = Math.min(W, n - 22);   // start positions j with j + 23 <= n and j < W
+        for (let strand = 0; strand < 2; strand++) {
+          for (let j = 0; j < last; j++) {
+            let acc = 0;
+            if (strand === 0) { if (c[j + 21] !== 2 || c[j + 22] !== 2) continue; for (let k = 0; k <= 20; k++) acc |= c[j + k]; if (acc & 4) continue; for (let k = 0; k < 20; k++) site[k] = c[j + k]; }
+            else { if (c[j] !== 1 || c[j + 1] !== 1) continue; for (let k = 2; k <= 22; k++) acc |= c[j + k]; if (acc & 4) continue; for (let k = 0; k < 20; k++) site[k] = 3 - c[j + 22 - k]; }
+            stamp++;
+            for (let b = 0; b < nb; b++) {
+              let key = 0; for (let k = blocks[b][0], e = blocks[b][1]; k < e; k++) key = key * 4 + site[k];
+              const cands = tables[b].get(key); if (!cands) continue;
+              for (let q = 0; q < cands.length; q++) {
+                const gi = cands[q]; if (tried[gi] === stamp) continue; tried[gi] = stamp;
+                const ga = gcodes[gi]; let nm = 0; for (let k = 0; k < 20; k++) if (ga[k] !== site[k]) { nm++; if (nm > maxMm) break; }
+                if (nm > maxMm) continue;
+                const mm = []; for (let k = 0; k < 20; k++) if (ga[k] !== site[k]) mm.push(k);
+                let proto = ''; for (let k = 0; k < 20; k++) proto += LET[site[k]];
+                hits.push({ gi, chrom: name, start: pos + j + 1, strand: strand === 0 ? '+' : '-', mm, site: proto, score: mitSiteScore(mm) });
               }
             }
           }
@@ -347,6 +353,21 @@
     for (const pat of new Set([kmer, revcomp(kmer)])) for (const { seq } of chroms) { let i = seq.indexOf(pat); while (i !== -1) { total++; i = seq.indexOf(pat, i + 1); } }
     return total;
   }
+  // Same numbers as occurrences(ref) and occurrences(3' 16-mer) but with one pass over the genome: whole-primer hits are the 3' 16-mer hits that extend to the whole primer.
+  function primerHits(chroms, ref, isF) {
+    const k = 16, end = isF ? ref.slice(-k) : ref.slice(0, k), rcEnd = revcomp(end), rr = revcomp(ref), offF = isF ? ref.length - k : 0, offR = isF ? 0 : ref.length - k;
+    let whole = 0, end3 = 0;
+    for (const pat of new Set([end, rcEnd])) for (const { seq } of chroms) {
+      let i = seq.indexOf(pat);
+      while (i !== -1) {
+        end3++;
+        if (pat === end && i - offF >= 0 && seq.startsWith(ref, i - offF)) whole++;
+        if (pat === rcEnd && ref !== rr && i - offR >= 0 && seq.startsWith(rr, i - offR)) whole++;
+        i = seq.indexOf(pat, i + 1);
+      }
+    }
+    return [whole, end3];
+  }
   function designPrimersAround(ctx, lo, hi, chroms = null, targetAmplicon = 500, margin = [130, 380], targetTm = 60.0, top = 3) {
     // lo/hi: positions (cut-before indices) that the amplicon must span; lo === hi for a single cut
     const fwd = candidates(ctx, lo - margin[1], lo - margin[0], true, targetTm);
@@ -363,7 +384,7 @@
       const cache = new Map();
       for (const p of chosen) {
         for (const [c, isF] of [[p.fwd, true], [p.rev, false]]) {
-          if (!cache.has(c.seq)) { const ref = ctx.slice(c.start, c.end); cache.set(c.seq, [occurrences(chroms, ref), occurrences(chroms, isF ? ref.slice(-16) : ref.slice(0, 16))]); }
+          if (!cache.has(c.seq)) { const ref = ctx.slice(c.start, c.end); cache.set(c.seq, primerHits(chroms, ref, isF)); }
           [c.genomeHits, c.end3Hits] = cache.get(c.seq);
         }
         for (const [name, c] of [['fwd', p.fwd], ['rev', p.rev]]) {
@@ -884,7 +905,7 @@
 
   return { VERSION, revcomp, gcFraction, parseFasta, cleanSequence, hasHairpin, designScore, findGuides, locus, WEIGHTS, mitSiteScore, specificity, scanGenome, summarise,
     classify, explain, sortKey, cmpArr, TIER_ORDER, ENZYMES, findSites, fragments, spanningEnzymes, cutAfter, cutIndex, PRESETS, designOligos, TYPE_IIS, scanSlot, slotOk,
-    vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
+    vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, primerHits, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
     GG, ggProgram, pmolOf, ngOf, ggCalc, internalSites, ggPrimers, slotGeometry, simulateGG, pcrProducts, colonyPcr, digestSizes, deletionPlan, knockinPlan, ADVICE, cdsInfo,
     toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
 });

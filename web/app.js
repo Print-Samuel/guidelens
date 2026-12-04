@@ -1,7 +1,7 @@
 const EXAMPLE_GENOME = `__EXAMPLE_GENOME__`;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let lang = 'es', genome = null, state = null;
+let lang = 'es', ginfo = null, state = null;
 
 /* ---------- language, theme, router ---------- */
 const T = (en, es) => (lang === 'es' ? es : en);
@@ -104,6 +104,83 @@ function buildHelix() {
 }
 
 
+/* ---------- heavy work runs off the main thread (a Web Worker holds the genome) ---------- */
+function makeApi(GL) {
+  let genome = null;
+  const info = () => genome ? { count: genome.length, bp: genome.reduce((a, c) => a + c.seq.length, 0), names: genome.slice(0, 6).map(c => c.name) } : null;
+  async function parseStream(file, progress) {
+    let stream = file.stream();
+    const gz = /\.gz$/i.test(file.name); if (gz && typeof DecompressionStream !== 'undefined') stream = stream.pipeThrough(new DecompressionStream('gzip'));
+    const dec = new TextDecoder(), reader = stream.getReader(), recs = []; let name = null, chunks = [], rest = '', read = 0, lastP = 0;
+    const push = () => { if (name !== null) recs.push({ name, seq: chunks.join('').toUpperCase().replace(/[^ACGT]/g, 'N') }); };
+    const feed = text => { for (let line of text.split('\n')) { line = line.trim(); if (!line) continue;
+      if (line[0] === '>') { push(); const h = line.slice(1).trim(); name = h ? h.split(/\s+/)[0] : ''; chunks = []; } else if (name !== null) chunks.push(line); } };
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      read += value.length; const txt = rest + dec.decode(value, { stream: true }), cut = txt.lastIndexOf('\n');
+      if (cut < 0) { rest = txt; continue; } rest = txt.slice(cut + 1); feed(txt.slice(0, cut));
+      if (progress && !gz && read - lastP > 4e6) { lastP = read; progress(read / file.size); }
+    }
+    feed(rest + dec.decode()); push(); return recs;
+  }
+  return {
+    ping: async () => 'pong',
+    async loadFile(file, progress) { genome = await parseStream(file, progress); return info(); },
+    async loadText(text) { genome = GL.parseFasta(text); return info(); },
+    async clear() { genome = null; return null; },
+    async context(a) { const rec = genome.find(x => x.name === a.chrom), lo = Math.max(1, a.lo), hi = Math.min(rec.seq.length, a.hi); return { ctx: rec.seq.slice(lo - 1, hi), ctxStart: lo }; },
+    async design(a, progress) {
+      let records = a.records, region = null;
+      if (a.regionTxt) {
+        if (!genome) throw new Error('A region needs a genome loaded (see "Optional: genome").');
+        const m = /^([^:\s]+):([\d,]+)-([\d,]+)$/.exec(a.regionTxt); if (!m) throw new Error('Region must look like Chr1:1000-3000.');
+        const s = +m[2].replace(/,/g, ''), e = +m[3].replace(/,/g, ''), rec = genome.find(r => r.name === m[1]);
+        if (!rec) throw new Error(`Sequence ${m[1]} not found in the genome.`); if (s < 1 || s > e || e > rec.seq.length) throw new Error('Region is outside the sequence.');
+        records = [{ name: m[1], seq: rec.seq.slice(s - 1, e) }]; region = { chrom: m[1], offset: s - 1 };
+      }
+      const guides = GL.collectGuides(records, a.promoter, region);
+      if (!guides.length) throw new Error('No NGG guides found in the target.');
+      let rows, scanned = 0;
+      if (genome) {
+        progress && progress({ phase: 'scan', n: guides.length, p: 0 });
+        const order = guides.map((g, i) => i).sort((x, y) => guides[y].designScore - guides[x].designScore || guides[x].start - guides[y].start);
+        const scanIdx = order.slice(0, 500).sort((x, y) => x - y), scanGuides = scanIdx.map(i => guides[i]);
+        const hits = await GL.scanGenome(genome, scanGuides, a.maxMm, p => progress && progress({ phase: 'scan', n: guides.length, p }));
+        const sums = GL.summarise(scanGuides, hits, a.maxMm, 3, true);
+        const keep = scanIdx.map((gi, k) => ({ g: guides[gi], s: sums[k] }));
+        rows = GL.rankRows(keep.map(x => x.g), keep.map(x => x.s)); scanned = scanIdx.length < guides.length ? guides.length : 0;
+      } else rows = GL.rankRows(guides, null);
+      return { rows, records, region, scanned, hadGenome: !!genome };
+    },
+    async buildAssay(a) { return GL.buildAssay(a.g, a.ctx, a.ctxStart, genome, a.pol); },
+    async knockinPlan(a) { return GL.knockinPlan(a.ctx, a.cutLocal, a.ins, a.al, a.ar, genome); },
+    async deletionPlan(a) { return GL.deletionPlan(a.ctx, a.ca, a.cb, genome); }
+  };
+}
+const Heavy = (() => {
+  const local = makeApi(GL), pending = new Map(); let worker = null, seq = 0, mode = 'worker', ready;
+  const fallback = why => { mode = 'local'; try { worker && worker.terminate(); } catch (e) { /* nothing to do */ } worker = null; pending.forEach(p => p.reject(new Error(why))); pending.clear(); };
+  ready = new Promise(res => {
+    try {
+      const code = document.getElementById('core-src').textContent + '\n' + makeApi.toString() +
+        '\nconst __api = makeApi(self.GL); self.onmessage = async e => { const { id, fn, arg } = e.data; try { const r = await __api[fn](arg, p => self.postMessage({ id, progress: p })); self.postMessage({ id, result: r }); } catch (err) { self.postMessage({ id, error: err.message }); } };';
+      worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+      worker.onmessage = e => { const d = e.data, p = pending.get(d.id); if (!p) return; if (d.progress !== undefined) { p.onProgress && p.onProgress(d.progress); return; } pending.delete(d.id); d.error ? p.reject(new Error(d.error)) : p.resolve(d.result); };
+      worker.onerror = () => { fallback('worker failed'); res(); };
+      const id = ++seq; pending.set(id, { resolve: () => res(), reject: () => res() }); worker.postMessage({ id, fn: 'ping' });
+      setTimeout(() => { if (pending.has(id)) { pending.delete(id); fallback('worker did not start'); res(); } }, 2500);
+    } catch (e) { mode = 'local'; res(); }
+  });
+  return {
+    get mode() { return mode; },
+    async call(fn, arg, onProgress) {
+      await ready;
+      if (mode === 'local') return local[fn](arg, onProgress);
+      return new Promise((resolve, reject) => { const id = ++seq; pending.set(id, { resolve, reject, onProgress }); worker.postMessage({ id, fn, arg }); });
+    }
+  };
+})();
+
 /* ---------- files ---------- */
 async function readFile(file) {
   if (file.name.endsWith('.gz') && 'DecompressionStream' in window) return await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text();
@@ -113,13 +190,14 @@ $('tfile').onchange = async e => { if (e.target.files[0]) $('target').value = aw
 $('vfile').onchange = async e => { if (e.target.files[0]) { $('vtext').value = await readFile(e.target.files[0]); updateVector(); } };
 $('gfile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  $('ginfo').textContent = 'Reading genome...';
-  try { genome = GL.parseFasta(await readFile(f)); const bp = genome.reduce((a, c) => a + c.seq.length, 0);
-    $('ginfo').textContent = `${genome.length} sequence(s), ${(bp / 1e6).toFixed(2)} Mb loaded: ${genome.slice(0, 6).map(c => c.name).join(', ')}${genome.length > 6 ? '...' : ''}`;
-  } catch (err) { genome = null; $('ginfo').textContent = 'Could not read the genome: ' + err.message; }
+  $('ginfo').textContent = 'Reading genome...'; $('go').disabled = true;
+  try { ginfo = await Heavy.call('loadFile', f, p => { $('ginfo').textContent = `Reading genome... ${(100 * p).toFixed(0)}%`; });
+    $('ginfo').textContent = `${ginfo.count} sequence(s), ${(ginfo.bp / 1e6).toFixed(2)} Mb loaded: ${ginfo.names.join(', ')}${ginfo.count > 6 ? '...' : ''}`;
+  } catch (err) { ginfo = null; $('ginfo').textContent = 'Could not read the genome: ' + err.message; }
+  $('go').disabled = false;
 };
-$('ex').onclick = () => {
-  const recs = GL.parseFasta(EXAMPLE_GENOME); genome = recs;
+$('ex').onclick = async () => {
+  const recs = GL.parseFasta(EXAMPLE_GENOME); ginfo = await Heavy.call('loadText', EXAMPLE_GENOME);
   $('target').value = '>example_target (chr1:800-2400 of the synthetic example genome)\n' + recs.find(r => r.name === 'chr1').seq.slice(799, 2400).replace(/(.{70})/g, '$1\n');
   $('ginfo').textContent = `Example genome loaded (${recs.length} synthetic sequences, ${(recs.reduce((a, c) => a + c.seq.length, 0) / 1e3).toFixed(1)} kb). Not a real organism.`;
   $('region').value = '';
@@ -156,35 +234,22 @@ $('go').onclick = async () => {
   showMsg(''); $('results').classList.add('hidden'); $('detail').classList.add('hidden');
   try {
     const promoter = $('promoter').value, maxMm = +$('mm').value, regionTxt = $('region').value.trim();
-    let records, region = null;
-    if (regionTxt) {
-      if (!genome) throw new Error('A region needs a genome loaded (see "Optional: genome").');
-      const m = /^([^:\s]+):([\d,]+)-([\d,]+)$/.exec(regionTxt); if (!m) throw new Error('Region must look like Chr1:1000-3000.');
-      const s = +m[2].replace(/,/g, ''), e = +m[3].replace(/,/g, ''), rec = genome.find(r => r.name === m[1]);
-      if (!rec) throw new Error(`Sequence ${m[1]} not found in the genome.`); if (s < 1 || s > e || e > rec.seq.length) throw new Error('Region is outside the sequence.');
-      records = [{ name: m[1], seq: rec.seq.slice(s - 1, e) }]; region = { chrom: m[1], offset: s - 1 };
-    } else {
+    let records = null;
+    if (regionTxt) { if (!ginfo) throw new Error('A region needs a genome loaded (see "Optional: genome").'); }
+    else {
       records = GL.cleanSequence($('target').value); if (!records.length) throw new Error('Paste a target sequence first (or load the example).');
       if (records.reduce((a, r) => a + r.seq.length, 0) < 23) throw new Error('The sequence is too short.');
     }
-    $('go').disabled = true; $('status').textContent = 'Finding guides...'; await new Promise(r => setTimeout(r, 20));
-    const guides = GL.collectGuides(records, promoter, region);
-    if (!guides.length) throw new Error('No NGG guides found in the target.');
-    let summaries = null;
-    if (genome) {
-      $('status').textContent = `Searching ${guides.length} guides across the genome...`; $('bar').style.display = 'block';
-      const order = guides.map((g, i) => i).sort((a, b) => guides[b].designScore - guides[a].designScore || guides[a].start - guides[b].start);
-      const scanIdx = order.slice(0, 500).sort((a, b) => a - b), scanGuides = scanIdx.map(i => guides[i]);
-      const hits = await GL.scanGenome(genome, scanGuides, maxMm, p => { $('barfill').style.width = (100 * p).toFixed(0) + '%'; });
-      const sums = GL.summarise(scanGuides, hits, maxMm, 3, true);
-      const keep = scanIdx.map((gi, k) => ({ g: guides[gi], s: sums[k] }));
-      state = { rows: GL.rankRows(keep.map(x => x.g), keep.map(x => x.s)), records, region, maxMm, promoter, scanned: scanIdx.length < guides.length ? guides.length : 0 };
-    } else {
-      state = { rows: GL.rankRows(guides, null), records, region, maxMm: null, promoter, scanned: 0 };
-    }
+    $('go').disabled = true; $('status').textContent = 'Finding guides...';
+    const t0 = Date.now();
+    const res = await Heavy.call('design', { records, regionTxt, promoter, maxMm }, p => {
+      $('status').textContent = `Searching ${p.n} guides across the genome... ${(100 * p.p).toFixed(0)}% · ${Math.round((Date.now() - t0) / 1000)} s`;
+      $('bar').style.display = 'block'; $('barfill').style.width = (100 * p.p).toFixed(0) + '%';
+    });
+    state = { rows: res.rows, records: res.records, region: res.region, maxMm: res.hadGenome ? maxMm : null, promoter, scanned: res.scanned };
     $('bar').style.display = 'none'; $('status').textContent = '';
     if (state.scanned) showMsg(`Only the 500 best-designed of ${state.scanned} guides were searched against the genome.`);
-    else if (!genome) showMsg('No genome loaded: guides are ranked by design rules only, without an off-target search.');
+    else if (!res.hadGenome) showMsg('No genome loaded: guides are ranked by design rules only, without an off-target search.');
     renderResults();
   } catch (err) { showMsg(esc(err.message), 'err'); $('bar').style.display = 'none'; $('status').textContent = ''; }
   $('go').disabled = false;
@@ -237,9 +302,9 @@ function planHtml(plan) {
 }
 /* ---------- guide detail ---------- */
 const app = { sel: null, pasteVec: '' };
-function ctxFor(gs) {
+async function ctxFor(gs) {
   gs = [].concat(gs); const g0 = gs[0];
-  if (state.region && genome) { const full = genome.find(x => x.name === g0.chrom).seq, lo = Math.max(1, Math.min(...gs.map(g => g.start)) - 600), hi = Math.min(full.length, Math.max(...gs.map(g => g.end)) + 600); return { ctx: full.slice(lo - 1, hi), ctxStart: lo }; }
+  if (state.region && ginfo) return Heavy.call('context', { chrom: g0.chrom, lo: Math.min(...gs.map(g => g.start)) - 600, hi: Math.max(...gs.map(g => g.end)) + 600 });
   return { ctx: state.records.find(x => x.name === g0.chrom).seq, ctxStart: 1 };
 }
 const cutLocalOf = (g, ctxStart) => GL.cutAfter(g.start, g.strand) - ctxStart + 1;
@@ -269,7 +334,7 @@ async function selectGuide(i) {
     }
   } catch (e) { /* the clone map is optional */ }
   await new Promise(r => setTimeout(r, 20));
-  const { ctx, ctxStart } = ctxFor(g), cutLocal = cutLocalOf(g, ctxStart);
+  const { ctx, ctxStart } = await ctxFor(g), cutLocal = cutLocalOf(g, ctxStart);
   const cdsS = +$('cds-s').value, cdsE = +$('cds-e').value;
   if (geneActive()) {
     const loc = GL.locateCut(cutLocal, curTranscript()), ex = cutText(loc);
@@ -279,9 +344,10 @@ async function selectGuide(i) {
     $('cdsbox').innerHTML = ci.inside ? `<div class="note ok">${T('The cut falls', 'El corte cae')} <b>${esc(ci.where)}</b> · nt ${ci.nt} ${T('of', 'de')} ${ci.cdsLen} (${ci.fractionPct.toFixed(0)}%) <span class="tag h">heur.</span><br><span class="small">${esc(tx(ci.note))}</span></div>` : `<div class="note">${esc(ci.note)}</div>`;
   }
   const box = $('assay'); app.sel = { row: r, ctx, ctxStart, cutLocal, assay: null };
-  const render = (pol) => {
+  const render = async (pol) => {
     try {
-      const a = GL.buildAssay(g, ctx, ctxStart, genome, pol), p = a.pair; app.sel.assay = a;
+      box.innerHTML = `<h3>${T('Genotyping assay', 'Ensayo de genotipado')}</h3><p class="small">${T('Designing primers and checking them against the genome...', 'Diseñando cebadores y comprobándolos en el genoma...')}</p>`;
+      const a = await Heavy.call('buildAssay', { g, ctx, ctxStart, pol }), p = a.pair; app.sel.assay = a;
       let h = `<h3>${T('Genotyping assay', 'Ensayo de genotipado')}</h3><div class="actions" style="margin:0 0 8px"><label class="small" style="margin:0">${T('Polymerase', 'Polimerasa')}</label><select id="apol" style="width:auto"><option value="onetaq">OneTaq</option><option value="q5">Q5</option><option value="phusion">Phusion</option></select></div>`;
       h += `<p class="small">${T('Amplicon', 'Amplicón')} ${a.ampliconSeq.length} bp · ${T('starts at', 'empieza en')} ${a.ampliconStart1}.</p>`;
       for (const [nm, c] of [['fwd', p.fwd], ['rev', p.rev]]) h += `<div class="seqline"><span class="lab">${nm}</span><span class="mono">5'-${c.seq}-3'</span>${copyBtn(c.seq)}<span class="small">Tm ${c.tm.toFixed(1)} · GC ${(100 * c.gc).toFixed(0)}%${c.genomeHits >= 0 ? ' · ' + T('genome copies', 'copias en el genoma') + ' ' + c.genomeHits : ''}</span></div>`;
@@ -301,7 +367,7 @@ async function selectGuide(i) {
         GL.locusSvg({ len: hi - lo, offset1: ctxStart + lo, guides: gl, cut: cutLocal - lo, primers: [{ start: p.fwd.start - lo, end: p.fwd.end - lo, strand: '+' }, { start: p.rev.start - lo, end: p.rev.end - lo, strand: '-' }], amplicon: [a.pair.amplicon[0] - lo, a.pair.amplicon[1] - lo], enzymes: a.chosen ? [{ name: a.chosen.enzyme.name, pos: cutLocal - lo }] : [], cds, exons });
     } catch (err) { box.innerHTML = `<h3>${T('Genotyping assay', 'Ensayo de genotipado')}</h3><div class="note err">${esc(err.message)}</div>`; }
   };
-  render('onetaq');
+  await render('onetaq');
 }
 
 
@@ -428,11 +494,11 @@ function refreshInsert() {
   if (prevA) $('del-a').value = prevA; if (prevB) $('del-b').value = prevB; else if (rows.length > 1) $('del-b').selectedIndex = rows.length - 1;
 }
 function bandsFor(label, sizes) { return { label, sizes }; }
-$('ki-go').onclick = () => {
+$('ki-go').onclick = async () => {
   const out = $('ki-out'); if (!app.sel) { needGuide(out); return; }
   try {
     const ins = +$('ki-ins').value, al = +$('ki-al').value, ar = +$('ki-ar').value, type = $('ki-type').value;
-    const k = GL.knockinPlan(app.sel.ctx, app.sel.cutLocal, ins, al, ar, genome);
+    const k = await Heavy.call('knockinPlan', { ctx: app.sel.ctx, cutLocal: app.sel.cutLocal, ins, al, ar });
     let h = `<section class="panel reveal in"><h2>${T('Your donor', 'Tu donante')}</h2><div class="kpis"><div><small>${T('Left arm', 'Brazo izquierdo')}</small><b>${al} nt</b></div><div><small>${T('Insert', 'Inserto')}</small><b>${ins} bp</b></div><div><small>${T('Right arm', 'Brazo derecho')}</small><b>${ar} nt</b></div><div><small>${T('Total donor', 'Donante total')}</small><b>${k.donorBp} nt</b></div></div>`;
     h += `<h3>${T('What the literature says', 'Qué dice la bibliografía')}</h3>`;
     const adv = type === 'ssdna' ? [GL.ADVICE.ssdna, GL.ADVICE.plasmid] : [GL.ADVICE.plasmid, GL.ADVICE.ssdna];
@@ -446,11 +512,11 @@ $('ki-go').onclick = () => {
     out.innerHTML = h + '</section>'; observeReveal();
   } catch (e) { out.innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
 };
-$('del-go').onclick = () => {
+$('del-go').onclick = async () => {
   const out = $('del-out'); if (!$('del-a')) { refreshInsert(); return; }
   try {
     const a = state.rows[+$('del-a').value].g, b = state.rows[+$('del-b').value].g; if (a === b) throw new Error(T('Choose two different guides.', 'Elige dos guías distintas.'));
-    const { ctx, ctxStart } = ctxFor([a, b]), ca = cutLocalOf(a, ctxStart), cb = cutLocalOf(b, ctxStart), d = GL.deletionPlan(ctx, ca, cb, genome);
+    const { ctx, ctxStart } = await ctxFor([a, b]), ca = cutLocalOf(a, ctxStart), cb = cutLocalOf(b, ctxStart), d = await Heavy.call('deletionPlan', { ctx, ca, cb });
     let h = `<section class="panel reveal in"><h2>${T('Expected deletion', 'Deleción esperada')}</h2><div class="kpis"><div><small>${T('Between the cuts', 'Entre los cortes')}</small><b>${d.deletionBp} bp</b></div><div><small>${T('Cut A', 'Corte A')}</small><b>${ctxStart + Math.min(ca, cb)}</b></div><div><small>${T('Cut B', 'Corte B')}</small><b>${ctxStart + Math.max(ca, cb)}</b></div></div><p class="small">${esc(tx(d.note))}</p>${warnList(d.warnings)}`;
     if (d.options.length) { const o = d.options[0], p = o.pair; const lo = Math.max(0, p.amplicon[0] - 40), hi = Math.min(ctx.length, p.amplicon[1] + 40);
       h += `<h3>${T('Genotyping primers (flank both cuts)', 'Cebadores de genotipado (flanquean ambos cortes)')}</h3>` + seqLine('fwd', p.fwd.seq, `Tm ${p.fwd.tm.toFixed(1)}`) + seqLine('rev', p.rev.seq, `Tm ${p.rev.tm.toFixed(1)}`) +

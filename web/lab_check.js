@@ -79,6 +79,18 @@ const pr2 = /primer_bind\s+complement\((\d+)\.\.(\d+)\)\n\s+\/label="colR"/.exec
   }
   assert.strictEqual(G.GG.SapI.c2 - G.GG.SapI.c1, 3); assert.strictEqual(G.GG.BsaI.c2 - G.GG.BsaI.c1, 4);
 }
+
+// ---- genome scan and primer hit counting (integer-coded versions) ----
+(async () => {
+  const guide = 'GACCTGATCGGATACCTGAC', mut = guide.slice(0, 7) + 'A' + guide.slice(8);   // 1 mismatch at index 7
+  const fill = 'ACACACACACACACACACAC'.repeat(5), gen = [{ name: 'c1', seq: fill + guide + 'TGG' + fill + G.revcomp(mut + 'AGG') + fill + 'N' + guide.slice(1) + 'CGG' }];
+  const hits = await G.scanGenome(gen, [{ seq: guide }], 2);
+  const sig = hits.map(h => `${h.start}${h.strand}${h.mm.join(',')}`);
+  assert.deepStrictEqual(sig, [`${fill.length + 1}+`, `${2 * fill.length + 24}-7`]); assert.strictEqual(hits[0].site, guide);
+  const ref = 'GTCAGCTAGCATCGATCGGATAGCCTA', chr = [{ name: 'x', seq: 'TT' + ref + 'AAAAAAAAAA' + G.revcomp(ref) + 'GGGGGGGGGGGG' + ref.slice(-16) + 'TTTT' }];
+  assert.deepStrictEqual(G.primerHits(chr, ref, true), [2, 3]); assert.deepStrictEqual(G.primerHits(chr, ref, false), [2, 2]);
+  assert.deepStrictEqual(G.primerHits(chr, ref, true), [G.occurrences(chr, ref), G.occurrences(chr, ref.slice(-16))]);
+})().catch(e => { console.error(e); process.exit(1); });
 // gene model from an Ensembl-style record (+ strand and - strand)
 const mkGene = strand => ({ id: 'AT1G01040', display_name: 'DCL1', description: 'dicer-like 1 [Source:TAIR;Acc:AT1G01040]', species: 'arabidopsis_thaliana', object_type: 'Gene', seq_region_name: '1', start: 1000, end: 2000, strand,
   Transcript: [{ id: 'AT1G01040.2', is_canonical: 0, Translation: { start: 1100, end: 1300 }, Exon: [{ start: 1000, end: 1300 }] },

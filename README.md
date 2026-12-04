@@ -220,3 +220,7 @@ you load against the Ensembl page.
 The Insert & cloning tab, and the guide detail when the vector is read from a FASTA, can export the simulated Golden Gate product as an annotated GenBank file
 (inserted sequence or gRNA, the two overhang junctions, and the colony-PCR primers). Open it in Benchling or SnapGene to compare with your sequencing.
 Backbone features are not annotated because a bare FASTA has none: copy them from your own map. Checked by reading the file back (sequence, feature coordinates, primer strands).
+
+
+### Performance (v0.6.3)
+The web page runs the genome work (reading the FASTA, the off-target scan, primer checks against the genome) in a Web Worker, so the page stays responsive; if the browser refuses workers it falls back to the main thread. The scan uses integer-coded blocks instead of strings (same hits in the same order; a test compares it with the previous version). On a synthetic 30 Mb genome the longest main-thread block went from 4.3 s to under 0.1 s and the design step from 14 s to 5 s.
