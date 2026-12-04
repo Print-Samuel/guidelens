@@ -36,6 +36,9 @@ with sync_playwright() as p:
     pg.fill('#cy-initS', '30'); ok('cy-warn' in pg.get_attribute('#cy-initS', 'class'), 'colony with 30 s initial step is flagged')
     pg.select_option('#pstage', 'agro'); ok(pg.input_value('#pp') == 'onetaq', 'Agrobacterium stage keeps OneTaq')
     pg.select_option('#pstage', 'plant'); ok(not pg.is_disabled('#pt') and pg.input_value('#pp') == 'q5' and pg.is_visible('#p-isp-ui'), 'back to plant stage restores Q5 and the genome check')
+    pg.select_option('#pstage', 'plasmid'); pg.click('#pgo'); pg.wait_for_selector('.gchip')
+    pos = pg.eval_on_selector_all('.gchip', 'els => els.map(e => getComputedStyle(e).position + "|" + getComputedStyle(e).animationName)')
+    ok(len(pos) >= 5 and all(x.startswith('static|') or x.startswith('relative|') for x in pos) and all(x.endswith('none') for x in pos), 'gradient chips are normal inline chips (not the floating hero bubbles)')
     pg.close()
     for w in (360, 390, 768, 1280):
         for lang in ('es', 'en'):

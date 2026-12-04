@@ -117,7 +117,7 @@ details{margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:14px}
 .big{font-size:40px;line-height:1;color:var(--ink);font-weight:600;letter-spacing:-.02em}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
 .kpis div{border:1px solid var(--line);border-radius:var(--radius);padding:11px 14px}.kpis small{display:block;color:var(--muted);font-size:12px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{background:var(--soft);border:1px solid var(--line);color:var(--ink);border-radius:3px;padding:2px 9px;font-weight:600;font-size:12.5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.gchip{background:var(--soft);border:1px solid var(--line);color:var(--ink);border-radius:3px;padding:2px 9px;font-weight:600;font-size:12.5px}
 .hidden{display:none!important}
 .mm{color:var(--bad);font-weight:700}
 .check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);margin:8px 0;cursor:pointer;background:var(--paper)}
