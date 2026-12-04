@@ -184,17 +184,6 @@ blocks (a site with at most `k` mismatches must match one block exactly) and com
 | Usable | passes the minimums but not both targets |
 | Avoid | `TTTT` with a U6/U3 promoter, design < 60, specificity < 50, or another perfect match elsewhere |
 
-### Checked how
-
-- Automated tests run on every push with GitHub Actions (`.github/workflows`): unit and parity tests, and browser tests that drive every tab of the page in headless Chromium.
-- The off-target search is compared with an independent brute-force search (every 23-mer, both strands)
-  on random genomes with planted sites, at 2, 3 and 4 mismatches.
-- The mismatch weights match the published vector (as given in the CRISPRseek documentation), and the
-  score formula is pinned by tests with hand-computed values.
-- Speed, measured on a 25 Mb synthetic genome with 200 guides: 10 s at 3 mismatches, 23 s at 4, about
-  120 MB of memory. A 120 Mb genome should take a few minutes; that figure is an estimate, not a measurement
-  on a real genome, where repeats add candidate sites.
-
 ## What is verified and what is not
 
 **Checked against the source** (see the code comments and the changelog for the exact documents):
@@ -205,6 +194,17 @@ blocks (a site with at most `k` mismatches must match one block exactly) and com
 - The marker band tables for the NEB, Thermo, Invitrogen and Promega ladders, and the four-primer layout for two guides (reproduced base for base from two published primer sets).
 - *E. coli* K-12 MG1655 as the species Ensembl Bacteria uses for `lacZ` (b0344), and the *Agrobacterium* C58 genome accession and taxon.
 - Ensembl **plant** gene search, tested live from the GitHub Pages site by the author.
+
+**How the guide ranking was checked:**
+
+- Automated tests run on every push with GitHub Actions (`.github/workflows`): unit and parity tests, and browser tests that drive every tab of the page in headless Chromium.
+- The off-target search is compared with an independent brute-force search (every 23-mer, both strands)
+  on random genomes with planted sites, at 2, 3 and 4 mismatches.
+- The mismatch weights match the published vector (as given in the CRISPRseek documentation), and the
+  score formula is pinned by tests with hand-computed values.
+- Speed, measured on a 25 Mb synthetic genome with 200 guides: 10 s at 3 mismatches, 23 s at 4, about
+  120 MB of memory. A 120 Mb genome should take a few minutes; that figure is an estimate, not a measurement
+  on a real genome, where repeats add candidate sites.
 
 **Not verified, and marked as such in the page:**
 
