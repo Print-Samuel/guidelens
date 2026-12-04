@@ -306,6 +306,10 @@ G.fetchGene('at1g01040', 'arabidopsis_thaliana', 500, mock).then(res => {
   const st = G.cyclerSteps(d); assert(st.en.length === st.es.length && /ciclos/.test(st.es[1]));
   assert(G.cyclerSteps({ ...d, twoStep: true }).en.length === st.en.length - 1);
   assert.throws(() => G.checkCycler(d, { ...ctx, pol: 'nope' }));
+  const lo = G.pcrLab('GATCGATTCGACGTTAGCTA', 'TTGACCGATCGGATTCAGCA', 800, { polymerase: 'onetaq', template: 'plasmid' }), dc = G.cyclerDefaults(lo, 'ecoli'), cx = { pol: 'onetaq', template: 'plasmid', ampBp: 800, annealC: lo.plan.annealC, stage: 'ecoli' };
+  assert.strictEqual(dc.initS, 120); assert.strictEqual(G.checkCycler(dc, cx).level, 'ok');
+  assert(G.checkCycler({ ...dc, initS: 30 }, cx).items.some(x => x.field === 'initS'), 'colony PCR needs a longer first step');
+  assert.strictEqual(G.cyclerDefaults(lo, 'plant').initS, lo.plan.pol.initDenatureS);
 }
 
 console.log('CONTRATESTS OK');

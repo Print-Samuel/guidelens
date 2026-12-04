@@ -523,6 +523,7 @@ input.cy-warn{border-color:#d97706}input.cy-bad,input.cy-impossible{border-color
   <label data-en="Amplicon sequence (optional: lets it judge GC content)" data-es="Secuencia del amplicón (opcional: permite valorar el contenido en GC)"></label><textarea id="p-amp" spellcheck="false" style="min-height:70px"></textarea>
   <div class="row">
    <div><label data-en="Amplicon size (bp)" data-es="Tamaño del amplicón (pb)"></label><input id="pa" type="number" value="600" min="50"></div>
+   <div><label data-en="Stage / where the template is" data-es="Etapa / dónde está el molde"></label><select id="pstage"><option value="plant" data-en="Arabidopsis plant (genomic DNA)" data-es="Planta de Arabidopsis (ADN genómico)"></option><option value="ecoli" data-en="E. coli colony (plasmid)" data-es="Colonia de E. coli (plásmido)"></option><option value="agro" data-en="Agrobacterium colony (binary plasmid)" data-es="Colonia de Agrobacterium (plásmido binario)"></option></select></div>
    <div><label data-en="Polymerase" data-es="Polimerasa"></label><select id="pp"><option value="q5">Q5</option><option value="phusion">Phusion (NEB values)</option><option value="onetaq">OneTaq</option></select></div>
    <div><label data-en="Template" data-es="Molde"></label><select id="pt"><option value="plasmid" data-en="plasmid / colony" data-es="plásmido / colonia"></option><option value="genomic" data-en="genomic DNA" data-es="ADN genómico"></option></select></div>
    <div><label data-en="Template amount (ng)" data-es="Cantidad de molde (ng)"></label><input id="p-ng" type="number" value="10" min="0.001" step="any"></div>
@@ -533,7 +534,7 @@ input.cy-warn{border-color:#d97706}input.cy-bad,input.cy-impossible{border-color
   <div class="actions"><button class="btn" id="pgo" data-en="Calculate" data-es="Calcular"></button><button class="btn ghost" id="p-fromguide" data-en="Use primers from my selected guide" data-es="Usar los cebadores de mi guía elegida"></button></div>
  </section>
  <div id="pout"></div>
- <section class="panel" id="p-isp"><h2 data-en="Check these primers on the genome" data-es="Comprobar estos cebadores en el genoma"></h2><p class="sub" data-en="In silico PCR with mismatches on the genome you loaded in the Guides tab: it counts where each primer can bind and which products it would give." data-es="PCR in silico con mismatches sobre el genoma que cargaste en la pestaña Guías: cuenta dónde puede unirse cada cebador y qué productos daría."></p><div id="p-isp-ui"></div></section>
+ <section class="panel" id="p-isp"><h2 data-en="Check these primers on the genome" data-es="Comprobar estos cebadores en el genoma"></h2><p class="sub" data-en="In silico PCR with mismatches on the genome you loaded in the Guides tab: it counts where each primer can bind and which products it would give." data-es="PCR in silico con mismatches sobre el genoma que cargaste en la pestaña Guías: cuenta dónde puede unirse cada cebador y qué productos daría."></p><div id="p-isp-ui"></div><p class="small hidden" id="p-isp-off"></p></section>
 </div></div>
 
 <!-- GEL -->
@@ -1666,9 +1667,9 @@ input.cy-warn{border-color:#d97706}input.cy-bad,input.cy-impossible{border-color
     onetaq: { name: 'OneTaq (NEB)', maker: 'NEB', guide: 'https://international.neb.com/protocols/2012/10/11/onetaqdnapolymerasem0480', tm: 'https://tmcalculator.neb.com/', twoStepFrom: 68,
       init: { T: [94, 94], S: [30, 240] }, cycles: [25, 35], cyclesGenomic: [25, 35], den: { T: [94, 94], S: [15, 30] }, ann: { T: [45, 68], S: [15, 60] }, ext: { T: [68, 68], plasmid: [60, 60], genomic: [60, 60], plasmidLong: [60, 60], genomicLong: [60, 60] }, fin: { T: [68, 68], S: [300, 300] }, hold: [4, 10], defFin: [68, 300] }
   };
-  function cyclerDefaults(lab) {
-    const pol = lab.plan.pol, ref = PCR_REF[pol.key] || PCR_REF.q5;
-    return { initT: pol.denatureC, initS: pol.initDenatureS, cycles: lab.cycles, denT: pol.denatureC, denS: pol.cycleDenatureS, annT: Math.round(lab.plan.annealC), annS: pol.annealS,
+  function cyclerDefaults(lab, stage) {
+    const pol = lab.plan.pol, ref = PCR_REF[pol.key] || PCR_REF.q5, colony = stage === 'ecoli' || stage === 'agro';
+    return { initT: pol.denatureC, initS: colony && pol.key === 'onetaq' ? 120 : pol.initDenatureS, cycles: lab.cycles, denT: pol.denatureC, denS: pol.cycleDenatureS, annT: Math.round(lab.plan.annealC), annS: pol.annealS,
       extT: pol.extendC, extS: lab.plan.extendS, twoStep: !!lab.twoStep, finT: ref.defFin[0], finS: ref.defFin[1], holdT: 4 };
   }
   function checkCycler(cfg, ctx) {
@@ -1691,6 +1692,11 @@ input.cy-warn{border-color:#d97706}input.cy-bad,input.cy-impossible{border-color
     judgeT('initT', ref.init.T, 4, 'the initial denaturation', 'la desnaturalización inicial'); judgeS('initS', ref.init.S, 'the initial denaturation', 'la desnaturalización inicial');
     const cr = ctx.template === 'genomic' ? ref.cyclesGenomic : ref.cycles, cl = cfg.cycles >= cr[0] && cfg.cycles <= cr[1] ? 'ok' : cfg.cycles >= 20 && cfg.cycles <= 40 ? 'warn' : 'bad';
     if (cl !== 'ok') add('cycles', cl, `${ref.maker}: ${cr[0]}-${cr[1]} cycles${ctx.template === 'genomic' ? ' for genomic templates' : ''}${cl === 'bad' ? (cfg.cycles < cr[0] ? ': too few, little or no product' : ': too many, smears, extra bands and errors') : ''}`, `${ref.maker}: ${cr[0]}-${cr[1]} ciclos${ctx.template === 'genomic' ? ' con molde genómico' : ''}${cl === 'bad' ? (cfg.cycles < cr[0] ? ': muy pocos, poco o ningún producto' : ': demasiados, mancha, bandas extra y errores') : ''}`);
+    if (ctx.stage === 'ecoli' || ctx.stage === 'agro') {
+      const w = ctx.stage === 'agro' ? 'Agrobacterium' : 'E. coli';
+      if (ctx.pol === 'onetaq') { if (cfg.initS < 120) add('initS', 'warn', `NEB: for colony PCR use 2-5 min at 94 °C at the start to lyse the cells (${w} colony)`, `NEB: en PCR de colonia usa 2-5 min a 94 °C al principio para lisar las células (colonia de ${w})`); else if (cfg.initS > 300) add('initS', 'warn', 'NEB: 2-5 min is recommended for lysing colonies', 'NEB: se recomiendan 2-5 min para lisar colonias'); }
+      else add('initS', 'warn', `colony PCR with ${ref.name}: not covered by the manufacturer table used here; NEB documents colony PCR with OneTaq (2-5 min initial step to lyse cells)`, `PCR de colonia con ${ref.name}: no está en la tabla del fabricante usada aquí; NEB documenta la PCR de colonia con OneTaq (2-5 min iniciales para lisar las células)`);
+    }
     judgeT('denT', ref.den.T, 4, 'denaturation in the cycles', 'la desnaturalización de los ciclos'); judgeS('denS', ref.den.S, 'denaturation in the cycles', 'la desnaturalización de los ciclos');
     if (cfg.denS > 60) add('denS', 'bad', 'denaturation over 60 s per cycle inactivates the polymerase', 'desnaturalizar más de 60 s por ciclo inactiva la polimerasa');
     if (!cfg.twoStep) {
@@ -2647,6 +2653,7 @@ const ROUTE = [
   ['gg', 'Golden Gate and transform E. coli', 'Golden Gate y transformar E. coli', 'Use the NEB programme for your enzyme.', 'Usa el programa de NEB para tu enzima.', 'insert'],
   ['colony', 'Colony PCR', 'PCR de colonias', 'The clone simulator tells you which bands mean success.', 'El simulador de clon te dice qué bandas indican éxito.', 'insert'],
   ['seq', 'Sequence the clone', 'Secuenciar el clon', 'Universal primers are in Primers & stock.', 'Los cebadores universales están en Cebadores y stock.', 'primers'],
+  ['agro', 'Move the clone into Agrobacterium and check the colony', 'Pasar el clon a Agrobacterium y comprobar la colonia', 'Strain and antibiotics depend on your lab. Check colonies by PCR with stage "Agrobacterium" in the PCR lab.', 'La cepa y los antibióticos dependen de tu laboratorio. Comprueba colonias por PCR con la etapa «Agrobacterium» en el Laboratorio PCR.', 'pcr'],
   ['plant', 'Transform plants and select T1', 'Transformar plantas y seleccionar T1', 'Follow your lab protocol.', 'Sigue el protocolo de tu laboratorio.', null],
   ['geno', 'Genotype by PCR and digest', 'Genotipar por PCR y digestión', 'Conditions in the PCR lab; bands in the guide detail.', 'Condiciones en el Laboratorio PCR; bandas en el detalle de la guía.', 'pcr'],
   ['confirm', 'Confirm edits by sequencing', 'Confirmar las ediciones por secuenciación', 'The gel only screens: sequencing confirms.', 'El gel solo criba: la secuenciación confirma.', null]
@@ -2902,7 +2909,7 @@ $('pgo').onclick = () => {
   try {
     const f = $('pf').value.replace(/\s/g, '').toUpperCase(), r = $('pr').value.replace(/\s/g, '').toUpperCase(); if (!f || !r) throw new Error(T('Enter both primers.', 'Introduce los dos cebadores.'));
     const ampTxt = GL.cleanSequence($('p-amp').value)[0], amp = ampTxt ? ampTxt.seq : +$('pa').value;
-    const lab = GL.pcrLab(f, r, amp, { polymerase: $('pp').value, template: $('pt').value, templateNg: +$('p-ng').value, templateBp: +$('p-bp').value, fwdTail: +$('pft').value || 0, revTail: +$('prt').value || 0 });
+    const lab = GL.pcrLab(f, r, amp, { polymerase: $('pp').value, template: $('pt').value, templateNg: +$('p-ng').value, templateBp: +$('p-bp').value, fwdTail: +$('pft').value || 0, revTail: +$('prt').value || 0, stage: $('pstage').value });
     const p = lab.plan, pol = p.pol, gc = lab.gc;
     let h = `<section class="panel reveal in"><div class="kpis">
       <div><small>${T('Annealing', 'Anillamiento')} ${tagHtml('v')}</small><span class="big" id="k-ta">${Math.round(p.annealC)}</span> °C<small>${lab.twoStep ? T('≥ 72 °C: a 2-step programme is possible', '≥ 72 °C: es posible un programa de 2 pasos') : T('lowest Tm', 'Tm más baja') + ' ' + Math.min(p.fwd.tm, p.rev.tm).toFixed(1) + ' °C ' + (pol.taOffset >= 0 ? '+' : '−') + ' ' + Math.abs(pol.taOffset)}</small></div>
@@ -2918,11 +2925,21 @@ $('pgo').onclick = () => {
   } catch (e) { out.innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
 };
 
+/* ---------- stage: where the template is (plant genome / E. coli plasmid / Agrobacterium plasmid) ---------- */
+function stageApply() {
+  const st = $('pstage').value, bact = st !== 'plant';
+  if (bact) { $('pt').value = 'plasmid'; $('pp').value = 'onetaq'; } else if ($('pp').value === 'onetaq') $('pp').value = 'q5';
+  $('pt').disabled = bact; $('pt').onchange();
+  $('p-isp-ui').classList.toggle('hidden', bact); $('p-isp-off').classList.toggle('hidden', !bact);
+  $('p-isp-off').textContent = bact ? T('In this stage the template is the plasmid, not the Arabidopsis genome you loaded, so the genome check does not apply. To see the bands from a colony, use the clone simulator in Insert & cloning (it works on your vector sequence).', 'En esta etapa el molde es el plásmido, no el genoma de Arabidopsis que cargaste, así que la comprobación en el genoma no aplica. Para ver las bandas de una colonia usa el simulador de clon en Inserto y clonaje (trabaja sobre la secuencia de tu vector).') : '';
+}
+$('pstage').onchange = stageApply;
+
 /* ---------- editable thermocycler ---------- */
 const CY_FIELDS = [['initT', 'initS', 'Initial denaturation', 'Desnaturalización inicial'], ['denT', 'denS', 'Denaturation', 'Desnaturalización'], ['annT', 'annS', 'Annealing', 'Anillamiento'], ['extT', 'extS', 'Extension', 'Extensión'], ['finT', 'finS', 'Final extension', 'Extensión final']];
 function cyclerUi(lab, amp) {
-  const box = $('cy'), ampBp = typeof amp === 'string' ? amp.length : amp, ctx = { pol: lab.plan.pol.key, template: $('pt').value, ampBp, annealC: lab.plan.annealC };
-  const base = GL.cyclerDefaults(lab); let cfg = Object.assign({}, base);
+  const box = $('cy'), ampBp = typeof amp === 'string' ? amp.length : amp, ctx = { pol: lab.plan.pol.key, template: $('pt').value, ampBp, annealC: lab.plan.annealC, stage: $('pstage').value };
+  const base = GL.cyclerDefaults(lab, $('pstage').value); let cfg = Object.assign({}, base);
   const ref = GL.PCR_REF[ctx.pol], ICON = { ok: '✓', warn: '!', bad: '✗', impossible: '⛔' };
   const LV = { ok: T('Looks fine', 'Todo en orden'), warn: T('Possible, but outside the usual range', 'Posible, pero fuera del rango habitual'), bad: T('Likely to fail or give a poor result', 'Probable que falle o salga mal'), impossible: T('Cannot run: fix the marked values', 'No se puede ejecutar: corrige los valores marcados') };
   box.innerHTML = `<h3>${T('Thermocycler', 'Termociclador')}</h3><p class="small">${T('Edit it like on the machine. Each value is checked against ' + ref.name + ' (' + ref.maker + ').', 'Edítalo como en el aparato. Cada valor se compara con ' + ref.name + ' (' + ref.maker + ').')}</p>

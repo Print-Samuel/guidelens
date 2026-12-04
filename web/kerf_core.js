@@ -1060,9 +1060,9 @@
     onetaq: { name: 'OneTaq (NEB)', maker: 'NEB', guide: 'https://international.neb.com/protocols/2012/10/11/onetaqdnapolymerasem0480', tm: 'https://tmcalculator.neb.com/', twoStepFrom: 68,
       init: { T: [94, 94], S: [30, 240] }, cycles: [25, 35], cyclesGenomic: [25, 35], den: { T: [94, 94], S: [15, 30] }, ann: { T: [45, 68], S: [15, 60] }, ext: { T: [68, 68], plasmid: [60, 60], genomic: [60, 60], plasmidLong: [60, 60], genomicLong: [60, 60] }, fin: { T: [68, 68], S: [300, 300] }, hold: [4, 10], defFin: [68, 300] }
   };
-  function cyclerDefaults(lab) {
-    const pol = lab.plan.pol, ref = PCR_REF[pol.key] || PCR_REF.q5;
-    return { initT: pol.denatureC, initS: pol.initDenatureS, cycles: lab.cycles, denT: pol.denatureC, denS: pol.cycleDenatureS, annT: Math.round(lab.plan.annealC), annS: pol.annealS,
+  function cyclerDefaults(lab, stage) {
+    const pol = lab.plan.pol, ref = PCR_REF[pol.key] || PCR_REF.q5, colony = stage === 'ecoli' || stage === 'agro';
+    return { initT: pol.denatureC, initS: colony && pol.key === 'onetaq' ? 120 : pol.initDenatureS, cycles: lab.cycles, denT: pol.denatureC, denS: pol.cycleDenatureS, annT: Math.round(lab.plan.annealC), annS: pol.annealS,
       extT: pol.extendC, extS: lab.plan.extendS, twoStep: !!lab.twoStep, finT: ref.defFin[0], finS: ref.defFin[1], holdT: 4 };
   }
   function checkCycler(cfg, ctx) {
@@ -1085,6 +1085,11 @@
     judgeT('initT', ref.init.T, 4, 'the initial denaturation', 'la desnaturalización inicial'); judgeS('initS', ref.init.S, 'the initial denaturation', 'la desnaturalización inicial');
     const cr = ctx.template === 'genomic' ? ref.cyclesGenomic : ref.cycles, cl = cfg.cycles >= cr[0] && cfg.cycles <= cr[1] ? 'ok' : cfg.cycles >= 20 && cfg.cycles <= 40 ? 'warn' : 'bad';
     if (cl !== 'ok') add('cycles', cl, `${ref.maker}: ${cr[0]}-${cr[1]} cycles${ctx.template === 'genomic' ? ' for genomic templates' : ''}${cl === 'bad' ? (cfg.cycles < cr[0] ? ': too few, little or no product' : ': too many, smears, extra bands and errors') : ''}`, `${ref.maker}: ${cr[0]}-${cr[1]} ciclos${ctx.template === 'genomic' ? ' con molde genómico' : ''}${cl === 'bad' ? (cfg.cycles < cr[0] ? ': muy pocos, poco o ningún producto' : ': demasiados, mancha, bandas extra y errores') : ''}`);
+    if (ctx.stage === 'ecoli' || ctx.stage === 'agro') {
+      const w = ctx.stage === 'agro' ? 'Agrobacterium' : 'E. coli';
+      if (ctx.pol === 'onetaq') { if (cfg.initS < 120) add('initS', 'warn', `NEB: for colony PCR use 2-5 min at 94 °C at the start to lyse the cells (${w} colony)`, `NEB: en PCR de colonia usa 2-5 min a 94 °C al principio para lisar las células (colonia de ${w})`); else if (cfg.initS > 300) add('initS', 'warn', 'NEB: 2-5 min is recommended for lysing colonies', 'NEB: se recomiendan 2-5 min para lisar colonias'); }
+      else add('initS', 'warn', `colony PCR with ${ref.name}: not covered by the manufacturer table used here; NEB documents colony PCR with OneTaq (2-5 min initial step to lyse cells)`, `PCR de colonia con ${ref.name}: no está en la tabla del fabricante usada aquí; NEB documenta la PCR de colonia con OneTaq (2-5 min iniciales para lisar las células)`);
+    }
     judgeT('denT', ref.den.T, 4, 'denaturation in the cycles', 'la desnaturalización de los ciclos'); judgeS('denS', ref.den.S, 'denaturation in the cycles', 'la desnaturalización de los ciclos');
     if (cfg.denS > 60) add('denS', 'bad', 'denaturation over 60 s per cycle inactivates the polymerase', 'desnaturalizar más de 60 s por ciclo inactiva la polimerasa');
     if (!cfg.twoStep) {

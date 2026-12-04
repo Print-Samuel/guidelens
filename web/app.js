@@ -624,6 +624,7 @@ const ROUTE = [
   ['gg', 'Golden Gate and transform E. coli', 'Golden Gate y transformar E. coli', 'Use the NEB programme for your enzyme.', 'Usa el programa de NEB para tu enzima.', 'insert'],
   ['colony', 'Colony PCR', 'PCR de colonias', 'The clone simulator tells you which bands mean success.', 'El simulador de clon te dice qué bandas indican éxito.', 'insert'],
   ['seq', 'Sequence the clone', 'Secuenciar el clon', 'Universal primers are in Primers & stock.', 'Los cebadores universales están en Cebadores y stock.', 'primers'],
+  ['agro', 'Move the clone into Agrobacterium and check the colony', 'Pasar el clon a Agrobacterium y comprobar la colonia', 'Strain and antibiotics depend on your lab. Check colonies by PCR with stage "Agrobacterium" in the PCR lab.', 'La cepa y los antibióticos dependen de tu laboratorio. Comprueba colonias por PCR con la etapa «Agrobacterium» en el Laboratorio PCR.', 'pcr'],
   ['plant', 'Transform plants and select T1', 'Transformar plantas y seleccionar T1', 'Follow your lab protocol.', 'Sigue el protocolo de tu laboratorio.', null],
   ['geno', 'Genotype by PCR and digest', 'Genotipar por PCR y digestión', 'Conditions in the PCR lab; bands in the guide detail.', 'Condiciones en el Laboratorio PCR; bandas en el detalle de la guía.', 'pcr'],
   ['confirm', 'Confirm edits by sequencing', 'Confirmar las ediciones por secuenciación', 'The gel only screens: sequencing confirms.', 'El gel solo criba: la secuenciación confirma.', null]
@@ -879,7 +880,7 @@ $('pgo').onclick = () => {
   try {
     const f = $('pf').value.replace(/\s/g, '').toUpperCase(), r = $('pr').value.replace(/\s/g, '').toUpperCase(); if (!f || !r) throw new Error(T('Enter both primers.', 'Introduce los dos cebadores.'));
     const ampTxt = GL.cleanSequence($('p-amp').value)[0], amp = ampTxt ? ampTxt.seq : +$('pa').value;
-    const lab = GL.pcrLab(f, r, amp, { polymerase: $('pp').value, template: $('pt').value, templateNg: +$('p-ng').value, templateBp: +$('p-bp').value, fwdTail: +$('pft').value || 0, revTail: +$('prt').value || 0 });
+    const lab = GL.pcrLab(f, r, amp, { polymerase: $('pp').value, template: $('pt').value, templateNg: +$('p-ng').value, templateBp: +$('p-bp').value, fwdTail: +$('pft').value || 0, revTail: +$('prt').value || 0, stage: $('pstage').value });
     const p = lab.plan, pol = p.pol, gc = lab.gc;
     let h = `<section class="panel reveal in"><div class="kpis">
       <div><small>${T('Annealing', 'Anillamiento')} ${tagHtml('v')}</small><span class="big" id="k-ta">${Math.round(p.annealC)}</span> °C<small>${lab.twoStep ? T('≥ 72 °C: a 2-step programme is possible', '≥ 72 °C: es posible un programa de 2 pasos') : T('lowest Tm', 'Tm más baja') + ' ' + Math.min(p.fwd.tm, p.rev.tm).toFixed(1) + ' °C ' + (pol.taOffset >= 0 ? '+' : '−') + ' ' + Math.abs(pol.taOffset)}</small></div>
@@ -895,11 +896,21 @@ $('pgo').onclick = () => {
   } catch (e) { out.innerHTML = `<div class="note err">${esc(tx(e.message))}</div>`; }
 };
 
+/* ---------- stage: where the template is (plant genome / E. coli plasmid / Agrobacterium plasmid) ---------- */
+function stageApply() {
+  const st = $('pstage').value, bact = st !== 'plant';
+  if (bact) { $('pt').value = 'plasmid'; $('pp').value = 'onetaq'; } else if ($('pp').value === 'onetaq') $('pp').value = 'q5';
+  $('pt').disabled = bact; $('pt').onchange();
+  $('p-isp-ui').classList.toggle('hidden', bact); $('p-isp-off').classList.toggle('hidden', !bact);
+  $('p-isp-off').textContent = bact ? T('In this stage the template is the plasmid, not the Arabidopsis genome you loaded, so the genome check does not apply. To see the bands from a colony, use the clone simulator in Insert & cloning (it works on your vector sequence).', 'En esta etapa el molde es el plásmido, no el genoma de Arabidopsis que cargaste, así que la comprobación en el genoma no aplica. Para ver las bandas de una colonia usa el simulador de clon en Inserto y clonaje (trabaja sobre la secuencia de tu vector).') : '';
+}
+$('pstage').onchange = stageApply;
+
 /* ---------- editable thermocycler ---------- */
 const CY_FIELDS = [['initT', 'initS', 'Initial denaturation', 'Desnaturalización inicial'], ['denT', 'denS', 'Denaturation', 'Desnaturalización'], ['annT', 'annS', 'Annealing', 'Anillamiento'], ['extT', 'extS', 'Extension', 'Extensión'], ['finT', 'finS', 'Final extension', 'Extensión final']];
 function cyclerUi(lab, amp) {
-  const box = $('cy'), ampBp = typeof amp === 'string' ? amp.length : amp, ctx = { pol: lab.plan.pol.key, template: $('pt').value, ampBp, annealC: lab.plan.annealC };
-  const base = GL.cyclerDefaults(lab); let cfg = Object.assign({}, base);
+  const box = $('cy'), ampBp = typeof amp === 'string' ? amp.length : amp, ctx = { pol: lab.plan.pol.key, template: $('pt').value, ampBp, annealC: lab.plan.annealC, stage: $('pstage').value };
+  const base = GL.cyclerDefaults(lab, $('pstage').value); let cfg = Object.assign({}, base);
   const ref = GL.PCR_REF[ctx.pol], ICON = { ok: '✓', warn: '!', bad: '✗', impossible: '⛔' };
   const LV = { ok: T('Looks fine', 'Todo en orden'), warn: T('Possible, but outside the usual range', 'Posible, pero fuera del rango habitual'), bad: T('Likely to fail or give a poor result', 'Probable que falle o salga mal'), impossible: T('Cannot run: fix the marked values', 'No se puede ejecutar: corrige los valores marcados') };
   box.innerHTML = `<h3>${T('Thermocycler', 'Termociclador')}</h3><p class="small">${T('Edit it like on the machine. Each value is checked against ' + ref.name + ' (' + ref.maker + ').', 'Edítalo como en el aparato. Cada valor se compara con ' + ref.name + ' (' + ref.maker + ').')}</p>

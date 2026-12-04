@@ -27,6 +27,16 @@ with sync_playwright() as p:
         pg.uncheck('#cy-two')
         ok(('Desnaturalización inicial' if lang == 'es' else 'Initial denaturation') in pg.inner_text('#cy-pre'), f'{lang}: programme language')
     pg.close()
+    pg = b.new_page(viewport={'width': 1280, 'height': 900}); pg.goto(URL); pg.evaluate("go('pcr')")
+    pg.select_option('#pstage', 'ecoli')
+    ok(pg.input_value('#pp') == 'onetaq' and pg.input_value('#pt') == 'plasmid' and pg.is_disabled('#pt'), 'E. coli stage: OneTaq, plasmid template, locked')
+    ok(not pg.is_visible('#p-isp-ui') and pg.is_visible('#p-isp-off'), 'E. coli stage: genome check replaced by explanation')
+    pg.fill('#pf', 'GATCGATTCGACGTTAGCTA'); pg.fill('#pr', 'TTGACCGATCGGATTCAGCA'); pg.fill('#pa', '800'); pg.click('#pgo'); pg.wait_for_selector('#cy-initS')
+    ok(pg.input_value('#cy-initS') == '120', 'colony stage: initial step defaults to 120 s'); ok('cy-ok' in pg.get_attribute('#cy-verdict', 'class'), 'colony defaults ok')
+    pg.fill('#cy-initS', '30'); ok('cy-warn' in pg.get_attribute('#cy-initS', 'class'), 'colony with 30 s initial step is flagged')
+    pg.select_option('#pstage', 'agro'); ok(pg.input_value('#pp') == 'onetaq', 'Agrobacterium stage keeps OneTaq')
+    pg.select_option('#pstage', 'plant'); ok(not pg.is_disabled('#pt') and pg.input_value('#pp') == 'q5' and pg.is_visible('#p-isp-ui'), 'back to plant stage restores Q5 and the genome check')
+    pg.close()
     for w in (360, 390, 768, 1280):
         for lang in ('es', 'en'):
             pg = b.new_page(viewport={'width': w, 'height': 700}); pg.goto(URL); pg.click('#l-' + lang)

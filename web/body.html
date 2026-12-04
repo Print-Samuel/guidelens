@@ -231,6 +231,7 @@
   <label data-en="Amplicon sequence (optional: lets it judge GC content)" data-es="Secuencia del amplicón (opcional: permite valorar el contenido en GC)"></label><textarea id="p-amp" spellcheck="false" style="min-height:70px"></textarea>
   <div class="row">
    <div><label data-en="Amplicon size (bp)" data-es="Tamaño del amplicón (pb)"></label><input id="pa" type="number" value="600" min="50"></div>
+   <div><label data-en="Stage / where the template is" data-es="Etapa / dónde está el molde"></label><select id="pstage"><option value="plant" data-en="Arabidopsis plant (genomic DNA)" data-es="Planta de Arabidopsis (ADN genómico)"></option><option value="ecoli" data-en="E. coli colony (plasmid)" data-es="Colonia de E. coli (plásmido)"></option><option value="agro" data-en="Agrobacterium colony (binary plasmid)" data-es="Colonia de Agrobacterium (plásmido binario)"></option></select></div>
    <div><label data-en="Polymerase" data-es="Polimerasa"></label><select id="pp"><option value="q5">Q5</option><option value="phusion">Phusion (NEB values)</option><option value="onetaq">OneTaq</option></select></div>
    <div><label data-en="Template" data-es="Molde"></label><select id="pt"><option value="plasmid" data-en="plasmid / colony" data-es="plásmido / colonia"></option><option value="genomic" data-en="genomic DNA" data-es="ADN genómico"></option></select></div>
    <div><label data-en="Template amount (ng)" data-es="Cantidad de molde (ng)"></label><input id="p-ng" type="number" value="10" min="0.001" step="any"></div>
@@ -241,7 +242,7 @@
   <div class="actions"><button class="btn" id="pgo" data-en="Calculate" data-es="Calcular"></button><button class="btn ghost" id="p-fromguide" data-en="Use primers from my selected guide" data-es="Usar los cebadores de mi guía elegida"></button></div>
  </section>
  <div id="pout"></div>
- <section class="panel" id="p-isp"><h2 data-en="Check these primers on the genome" data-es="Comprobar estos cebadores en el genoma"></h2><p class="sub" data-en="In silico PCR with mismatches on the genome you loaded in the Guides tab: it counts where each primer can bind and which products it would give." data-es="PCR in silico con mismatches sobre el genoma que cargaste en la pestaña Guías: cuenta dónde puede unirse cada cebador y qué productos daría."></p><div id="p-isp-ui"></div></section>
+ <section class="panel" id="p-isp"><h2 data-en="Check these primers on the genome" data-es="Comprobar estos cebadores en el genoma"></h2><p class="sub" data-en="In silico PCR with mismatches on the genome you loaded in the Guides tab: it counts where each primer can bind and which products it would give." data-es="PCR in silico con mismatches sobre el genoma que cargaste en la pestaña Guías: cuenta dónde puede unirse cada cebador y qué productos daría."></p><div id="p-isp-ui"></div><p class="small hidden" id="p-isp-off"></p></section>
 </div></div>
 
 <!-- GEL -->
