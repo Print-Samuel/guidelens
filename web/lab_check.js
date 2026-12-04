@@ -115,3 +115,17 @@ G.fetchGene('at1g01040', 'arabidopsis_thaliana', 500, mock).then(res => {
 }).then(() => assert.fail('should have failed'), e => { assert.strictEqual(e.code, 'NOTFOUND'); return G.fetchGene('PAI1', 'arabidopsis_thaliana', 500, async () => { throw new TypeError('Failed to fetch'); }); })
   .then(() => assert.fail('should have failed'), e => { assert.strictEqual(e.code, 'NETWORK'); return G.fetchGene('bad name;', 'arabidopsis_thaliana', 500, mock); })
   .then(() => assert.fail('should have failed'), e => { assert.strictEqual(e.code, 'EMPTY'); console.log('LAB CHECK OK'); });
+
+// ---- gel marker ----
+(function () {
+  const GL = G;
+  const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error('lab_check gel: ' + m + ' ' + JSON.stringify(a) + ' vs ' + JSON.stringify(b)); };
+  eq(GL.LADDERS.gr1k.bands.length, 14, 'GeneRuler 1 kb has 14 bands');
+  eq(GL.LADDERS.gr1kplus.bands.length, 15, 'GeneRuler 1 kb Plus has 15 bands');
+  eq(GL.LADDERS.inv100.bands.length, 13, 'Invitrogen 100 bp has 13 bands');
+  for (const k in GL.LADDERS) for (const r of GL.LADDERS[k].ref) if (!GL.LADDERS[k].bands.includes(r)) throw new Error('ref band not in ladder ' + k);
+  for (const pct of [0.8, 1, 1.2, 1.5, 2, 3]) { const bs = GL.LADDERS.gr1kplus.bands; for (let i = 1; i < bs.length; i++) if (!(GL.gelPos(bs[i], pct) > GL.gelPos(bs[i - 1], pct))) throw new Error('migration not monotonic at ' + pct); }
+  eq(GL.bracket('gr1k', 600), { above: 750, below: 500, exact: false }, 'bracket 600');
+  eq(GL.bracket('gr1k', 1000).exact, true, 'bracket exact');
+  if (!GL.gelMarkerSvg('gr1k', 1, [{ label: 'a', sizes: [600] }]).includes('<svg')) throw new Error('svg');
+})();

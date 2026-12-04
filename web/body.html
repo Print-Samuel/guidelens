@@ -6,6 +6,7 @@
   <button data-view="insert" data-en="Insert &amp; cloning" data-es="Inserto y clonaje"></button>
   <button data-view="primers" data-en="Primers &amp; stock" data-es="Cebadores y stock"></button>
   <button data-view="pcr" data-en="PCR lab" data-es="Laboratorio PCR"></button>
+  <button data-view="gel" data-en="Gel simulator" data-es="Simulador de gel"></button>
   <button data-view="route" data-en="My workflow" data-es="Mi ruta"></button>
   <button data-view="about" data-en="How it works" data-es="Cómo funciona"></button>
  </div>
@@ -220,6 +221,22 @@
   <div class="actions"><button class="btn" id="pgo" data-en="Calculate" data-es="Calcular"></button><button class="btn ghost" id="p-fromguide" data-en="Use primers from my selected guide" data-es="Usar los cebadores de mi guía elegida"></button></div>
  </section>
  <div id="pout"></div>
+</div></div>
+
+<!-- GEL -->
+<div class="view" id="view-gel"><div class="wrap">
+ <div class="pagehead"><h1 data-en="Gel simulator" data-es="Simulador de gel"></h1><p data-en="Shows where your band should run next to a molecular-weight marker. Positions are illustrative: real gels shift with voltage, buffer, stain and loading." data-es="Muestra dónde debería verse tu banda junto a un marcador de peso molecular. Las posiciones son orientativas: en un gel real varían con voltaje, tampón, tinción y carga."></p></div>
+ <section class="panel">
+  <div class="row">
+   <div><label data-en="Marker" data-es="Marcador"></label><select id="gel-ladder"></select></div>
+   <div><label data-en="Agarose (%)" data-es="Agarosa (%)"></label><select id="gel-pct"></select></div>
+  </div>
+  <label data-en="Samples: one lane per line, as  name: size, size  (bp)" data-es="Muestras: un carril por línea, como  nombre: tamaño, tamaño  (pb)"></label>
+  <textarea id="gel-lanes" class="mono" spellcheck="false" style="min-height:90px" placeholder="WT: 600&#10;edited: 600, 380, 220"></textarea>
+  <div class="actions"><button class="btn" id="gel-go" data-en="Simulate" data-es="Simular"></button><button class="btn ghost" id="gel-pcr" data-en="Use the PCR lab amplicon size" data-es="Usar el tamaño del amplicón del laboratorio PCR"></button></div>
+  <div class="small" id="gel-note"></div>
+ </section>
+ <div id="gel-out"></div>
 </div></div>
 
 <!-- ROUTE -->

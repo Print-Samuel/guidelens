@@ -185,6 +185,7 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
   <button data-view="insert" data-en="Insert &amp; cloning" data-es="Inserto y clonaje"></button>
   <button data-view="primers" data-en="Primers &amp; stock" data-es="Cebadores y stock"></button>
   <button data-view="pcr" data-en="PCR lab" data-es="Laboratorio PCR"></button>
+  <button data-view="gel" data-en="Gel simulator" data-es="Simulador de gel"></button>
   <button data-view="route" data-en="My workflow" data-es="Mi ruta"></button>
   <button data-view="about" data-en="How it works" data-es="Cómo funciona"></button>
  </div>
@@ -401,6 +402,22 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
  <div id="pout"></div>
 </div></div>
 
+<!-- GEL -->
+<div class="view" id="view-gel"><div class="wrap">
+ <div class="pagehead"><h1 data-en="Gel simulator" data-es="Simulador de gel"></h1><p data-en="Shows where your band should run next to a molecular-weight marker. Positions are illustrative: real gels shift with voltage, buffer, stain and loading." data-es="Muestra dónde debería verse tu banda junto a un marcador de peso molecular. Las posiciones son orientativas: en un gel real varían con voltaje, tampón, tinción y carga."></p></div>
+ <section class="panel">
+  <div class="row">
+   <div><label data-en="Marker" data-es="Marcador"></label><select id="gel-ladder"></select></div>
+   <div><label data-en="Agarose (%)" data-es="Agarosa (%)"></label><select id="gel-pct"></select></div>
+  </div>
+  <label data-en="Samples: one lane per line, as  name: size, size  (bp)" data-es="Muestras: un carril por línea, como  nombre: tamaño, tamaño  (pb)"></label>
+  <textarea id="gel-lanes" class="mono" spellcheck="false" style="min-height:90px" placeholder="WT: 600&#10;edited: 600, 380, 220"></textarea>
+  <div class="actions"><button class="btn" id="gel-go" data-en="Simulate" data-es="Simular"></button><button class="btn ghost" id="gel-pcr" data-en="Use the PCR lab amplicon size" data-es="Usar el tamaño del amplicón del laboratorio PCR"></button></div>
+  <div class="small" id="gel-note"></div>
+ </section>
+ <div id="gel-out"></div>
+</div></div>
+
 <!-- ROUTE -->
 <div class="view" id="view-route"><div class="wrap">
  <div class="pagehead"><h1 data-en="My workflow" data-es="Mi ruta"></h1><p data-en="A checklist for one edit, from the first guide to the confirmed plant. It saves in this browser." data-es="Una lista para una edición, de la primera guía a la planta confirmada. Se guarda en este navegador."></p></div>
@@ -430,7 +447,7 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
  </section>
 </div></div>
 </main>
-<footer><div class="wrap">Kerf v0.6.5 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
+<footer><div class="wrap">Kerf v0.7.0 · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div></footer>
 <div class="toast" id="toast"></div>
 
 <script id="core-src">
@@ -441,7 +458,7 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.6.5';
+  const VERSION = '0.7.0';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -1213,6 +1230,55 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
   }
 
 
+  /* ---------- gel with a commercial marker ----------
+     Band lists copied from the manufacturers' product sheets (Thermo Fisher MAN0013004, MAN0013047, MAN0001291; Promega 100 bp).
+     verified:false = range and band count confirmed but the individual sizes are inferred. */
+  const LADDERS = {
+    gr1k: { name: 'GeneRuler 1 kb (Thermo)', bands: [10000, 8000, 6000, 5000, 4000, 3500, 3000, 2500, 2000, 1500, 1000, 750, 500, 250], ref: [6000, 3000, 1000], verified: true },
+    gr1kplus: { name: 'GeneRuler 1 kb Plus (Thermo)', bands: [20000, 10000, 7000, 5000, 4000, 3000, 2000, 1500, 1000, 700, 500, 400, 300, 200, 75], ref: [5000, 1500, 500], verified: true },
+    inv100: { name: '100 bp DNA Ladder (Invitrogen)', bands: [2000, 1500, 1200, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [2000, 1500, 600], verified: true },
+    prom100: { name: '100 bp DNA Ladder (Promega)', bands: [1500, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [500], verified: true },
+    gr100: { name: 'GeneRuler 100 bp (Thermo)', bands: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [], verified: false }
+  };
+  // Resolving window (bp) per agarose %, TAE. 0.8/1.0/1.2 % are Invitrogen's recommendation table; the others are typical values (not from a datasheet).
+  const GEL_RES = { 0.8: [800, 10000, true], 1.0: [400, 8000, true], 1.2: [300, 7000, true], 1.5: [200, 3000, false], 2.0: [100, 2000, false], 3.0: [50, 1000, false] };
+  // Position 0 = top of the resolving window, 1 = bottom; log-linear inside the window and compressed outside it (large and small fragments bunch up).
+  function gelPos(bp, pct) {
+    const w = GEL_RES[pct] || GEL_RES[1.0], a = Math.log10(w[0]), b = Math.log10(w[1]);
+    let t = (b - Math.log10(bp)) / (b - a);
+    if (t < 0) t *= 0.35; else if (t > 1) t = 1 + (t - 1) * 0.35;
+    return t;
+  }
+  function gelMarkerSvg(ladderKey, pct, lanes) {
+    const L = LADDERS[ladderKey] || LADDERS.gr1k, W = 150 + 92 * (lanes.length + 1), H = 430, top = 34, h = H - top - 18;
+    const y = bp => top + h * Math.min(1, Math.max(0, (gelPos(bp, pct) + 0.4) / 1.8));
+    const off = bp => (gelPos(bp, pct) + 0.4) / 1.8 > 1;
+    let s = `<rect x="0" y="0" width="${W}" height="${H}" rx="12" fill="var(--gelbg)"/>`;
+    s += `<text x="${W - 12}" y="14" text-anchor="end" font-size="10" fill="var(--gelink)" opacity=".7">${pct} % agarose · TAE</text>`;
+    s += `<text x="68" y="14" text-anchor="middle" font-size="10.5" fill="var(--gelink)">M</text><rect x="44" y="${top - 8}" width="48" height="6" rx="2" fill="var(--gelink)" opacity=".18"/>`;
+    let lastY = -99;
+    for (const b of L.bands) { // bands in descending size = ascending y; spread labels at least 10 px apart
+      const r = L.ref.includes(b), ly = Math.max(y(b), lastY + 10); lastY = ly;
+      s += `<rect x="44" y="${(y(b) - (r ? 2.5 : 1.5)).toFixed(1)}" width="48" height="${r ? 5 : 3}" rx="1.5" fill="var(--gelband)" opacity="${r ? 0.95 : 0.55}"/><text x="38" y="${(ly + 3.3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--gelink)" opacity="${r ? 1 : 0.8}"${r ? ' font-weight="600"' : ''}>${b}</text>`;
+    }
+    lanes.forEach((l, i) => {
+      const x = 130 + 92 * i;
+      s += `<text x="${x + 24}" y="14" text-anchor="middle" font-size="10.5" fill="var(--gelink)">${l.label}</text><rect x="${x}" y="${top - 8}" width="48" height="6" rx="2" fill="var(--gelink)" opacity=".18"/>`;
+      let d = 0;
+      for (const b of l.sizes) {
+        const yy = off(b) ? H - 10 : y(b);
+        s += `<g class="band" style="animation-delay:${(d += 0.08).toFixed(2)}s"><rect x="${x}" y="${(yy - 2.5).toFixed(1)}" width="48" height="5" rx="2.5" fill="var(--accent)"/><text x="${x + 52}" y="${(yy + 3.5).toFixed(1)}" font-size="9.5" fill="var(--gelink)">${b}${off(b) ? ' (off)' : ''}</text></g>`;
+      }
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" class="gel2" role="img" aria-label="gel with ${L.name}">${s}</svg>`;
+  }
+  // Which marker bands bracket a fragment (for the "runs between" line)
+  function bracket(ladderKey, bp) {
+    const b = (LADDERS[ladderKey] || LADDERS.gr1k).bands.slice().sort((p, q) => q - p);
+    const up = b.filter(x => x >= bp), dn = b.filter(x => x < bp);
+    return { above: up.length ? up[up.length - 1] : null, below: dn.length ? dn[0] : null, exact: b.includes(bp) };
+  }
+
   /* ---------- gene lookup by name (Ensembl REST; works only where the browser may call rest.ensembl.org) ---------- */
   const ENSEMBL = 'https://rest.ensembl.org';
   const PLANT_SPECIES = ['arabidopsis_thaliana', 'oryza_sativa', 'solanum_lycopersicum', 'zea_mays', 'glycine_max', 'hordeum_vulgare', 'triticum_aestivum', 'brassica_napus'];
@@ -1343,7 +1409,7 @@ details.opt>input[type=text],details.opt>input[type=number],details.opt>select{w
     classify, explain, sortKey, cmpArr, TIER_ORDER, ENZYMES, findSites, fragments, spanningEnzymes, cutAfter, cutIndex, PRESETS, designOligos, TYPE_IIS, scanSlot, slotOk,
     vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, primerHits, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
     GG, ggProgram, pmolOf, ngOf, ggCalc, internalSites, ggPrimers, slotGeometry, simulateGG, pcrProducts, colonyPcr, digestSizes, deletionPlan, knockinPlan, ADVICE, cdsInfo,
-    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
+    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelMarkerSvg, bracket, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
 });
 
 </script>
@@ -1579,7 +1645,7 @@ function setLang(l) {
 $('l-en').onclick = () => setLang('en'); $('l-es').onclick = () => setLang('es');
 function setTheme(t) { document.documentElement.setAttribute('data-theme', t); store.set('gl_theme', t); }
 $('theme').onclick = () => { const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); setTheme(cur === 'dark' ? 'light' : 'dark'); };
-const VIEWS = ['home', 'guides', 'insert', 'primers', 'pcr', 'route', 'about'];
+const VIEWS = ['home', 'guides', 'insert', 'primers', 'pcr', 'gel', 'route', 'about'];
 function go(v) {
   VIEWS.forEach(u => $('view-' + u).classList.toggle('on', u === v));
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
@@ -2090,6 +2156,32 @@ $('p-fromguide').onclick = () => {
   if (!app.sel || !app.sel.assay) { toast(T('Select a guide first (Guides tab)', 'Selecciona antes una guía (pestaña Guías)')); return; }
   const a = app.sel.assay; $('pf').value = a.pair.fwd.seq; $('pr').value = a.pair.rev.seq; $('pa').value = a.ampliconSeq.length; $('p-amp').value = a.ampliconSeq; $('pft').value = 0; $('prt').value = 0; $('pt').value = 'genomic'; $('pt').onchange(); $('pgo').click();
 };
+
+/* ---------- gel simulator ---------- */
+(function () {
+  const lad = $('gel-ladder'), pct = $('gel-pct');
+  Object.entries(GL.LADDERS).forEach(([k, v]) => lad.insertAdjacentHTML('beforeend', `<option value="${k}">${v.name}${v.verified ? '' : ' *'}</option>`));
+  Object.keys(GL.GEL_RES).forEach(p => pct.insertAdjacentHTML('beforeend', `<option value="${p}"${p === '1' ? ' selected' : ''}>${(+p).toFixed(1)} %</option>`));
+  function parse() {
+    return $('gel-lanes').value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 8).map((l, i) => {
+      const m = l.match(/^([^:\d][^:]*):(.*)$/), label = (m ? m[1] : T('sample ', 'muestra ') + (i + 1)).trim().slice(0, 12), nums = (m ? m[2] : l).match(/\d+(\.\d+)?/g) || [];
+      return { label, sizes: nums.map(Number).filter(n => n >= 10 && n <= 100000).sort((x, y) => y - x) };
+    });
+  }
+  function run() {
+    const lanes = parse(), key = lad.value, p = +pct.value, L = GL.LADDERS[key], w = GL.GEL_RES[p];
+    if (!lanes.length) { $('gel-out').innerHTML = `<div class="note">${T('Add at least one lane.', 'Añade al menos un carril.')}</div>`; return; }
+    let h = GL.gelMarkerSvg(key, p, lanes);
+    const rows = lanes.flatMap(l => l.sizes.map(b => { const r = GL.bracket(key, b); return `<tr><td>${l.label}</td><td>${b} bp</td><td>${r.exact ? T('same size as a marker band', 'mismo tamaño que una banda del marcador') : (r.above && r.below ? `${T('between', 'entre')} ${r.below} ${T('and', 'y')} ${r.above} bp` : r.above ? `${T('below the smallest band (', 'por debajo de la banda menor (')}${r.above})` : `${T('above the largest band (', 'por encima de la banda mayor (')}${r.below})`)}</td><td>${b < w[0] || b > w[1] ? T('outside the best resolution range', 'fuera del rango de mejor resolución') : ''}</td></tr>`; }));
+    if (rows.length) h += `<div class="scroll" style="margin-top:8px"><table><thead><tr><th>${T('Lane', 'Carril')}</th><th>${T('Size', 'Tamaño')}</th><th>${T('Runs', 'Corre')}</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+    h += `<p class="small">${T('Marker band sizes come from the manufacturer\'s product sheet', 'Los tamaños del marcador proceden de la hoja del fabricante')}${L.verified ? '' : T(' (here the range and band count are confirmed but the individual sizes are inferred)', ' (aquí se confirman el rango y el número de bandas, pero los tamaños concretos son inferidos)')}. ${T('Resolving ranges: 0.8, 1.0 and 1.2 % follow Invitrogen\'s TAE table; the others are typical values, not from a datasheet.', 'Rangos de resolución: 0,8, 1,0 y 1,2 % siguen la tabla TAE de Invitrogen; el resto son valores típicos, no de una hoja técnica.')} ${T('Bright bars are the reference bands.', 'Las barras más gruesas son las bandas de referencia.')}</p>`;
+    $('gel-out').innerHTML = h; note();
+  }
+  $('gel-go').onclick = run; lad.onchange = pct.onchange = run;
+  $('gel-pcr').onclick = () => { const n = $('pa').value; $('gel-lanes').value = (T('amplicon', 'amplicón') + ': ' + n); run(); };
+  $('gel-lanes').value = 'WT: 600\nedited: 600, 380, 220';
+  const note = () => $('gel-note').textContent = T('Tip: pick the gel % so your bands fall inside the resolving range.', 'Consejo: elige el % de agarosa para que tus bandas caigan dentro del rango de resolución.');
+})();
 $('pgo').onclick = () => {
   const out = $('pout');
   try {

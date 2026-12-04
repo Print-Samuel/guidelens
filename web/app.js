@@ -65,7 +65,7 @@ function setLang(l) {
 $('l-en').onclick = () => setLang('en'); $('l-es').onclick = () => setLang('es');
 function setTheme(t) { document.documentElement.setAttribute('data-theme', t); store.set('gl_theme', t); }
 $('theme').onclick = () => { const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); setTheme(cur === 'dark' ? 'light' : 'dark'); };
-const VIEWS = ['home', 'guides', 'insert', 'primers', 'pcr', 'route', 'about'];
+const VIEWS = ['home', 'guides', 'insert', 'primers', 'pcr', 'gel', 'route', 'about'];
 function go(v) {
   VIEWS.forEach(u => $('view-' + u).classList.toggle('on', u === v));
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
@@ -576,6 +576,32 @@ $('p-fromguide').onclick = () => {
   if (!app.sel || !app.sel.assay) { toast(T('Select a guide first (Guides tab)', 'Selecciona antes una guía (pestaña Guías)')); return; }
   const a = app.sel.assay; $('pf').value = a.pair.fwd.seq; $('pr').value = a.pair.rev.seq; $('pa').value = a.ampliconSeq.length; $('p-amp').value = a.ampliconSeq; $('pft').value = 0; $('prt').value = 0; $('pt').value = 'genomic'; $('pt').onchange(); $('pgo').click();
 };
+
+/* ---------- gel simulator ---------- */
+(function () {
+  const lad = $('gel-ladder'), pct = $('gel-pct');
+  Object.entries(GL.LADDERS).forEach(([k, v]) => lad.insertAdjacentHTML('beforeend', `<option value="${k}">${v.name}${v.verified ? '' : ' *'}</option>`));
+  Object.keys(GL.GEL_RES).forEach(p => pct.insertAdjacentHTML('beforeend', `<option value="${p}"${p === '1' ? ' selected' : ''}>${(+p).toFixed(1)} %</option>`));
+  function parse() {
+    return $('gel-lanes').value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 8).map((l, i) => {
+      const m = l.match(/^([^:\d][^:]*):(.*)$/), label = (m ? m[1] : T('sample ', 'muestra ') + (i + 1)).trim().slice(0, 12), nums = (m ? m[2] : l).match(/\d+(\.\d+)?/g) || [];
+      return { label, sizes: nums.map(Number).filter(n => n >= 10 && n <= 100000).sort((x, y) => y - x) };
+    });
+  }
+  function run() {
+    const lanes = parse(), key = lad.value, p = +pct.value, L = GL.LADDERS[key], w = GL.GEL_RES[p];
+    if (!lanes.length) { $('gel-out').innerHTML = `<div class="note">${T('Add at least one lane.', 'Añade al menos un carril.')}</div>`; return; }
+    let h = GL.gelMarkerSvg(key, p, lanes);
+    const rows = lanes.flatMap(l => l.sizes.map(b => { const r = GL.bracket(key, b); return `<tr><td>${l.label}</td><td>${b} bp</td><td>${r.exact ? T('same size as a marker band', 'mismo tamaño que una banda del marcador') : (r.above && r.below ? `${T('between', 'entre')} ${r.below} ${T('and', 'y')} ${r.above} bp` : r.above ? `${T('below the smallest band (', 'por debajo de la banda menor (')}${r.above})` : `${T('above the largest band (', 'por encima de la banda mayor (')}${r.below})`)}</td><td>${b < w[0] || b > w[1] ? T('outside the best resolution range', 'fuera del rango de mejor resolución') : ''}</td></tr>`; }));
+    if (rows.length) h += `<div class="scroll" style="margin-top:8px"><table><thead><tr><th>${T('Lane', 'Carril')}</th><th>${T('Size', 'Tamaño')}</th><th>${T('Runs', 'Corre')}</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+    h += `<p class="small">${T('Marker band sizes come from the manufacturer\'s product sheet', 'Los tamaños del marcador proceden de la hoja del fabricante')}${L.verified ? '' : T(' (here the range and band count are confirmed but the individual sizes are inferred)', ' (aquí se confirman el rango y el número de bandas, pero los tamaños concretos son inferidos)')}. ${T('Resolving ranges: 0.8, 1.0 and 1.2 % follow Invitrogen\'s TAE table; the others are typical values, not from a datasheet.', 'Rangos de resolución: 0,8, 1,0 y 1,2 % siguen la tabla TAE de Invitrogen; el resto son valores típicos, no de una hoja técnica.')} ${T('Bright bars are the reference bands.', 'Las barras más gruesas son las bandas de referencia.')}</p>`;
+    $('gel-out').innerHTML = h; note();
+  }
+  $('gel-go').onclick = run; lad.onchange = pct.onchange = run;
+  $('gel-pcr').onclick = () => { const n = $('pa').value; $('gel-lanes').value = (T('amplicon', 'amplicón') + ': ' + n); run(); };
+  $('gel-lanes').value = 'WT: 600\nedited: 600, 380, 220';
+  const note = () => $('gel-note').textContent = T('Tip: pick the gel % so your bands fall inside the resolving range.', 'Consejo: elige el % de agarosa para que tus bandas caigan dentro del rango de resolución.');
+})();
 $('pgo').onclick = () => {
   const out = $('pout');
   try {

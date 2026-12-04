@@ -127,6 +127,13 @@ are allowed), so you can compare the colony-PCR band of the right clone with the
 
 Limits: it reads overhangs, it does not design multi-guide arrays; `ispcr` models exact 3' matches only.
 
+## Gel simulator (v0.7.0)
+
+The **Gel simulator** tab shows where your bands should run next to a molecular-weight marker. Pick a marker and an agarose percentage, type one lane per line (`WT: 600`, `edited: 600, 380, 220`) or use the PCR lab amplicon size, and it draws the gel and says between which marker bands each fragment runs.
+
+- Markers: GeneRuler 1 kb, GeneRuler 1 kb Plus, Invitrogen 100 bp and Promega 100 bp have their band lists and reference bands copied from the manufacturers' product sheets. GeneRuler 100 bp is marked with an asterisk: its range and band count are confirmed, the individual sizes are inferred. NEB ladders are not included because I could not retrieve their exact band lists.
+- Positions are log-linear inside a resolving window per agarose percentage and compressed outside it. The windows for 0.8, 1.0 and 1.2 % TAE follow Invitrogen's table; 1.5, 2 and 3 % are typical values, not from a datasheet. Treat positions as orientative: voltage, buffer, stain and loading shift real gels.
+
 ## How guides are ranked
 
 **Design score (0-100).** Start at 100 and deduct for each problem. Every deduction is listed in the report.

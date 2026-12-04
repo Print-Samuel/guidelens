@@ -5,7 +5,7 @@
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.6.5';
+  const VERSION = '0.7.0';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -777,6 +777,55 @@
   }
 
 
+  /* ---------- gel with a commercial marker ----------
+     Band lists copied from the manufacturers' product sheets (Thermo Fisher MAN0013004, MAN0013047, MAN0001291; Promega 100 bp).
+     verified:false = range and band count confirmed but the individual sizes are inferred. */
+  const LADDERS = {
+    gr1k: { name: 'GeneRuler 1 kb (Thermo)', bands: [10000, 8000, 6000, 5000, 4000, 3500, 3000, 2500, 2000, 1500, 1000, 750, 500, 250], ref: [6000, 3000, 1000], verified: true },
+    gr1kplus: { name: 'GeneRuler 1 kb Plus (Thermo)', bands: [20000, 10000, 7000, 5000, 4000, 3000, 2000, 1500, 1000, 700, 500, 400, 300, 200, 75], ref: [5000, 1500, 500], verified: true },
+    inv100: { name: '100 bp DNA Ladder (Invitrogen)', bands: [2000, 1500, 1200, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [2000, 1500, 600], verified: true },
+    prom100: { name: '100 bp DNA Ladder (Promega)', bands: [1500, 1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [500], verified: true },
+    gr100: { name: 'GeneRuler 100 bp (Thermo)', bands: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100], ref: [], verified: false }
+  };
+  // Resolving window (bp) per agarose %, TAE. 0.8/1.0/1.2 % are Invitrogen's recommendation table; the others are typical values (not from a datasheet).
+  const GEL_RES = { 0.8: [800, 10000, true], 1.0: [400, 8000, true], 1.2: [300, 7000, true], 1.5: [200, 3000, false], 2.0: [100, 2000, false], 3.0: [50, 1000, false] };
+  // Position 0 = top of the resolving window, 1 = bottom; log-linear inside the window and compressed outside it (large and small fragments bunch up).
+  function gelPos(bp, pct) {
+    const w = GEL_RES[pct] || GEL_RES[1.0], a = Math.log10(w[0]), b = Math.log10(w[1]);
+    let t = (b - Math.log10(bp)) / (b - a);
+    if (t < 0) t *= 0.35; else if (t > 1) t = 1 + (t - 1) * 0.35;
+    return t;
+  }
+  function gelMarkerSvg(ladderKey, pct, lanes) {
+    const L = LADDERS[ladderKey] || LADDERS.gr1k, W = 150 + 92 * (lanes.length + 1), H = 430, top = 34, h = H - top - 18;
+    const y = bp => top + h * Math.min(1, Math.max(0, (gelPos(bp, pct) + 0.4) / 1.8));
+    const off = bp => (gelPos(bp, pct) + 0.4) / 1.8 > 1;
+    let s = `<rect x="0" y="0" width="${W}" height="${H}" rx="12" fill="var(--gelbg)"/>`;
+    s += `<text x="${W - 12}" y="14" text-anchor="end" font-size="10" fill="var(--gelink)" opacity=".7">${pct} % agarose · TAE</text>`;
+    s += `<text x="68" y="14" text-anchor="middle" font-size="10.5" fill="var(--gelink)">M</text><rect x="44" y="${top - 8}" width="48" height="6" rx="2" fill="var(--gelink)" opacity=".18"/>`;
+    let lastY = -99;
+    for (const b of L.bands) { // bands in descending size = ascending y; spread labels at least 10 px apart
+      const r = L.ref.includes(b), ly = Math.max(y(b), lastY + 10); lastY = ly;
+      s += `<rect x="44" y="${(y(b) - (r ? 2.5 : 1.5)).toFixed(1)}" width="48" height="${r ? 5 : 3}" rx="1.5" fill="var(--gelband)" opacity="${r ? 0.95 : 0.55}"/><text x="38" y="${(ly + 3.3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--gelink)" opacity="${r ? 1 : 0.8}"${r ? ' font-weight="600"' : ''}>${b}</text>`;
+    }
+    lanes.forEach((l, i) => {
+      const x = 130 + 92 * i;
+      s += `<text x="${x + 24}" y="14" text-anchor="middle" font-size="10.5" fill="var(--gelink)">${l.label}</text><rect x="${x}" y="${top - 8}" width="48" height="6" rx="2" fill="var(--gelink)" opacity=".18"/>`;
+      let d = 0;
+      for (const b of l.sizes) {
+        const yy = off(b) ? H - 10 : y(b);
+        s += `<g class="band" style="animation-delay:${(d += 0.08).toFixed(2)}s"><rect x="${x}" y="${(yy - 2.5).toFixed(1)}" width="48" height="5" rx="2.5" fill="var(--accent)"/><text x="${x + 52}" y="${(yy + 3.5).toFixed(1)}" font-size="9.5" fill="var(--gelink)">${b}${off(b) ? ' (off)' : ''}</text></g>`;
+      }
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" class="gel2" role="img" aria-label="gel with ${L.name}">${s}</svg>`;
+  }
+  // Which marker bands bracket a fragment (for the "runs between" line)
+  function bracket(ladderKey, bp) {
+    const b = (LADDERS[ladderKey] || LADDERS.gr1k).bands.slice().sort((p, q) => q - p);
+    const up = b.filter(x => x >= bp), dn = b.filter(x => x < bp);
+    return { above: up.length ? up[up.length - 1] : null, below: dn.length ? dn[0] : null, exact: b.includes(bp) };
+  }
+
   /* ---------- gene lookup by name (Ensembl REST; works only where the browser may call rest.ensembl.org) ---------- */
   const ENSEMBL = 'https://rest.ensembl.org';
   const PLANT_SPECIES = ['arabidopsis_thaliana', 'oryza_sativa', 'solanum_lycopersicum', 'zea_mays', 'glycine_max', 'hordeum_vulgare', 'triticum_aestivum', 'brassica_napus'];
@@ -907,5 +956,5 @@
     classify, explain, sortKey, cmpArr, TIER_ORDER, ENZYMES, findSites, fragments, spanningEnzymes, cutAfter, cutIndex, PRESETS, designOligos, TYPE_IIS, scanSlot, slotOk,
     vectorFromSequence, tmNN, POLYMERASES, analysePrimer, planPcr, designPrimers, designPrimersAround, occurrences, primerHits, digestOptions, gelSvg, buildAssay, collectGuides, rankRows,
     GG, ggProgram, pmolOf, ngOf, ggCalc, internalSites, ggPrimers, slotGeometry, simulateGG, pcrProducts, colonyPcr, digestSizes, deletionPlan, knockinPlan, ADVICE, cdsInfo,
-    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
+    toGenBank, cloneGenBank, ENSEMBL, PLANT_SPECIES, isAgi, transcriptModel, geneModel, fetchGene, locateCut, typeIISDigest, gelLanesSvg, LADDER, LADDERS, GEL_RES, gelPos, gelMarkerSvg, bracket, parseInventory, bindingSites, matchInventory, UNIVERSAL, copiesOf, cycleAdvice, gcAdvice, gradientRange, pcrLab, thermalSvg, locusSvg };
 });
