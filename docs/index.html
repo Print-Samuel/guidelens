@@ -652,20 +652,20 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}foote
 
  <section class="panel" id="feedback">
   <h2 data-en="Suggestions and bug reports" data-es="Sugerencias e informes de errores"></h2>
-  <p class="sub" data-en="Found something wrong, a number that looks off, or an idea that would make Kerf more useful? Tell me. It opens a pre-filled issue on GitHub (a free account is needed); you can also copy the text and send it another way. Only what you type here plus the Kerf version, language, browser and current tab is included. Your sequences are never added." data-es="¿Has visto algo mal, un número que no cuadra o una idea que haría Kerf más útil? Cuéntamelo. Se abre una incidencia ya rellenada en GitHub (hace falta una cuenta gratuita); también puedes copiar el texto y enviarlo por otro medio. Solo se incluye lo que escribas aquí más la versión de Kerf, el idioma, el navegador y la pestaña actual. Tus secuencias nunca se añaden."></p>
+  <p class="sub" data-en="Found something wrong, a number that looks off, or an idea that would make Kerf more useful? Write to <a href='mailto:kerfcrispr@gmail.com'>kerfcrispr@gmail.com</a>: the button below opens your email app with the message ready. You can also open a public issue on GitHub (needs a free account). Only what you type here plus the Kerf version, language, browser and current tab is included. Your sequences are never added." data-es="¿Has visto algo mal, un número que no cuadra o una idea que haría Kerf más útil? Escribe a <a href='mailto:kerfcrispr@gmail.com'>kerfcrispr@gmail.com</a>: el botón de abajo abre tu aplicación de correo con el mensaje ya preparado. También puedes abrir una incidencia pública en GitHub (hace falta una cuenta gratuita). Solo se incluye lo que escribas aquí más la versión de Kerf, el idioma, el navegador y la pestaña actual. Tus secuencias nunca se añaden."></p>
   <div class="row">
    <div><label data-en="Type" data-es="Tipo"></label><select id="fb-type"><option value="bug" data-en="Bug / something is wrong" data-es="Error / algo va mal"></option><option value="idea" data-en="Suggestion / new feature" data-es="Sugerencia / nueva función"></option><option value="data" data-en="A value or protocol looks wrong" data-es="Un valor o protocolo parece incorrecto"></option><option value="question" data-en="Question" data-es="Pregunta"></option></select></div>
    <div><label data-en="Short title" data-es="Título corto"></label><input id="fb-title" type="text" maxlength="120"></div>
   </div>
   <label data-en="What happened, or what would you like? (steps, expected result, what you saw)" data-es="¿Qué ha pasado o qué te gustaría? (pasos, resultado esperado, lo que has visto)"></label>
   <textarea id="fb-body" maxlength="3000" style="min-height:110px"></textarea>
-  <div class="actions"><button class="btn" id="fb-go" data-en="Open on GitHub" data-es="Abrir en GitHub"></button><button class="btn ghost" id="fb-copy" data-en="Copy as text" data-es="Copiar como texto"></button></div>
+  <div class="actions"><button class="btn" id="fb-mail" data-en="Send by email" data-es="Enviar por correo"></button><button class="btn ghost" id="fb-go" data-en="Open on GitHub" data-es="Abrir en GitHub"></button><button class="btn ghost" id="fb-copy" data-en="Copy as text" data-es="Copiar como texto"></button></div>
   <div class="small" id="fb-note"></div>
  </section>
 </div></div>
 </main>
 <footer><div class="wrap"><div>Kerf v0.11.1 · © 2026 <a href="https://github.com/Print-Samuel/kerf" target="_blank" rel="noopener">Samuel Ubiedo Cerqueira</a> · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div>
-<div style="margin-top:6px"><a href="#feedback" id="foot-fb" data-en="Suggestions / report a bug" data-es="Sugerencias / informar de un error"></a> · <a href="https://github.com/Print-Samuel/kerf" target="_blank" rel="noopener">GitHub</a></div></div></footer>
+<div style="margin-top:6px"><a href="#feedback" id="foot-fb" data-en="Suggestions / report a bug" data-es="Sugerencias / informar de un error"></a> · <a href="mailto:kerfcrispr@gmail.com">kerfcrispr@gmail.com</a> · <a href="https://github.com/Print-Samuel/kerf" target="_blank" rel="noopener">GitHub</a></div></div></footer>
 <svg class="wm" aria-hidden="true" focusable="false"><defs><pattern id="wmp" width="340" height="230" patternUnits="userSpaceOnUse" patternTransform="rotate(-22)"><text x="10" y="120" font-size="15" font-weight="700" letter-spacing=".08em">Kerf · Samuel Ubiedo</text></pattern></defs><rect width="100%" height="100%" fill="url(#wmp)"/></svg>
 <div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Protocol sheet"><div class="sheet-bar"><button class="btn" id="sheet-print" data-en="Print / PDF" data-es="Imprimir / PDF"></button><button class="btn ghost" id="sheet-md" data-en="Download .md" data-es="Descargar .md"></button><button class="btn ghost" id="sheet-copy" data-en="Copy as text" data-es="Copiar como texto"></button><select id="sheet-proj" aria-label="Project"></select><button class="btn ghost" id="sheet-save" data-en="Save to project" data-es="Guardar en proyecto"></button><button class="btn ghost" id="sheet-close" data-en="Close" data-es="Cerrar"></button><span class="small" id="sheet-hint"></span></div><article id="sheet-body"></article></div>
 <div class="toast" id="toast"></div>
@@ -680,7 +680,7 @@ footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}foote
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const VERSION = '0.11.1';
-  const PROVENANCE = { name: 'Kerf', author: 'Samuel Ubiedo Cerqueira', year: 2026, repo: 'https://github.com/Print-Samuel/kerf' };
+  const PROVENANCE = { name: 'Kerf', author: 'Samuel Ubiedo Cerqueira', year: 2026, repo: 'https://github.com/Print-Samuel/kerf', email: 'kerfcrispr@gmail.com' };
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -3248,8 +3248,10 @@ function fbCompose() {
   const env = `\n\n---\nKerf v${GL.VERSION} · language: ${lang} · tab: ${view.replace('view-', '')} · ${navigator.userAgent}\nNo sequences are included in this report.`;
   const body = ($('fb-body').value.trim() || '(describe it here)').slice(0, 3000) + env;
   const url = `${GL.PROVENANCE.repo}/issues/new?labels=${encodeURIComponent(label)}&title=${encodeURIComponent('[' + kind + '] ' + title)}&body=${encodeURIComponent(body.slice(0, 5500))}`;
-  return { title: '[' + kind + '] ' + title, body, url };
+  const mail = `mailto:${GL.PROVENANCE.email}?subject=${encodeURIComponent('Kerf: ' + '[' + kind + '] ' + title)}&body=${encodeURIComponent(body.slice(0, 1800)).replace(/%0A/g, '%0D%0A')}`;
+  return { title: '[' + kind + '] ' + title, body, url, mail };
 }
+$('fb-mail').onclick = () => { const r = fbCompose(); window.location.href = r.mail; $('fb-note').innerHTML = T('If your email app did not open, copy the text and write to', 'Si no se abrió tu aplicación de correo, copia el texto y escribe a') + ` <a href="mailto:${GL.PROVENANCE.email}">${GL.PROVENANCE.email}</a>.`; };
 $('fb-go').onclick = () => { const r = fbCompose(); window.open(r.url, '_blank', 'noopener'); $('fb-note').textContent = T('Opened GitHub in a new tab: press "Submit new issue" there. If nothing opened, use "Copy as text".', 'Se ha abierto GitHub en otra pestaña: pulsa "Submit new issue" allí. Si no se abrió nada, usa "Copiar como texto".'); };
 $('fb-copy').onclick = async () => { const r = fbCompose(); const txt = r.title + '\n\n' + r.body; try { await navigator.clipboard.writeText(txt); $('fb-note').textContent = T('Copied.', 'Copiado.'); } catch (e) { $('fb-body').value = txt; $('fb-note').textContent = T('Could not use the clipboard: the text is in the box, copy it from there.', 'No se pudo usar el portapapeles: el texto está en la caja, cópialo de ahí.'); } };
 $('foot-fb').onclick = e => { e.preventDefault(); go('about'); setTimeout(() => $('feedback').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };

@@ -1,1 +1,5 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Write by email
+    url: mailto:kerfcrispr@gmail.com
+    about: Suggestions and bug reports by email (no GitHub account needed)

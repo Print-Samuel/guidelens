@@ -7,7 +7,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const VERSION = '0.11.1';
-  const PROVENANCE = { name: 'Kerf', author: 'Samuel Ubiedo Cerqueira', year: 2026, repo: 'https://github.com/Print-Samuel/kerf' };
+  const PROVENANCE = { name: 'Kerf', author: 'Samuel Ubiedo Cerqueira', year: 2026, repo: 'https://github.com/Print-Samuel/kerf', email: 'kerfcrispr@gmail.com' };
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }

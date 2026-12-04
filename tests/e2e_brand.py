@@ -17,6 +17,11 @@ with sync_playwright() as p:
     # the page stays usable under the watermark
     pg.click('#foot-fb'); pg.wait_for_timeout(500); ok(pg.is_visible('#feedback'), 'footer link opens the feedback section')
     pg.select_option('#fb-type', 'data'); pg.fill('#fb-title', 'Q5 extension'); pg.fill('#fb-body', 'Looks too long for 300 bp')
+    mail = pg.evaluate("GL.PROVENANCE.email"); ok(mail == 'kerfcrispr@gmail.com', 'provenance email')
+    ok('kerfcrispr@gmail.com' in pg.inner_text('#feedback') and 'kerfcrispr@gmail.com' in pg.inner_text('footer'), 'address visible in the section and the footer')
+    ml = pg.evaluate('fbCompose().mail'); ok(ml.startswith('mailto:kerfcrispr@gmail.com?subject=') and 'body=' in ml and len(ml) < 2600, 'mailto is well formed and short enough')
+    ok(pg.get_attribute('#fb-mail', 'class') == 'btn' and 'ghost' in pg.get_attribute('#fb-go', 'class'), 'email is the primary button')
+    pg.select_option('#fb-type', 'data'); pg.fill('#fb-title', 'Q5 extension')
     pg.evaluate("window.__open=null; window.open=(u)=>{window.__open=u; return null}"); pg.click('#fb-go')
     u = pg.evaluate('window.__open'); q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
     ok(u.startswith('https://github.com/Print-Samuel/kerf/issues/new?'), 'issue URL points to the repo')

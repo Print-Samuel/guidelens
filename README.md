@@ -218,7 +218,7 @@ These are starting points for a lab, not validated protocols.
 
 ## Feedback, bugs and authorship
 
-- **Suggestions and bug reports:** in the page, *About → Suggestions and bug reports* (or the link in the footer) opens a pre-filled GitHub issue with the Kerf version, language, browser and current tab. Your sequences are never added. You can also [open an issue](https://github.com/Print-Samuel/kerf/issues/new/choose) directly; there are templates for bugs, suggestions and "a value or protocol looks wrong" (please link the manufacturer's page or the paper).
+- **Suggestions and bug reports:** write to **kerfcrispr@gmail.com**. In the page, *About → Suggestions and bug reports* (or the link in the footer) opens your email app with the message ready, with the Kerf version, language, browser and current tab. Your sequences are never added. If you prefer a public thread you can [open an issue](https://github.com/Print-Samuel/kerf/issues/new/choose); there are templates for bugs, suggestions and "a value or protocol looks wrong" (please link the manufacturer's page or the paper).
 - **Authorship:** Kerf is © 2026 Samuel Ubiedo Cerqueira. The page carries a faint watermark, a credit in the footer, `author`/`generator` meta tags, and every report, GenBank export and gel image says it was made with Kerf and links to this repository. Source files start with a copyright line. These marks make the origin visible; they do not stop anyone from reading the code, and what others may do with it is set by the [licence](LICENSE).
 
 ## What it does not do

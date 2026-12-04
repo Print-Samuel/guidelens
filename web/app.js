@@ -1090,8 +1090,10 @@ function fbCompose() {
   const env = `\n\n---\nKerf v${GL.VERSION} · language: ${lang} · tab: ${view.replace('view-', '')} · ${navigator.userAgent}\nNo sequences are included in this report.`;
   const body = ($('fb-body').value.trim() || '(describe it here)').slice(0, 3000) + env;
   const url = `${GL.PROVENANCE.repo}/issues/new?labels=${encodeURIComponent(label)}&title=${encodeURIComponent('[' + kind + '] ' + title)}&body=${encodeURIComponent(body.slice(0, 5500))}`;
-  return { title: '[' + kind + '] ' + title, body, url };
+  const mail = `mailto:${GL.PROVENANCE.email}?subject=${encodeURIComponent('Kerf: ' + '[' + kind + '] ' + title)}&body=${encodeURIComponent(body.slice(0, 1800)).replace(/%0A/g, '%0D%0A')}`;
+  return { title: '[' + kind + '] ' + title, body, url, mail };
 }
+$('fb-mail').onclick = () => { const r = fbCompose(); window.location.href = r.mail; $('fb-note').innerHTML = T('If your email app did not open, copy the text and write to', 'Si no se abrió tu aplicación de correo, copia el texto y escribe a') + ` <a href="mailto:${GL.PROVENANCE.email}">${GL.PROVENANCE.email}</a>.`; };
 $('fb-go').onclick = () => { const r = fbCompose(); window.open(r.url, '_blank', 'noopener'); $('fb-note').textContent = T('Opened GitHub in a new tab: press "Submit new issue" there. If nothing opened, use "Copy as text".', 'Se ha abierto GitHub en otra pestaña: pulsa "Submit new issue" allí. Si no se abrió nada, usa "Copiar como texto".'); };
 $('fb-copy').onclick = async () => { const r = fbCompose(); const txt = r.title + '\n\n' + r.body; try { await navigator.clipboard.writeText(txt); $('fb-note').textContent = T('Copied.', 'Copiado.'); } catch (e) { $('fb-body').value = txt; $('fb-note').textContent = T('Could not use the clipboard: the text is in the box, copy it from there.', 'No se pudo usar el portapapeles: el texto está en la caja, cópialo de ahí.'); } };
 $('foot-fb').onclick = e => { e.preventDefault(); go('about'); setTimeout(() => $('feedback').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
