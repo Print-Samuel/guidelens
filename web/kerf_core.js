@@ -5,7 +5,7 @@
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.6.1';
+  const VERSION = '0.6.2';
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
   function gcFraction(s) { let n = 0; for (const c of s) if (c === 'G' || c === 'C') n++; return n / s.length; }
@@ -183,10 +183,12 @@
     SpeI: 'A/CTAGT', StyI: 'C/CWWGG', SwaI: 'ATTT/AAAT', TaqI: 'T/CGA', TfiI: 'G/AWTC', Tsp45I: '/GTSAC',
     XbaI: 'T/CTAGA', XmaI: 'C/CCGGG', XmnI: 'GAANN/NNTTC', ZraI: 'GAC/GTC',
   };
+  // NEB 'Activity at 37 °C for restriction enzymes with alternate incubation temperatures': optimum when it is not 37 °C (TaqI: NEB lists TaqI-v2 at 65 °C)
+  const ENZ_TEMP = { BsaBI: 60, BsaJI: 60, BsaWI: 60, BsiEI: 60, BsiHKAI: 65, BsiWI: 55, BstBI: 65, BstNI: 60, BstUI: 60, BstYI: 60, CviQI: 25, FatI: 55, PspGI: 75, SwaI: 25, TaqI: 65, TfiI: 65, Tsp45I: 65 };
   const ENZYMES = {};
   for (const [name, spec] of Object.entries(ENZ_TABLE)) {
     const cut = spec.indexOf('/'), site = spec.replace('/', '');
-    ENZYMES[name] = { name, site, cut, length: site.length, src: [...site].map(c => IUPAC[c]).join('') };
+    ENZYMES[name] = { name, site, cut, length: site.length, temp: ENZ_TEMP[name] || 37, src: [...site].map(c => IUPAC[c]).join('') };
   }
   function findSites(seq, e) {
     const re = new RegExp('(?=' + e.src + ')', 'g'), out = []; let m;
@@ -445,34 +447,40 @@
 
   /* ---------- lab workflow: insert design, Golden Gate, inventory, PCR lab (v0.4) ---------- */
   // Type IIS enzymes for Golden Gate: motif (top strand), c1/c2 = cut positions after the site on the top/bottom strand (NEB notation, e.g. GGTCTC(1/5)).
-  // overhang length = c2 - c1. 'alias' marks isoschizomers (same site and cut). 'neb' = programme taken from an NEB protocol page.
+  // overhang length = c2 - c1. ggT = cycling temperature of the digestion step. 'alias' marks isoschizomers (same site and cut). 'neb' = the enzyme is covered by NEB's Golden Gate protocol (NEBridge Ligase Master Mix, M1100), whose programmes are used as published.
   const GG = {
-    BsaI:  { motif: 'GGTCTC',  c1: 1,  c2: 5,  tDigest: 37, kit: 'BsaI-HFv2' },
-    BsmBI: { motif: 'CGTCTC',  c1: 1,  c2: 5,  tDigest: 42, kit: 'BsmBI-v2' },
-    BbsI:  { motif: 'GAAGAC',  c1: 2,  c2: 6,  tDigest: 37, kit: 'BbsI' },
-    Eco31I: { motif: 'GGTCTC', c1: 1,  c2: 5,  tDigest: 37, kit: 'Eco31I', alias: 'BsaI' },
-    Esp3I: { motif: 'CGTCTC',  c1: 1,  c2: 5,  tDigest: 37, kit: 'Esp3I', alias: 'BsmBI' },
-    BpiI:  { motif: 'GAAGAC',  c1: 2,  c2: 6,  tDigest: 37, kit: 'BpiI', alias: 'BbsI' },
-    SapI:  { motif: 'GCTCTTC', c1: 1,  c2: 4,  tDigest: 37, kit: 'SapI' },
-    BspQI: { motif: 'GCTCTTC', c1: 1,  c2: 4,  tDigest: 50, kit: 'BspQI', alias: 'SapI' },
-    PaqCI: { motif: 'CACCTGC', c1: 4,  c2: 8,  tDigest: 37, kit: 'PaqCI' },
-    AarI:  { motif: 'CACCTGC', c1: 4,  c2: 8,  tDigest: 37, kit: 'AarI', alias: 'PaqCI' },
-    BspMI: { motif: 'ACCTGC',  c1: 4,  c2: 8,  tDigest: 37, kit: 'BspMI' },
-    BsmAI: { motif: 'GTCTC',   c1: 1,  c2: 5,  tDigest: 55, kit: 'BsmAI' },
-    BtgZI: { motif: 'GCGATG',  c1: 10, c2: 14, tDigest: 60, kit: 'BtgZI' },
-    BsmFI: { motif: 'GGGAC',   c1: 10, c2: 14, tDigest: 65, kit: 'BsmFI' }
+    BsaI:  { motif: 'GGTCTC',  c1: 1,  c2: 5,  ggT: 37, neb: true,  kit: 'BsaI-HFv2' },
+    BsmBI: { motif: 'CGTCTC',  c1: 1,  c2: 5,  ggT: 42, neb: true,  kit: 'BsmBI-v2' },
+    BbsI:  { motif: 'GAAGAC',  c1: 2,  c2: 6,  ggT: 37, neb: true,  kit: 'BbsI-HF' },
+    Eco31I: { motif: 'GGTCTC', c1: 1,  c2: 5,  ggT: 37, neb: false, kit: 'Eco31I', alias: 'BsaI' },
+    Esp3I: { motif: 'CGTCTC',  c1: 1,  c2: 5,  ggT: 37, neb: true,  kit: 'Esp3I', alias: 'BsmBI' },
+    BpiI:  { motif: 'GAAGAC',  c1: 2,  c2: 6,  ggT: 37, neb: false, kit: 'BpiI', alias: 'BbsI' },
+    SapI:  { motif: 'GCTCTTC', c1: 1,  c2: 4,  ggT: 37, neb: true,  kit: 'SapI' },
+    BspQI: { motif: 'GCTCTTC', c1: 1,  c2: 4,  ggT: 42, neb: true,  kit: 'BspQI', alias: 'SapI' },
+    PaqCI: { motif: 'CACCTGC', c1: 4,  c2: 8,  ggT: 37, neb: true,  kit: 'PaqCI', activator: true },
+    AarI:  { motif: 'CACCTGC', c1: 4,  c2: 8,  ggT: 37, neb: false, kit: 'AarI', alias: 'PaqCI', activator: true },
+    BspMI: { motif: 'ACCTGC',  c1: 4,  c2: 8,  ggT: 37, neb: false, kit: 'BspMI' },
+    BsmAI: { motif: 'GTCTC',   c1: 1,  c2: 5,  ggT: 55, neb: false, kit: 'BsmAI' },
+    BtgZI: { motif: 'GCGATG',  c1: 10, c2: 14, ggT: 60, neb: false, kit: 'BtgZI' },
+    BsmFI: { motif: 'GGGAC',   c1: 10, c2: 14, ggT: 37, neb: false, kit: 'BsmFI' }
   };
   const TYPE_IIS = {}; for (const [k, v] of Object.entries(GG)) TYPE_IIS[k] = [v.motif, v.c1, v.c2];
   // NEB Golden Gate programmes. 'verified' = copied from an NEB protocol page; others are adapted and said so.
   function ggProgram(enzyme, nInserts = 1) {
     const e = GG[enzyme]; if (!e) throw new Error('unknown Type IIS enzyme: ' + enzyme + ' (choose one of ' + Object.keys(GG).join(', ') + ')');
-    const d = e.tDigest;
-    if (enzyme === 'BsmBI' && nInserts === 1) return { steps: ['42 °C, 5 min', '60 °C, 5 min (enzyme inactivation)'], verified: true, source: 'NEB E1602 protocol (BsmBI-v2), 1 insert' };
-    if (nInserts >= 2 && nInserts <= 10 && enzyme === 'BsmBI') return { steps: ['(42 °C, 1 min → 16 °C, 1 min) × 30', '60 °C, 5 min'], verified: true, source: 'NEB E1602 protocol (BsmBI-v2), 2–10 inserts' };
-    if (enzyme === 'BsaI') return { steps: ['(37 °C, 5 min → 16 °C, 5 min) × 30', '60 °C, 5 min (enzyme inactivation)'], verified: true,
-      source: 'NEB BsaI-HFv2 protocol (E1601 / R3733), cycling programme for complex assemblies; it also works for a single insert, only slower than a short single-step programme' };
-    return { steps: [`(${d} °C, 5 min → 16 °C, 5 min) × 30`, '60 °C, 5 min'], verified: false,
-      source: `adapted from the NEB BsaI/BsmBI cycling programmes (this tool has no verified programme for ${enzyme}; the digestion temperature is the usual optimum for the enzyme): confirm both with your supplier's manual` };
+    const T = e.ggT, frags = nInserts + 1, end = '60 °C, 5 min (end soak)';
+    const act = e.activator ? ' Add PaqCI Activator (20 µM): 0.5 µl for up to 6 fragments, 1.25 µl for 7 or more (NEB, 1:1 pmol:U with the enzyme).' : '';
+    if (e.neb) {
+      // NEB 'NEBridge Ligase Master Mix protocol guidelines' (M1100): BbsI-HF, BsaI-HFv2, Esp3I, PaqCI, SapI at 37 °C; BsmBI-v2 and BspQI at 42 °C
+      if (enzyme === 'BsmBI' && nInserts === 1) return { steps: ['42 °C, 5 min', '60 °C, 5 min (enzyme inactivation)'], verified: true, source: 'NEB E1602 protocol (BsmBI-v2), 1 insert' };
+      let steps;
+      if (frags === 2) steps = T === 37 ? ['37 °C, 15 min', end] : [`(${T} °C, 1 min → 16 °C, 1 min) × 15`, end];
+      else if (frags <= 6) steps = [`(${T} °C, 1 min → 16 °C, 1 min) × 30`, end];
+      else steps = [`(${T} °C, 5 min → 16 °C, 5 min) × ${frags >= 14 ? 60 : 30}`, end];
+      return { steps, verified: true, source: `NEB NEBridge Ligase Master Mix protocol guidelines (M1100) for ${e.kit}, ${frags} fragments (vector + ${nInserts} insert${nInserts > 1 ? 's' : ''}). It is written for the Master Mix: with another ligase mix follow its manual.${act}` };
+    }
+    return { steps: [`(${T} °C, 5 min → 16 °C, 5 min) × 30`, '60 °C, 5 min'], verified: false,
+      source: `adapted from the NEB BsaI/BsmBI cycling programmes (this tool has no verified programme for ${enzyme}; ${T} °C is the digestion temperature NEB or Thermo list for it, but confirm both with your supplier's manual).${act}` };
   }
   // NEB: pmol = ng x 1000 / (bp x 650)
   const pmolOf = (ng, bp) => ng * 1000 / (bp * 650);

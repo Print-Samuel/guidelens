@@ -115,7 +115,7 @@ kerf oligos --guide GACCTGATCGGATACCTGAC --vector-fasta my_vector.fa
 kerf ispcr  --fasta my_vector.fa --fwd PRIMER --rev PRIMER
 ```
 
-The web page also covers 14 Type IIS enzymes (BsaI, BsmBI, BbsI, SapI, PaqCI, BspMI, BsmAI, BtgZI, BsmFI and the isoschizomers Eco31I, Esp3I, BpiI, BspQI, AarI), with 3-nt or 4-nt overhangs as appropriate; only BsaI and BsmBI have NEB-verified programmes.
+The web page also covers 14 Type IIS enzymes (BsaI, BsmBI, BbsI, SapI, PaqCI, BspMI, BsmAI, BtgZI, BsmFI and the isoschizomers Eco31I, Esp3I, BpiI, BspQI, AarI), with 3-nt or 4-nt overhangs as appropriate; the programmes for BsaI, BsmBI, BbsI, Esp3I, SapI, BspQI and PaqCI follow NEB's Golden Gate guidelines (NEBridge Ligase Master Mix, M1100; PaqCI also needs its activator), and the others are adapted and marked unverified. Genotyping digests show an incubation temperature taken from NEB's list of enzymes whose optimum is not 37 °C (e.g. BstNI 60 °C, TaqI 65 °C, SwaI 25 °C); enzymes not on that list default to 37 °C.
 
 `vector` (command line) finds the BsaI (GGTCTC), BsmBI (CGTCTC) or BbsI (GAAGAC) sites (cut patterns as published by NEB: 1/5, 1/5 and 2/6),
 reads the two 4-nt overhangs they leave, and warns if the enzyme cuts anywhere else in the plasmid (extra sites would cut

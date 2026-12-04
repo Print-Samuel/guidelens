@@ -16,7 +16,11 @@ assert.strictEqual(cp.clone[0] - cp.empty[0], body.length + 4 - sim.removedBp);
 // NEB numbers: 75 ng of 2155 bp ~ 0.05 pmol; programmes copied from NEB
 assert.ok(Math.abs(G.pmolOf(75, 2155) - 0.0535) < 0.001);
 assert.deepStrictEqual(G.ggProgram('BsmBI', 1).steps[0], '42 °C, 5 min');
-assert.strictEqual(G.ggProgram('BbsI', 1).verified, false);
+assert.strictEqual(G.ggProgram('BbsI', 1).verified, true); assert.deepStrictEqual(G.ggProgram('BbsI', 1).steps, ['37 °C, 15 min', '60 °C, 5 min (end soak)']);
+assert.deepStrictEqual(G.ggProgram('BsaI', 3).steps, ['(37 °C, 1 min → 16 °C, 1 min) × 30', '60 °C, 5 min (end soak)']);
+assert.deepStrictEqual(G.ggProgram('BspQI', 1).steps[0], '(42 °C, 1 min → 16 °C, 1 min) × 15'); assert.strictEqual(G.ggProgram('SapI', 14).steps[0], '(37 °C, 5 min → 16 °C, 5 min) × 60');
+assert.ok(/Activator/.test(G.ggProgram('PaqCI', 1).source)); assert.strictEqual(G.ggProgram('BtgZI', 1).verified, false); assert.strictEqual(G.ggProgram('BsmFI', 1).steps[0], '(37 °C, 5 min → 16 °C, 5 min) × 30');
+assert.strictEqual(G.ENZYMES.BstNI.temp, 60); assert.strictEqual(G.ENZYMES.EcoRI.temp, 37); assert.strictEqual(G.ENZYMES.SwaI.temp, 25); assert.strictEqual(G.ENZYMES.TaqI.temp, 65);
 // calculator: insert mass follows the 2:1 molar ratio
 const c = G.ggCalc(3000, 600, 75, 2); assert.ok(Math.abs(c.insFmol / c.vecFmol - 2) < 1e-9); assert.ok(Math.abs(c.insNg - 30) < 0.01);
 // primers with Golden Gate tails

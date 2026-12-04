@@ -1,3 +1,3 @@
 """kerf: transparent CRISPR/Cas9 guide design for plant genomes."""
 
-__version__ = "0.6.1"
+__version__ = "0.6.2"

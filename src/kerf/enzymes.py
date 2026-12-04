@@ -46,12 +46,18 @@ _TABLE = {
 }
 
 
+# NEB "Activity at 37 °C for restriction enzymes with alternate incubation temperatures": optimum when it is not 37 °C
+# (TaqI: NEB lists TaqI-v2 at 65 °C)
+_TEMPS = {"BsaBI": 60, "BsaJI": 60, "BsaWI": 60, "BsiEI": 60, "BsiHKAI": 65, "BsiWI": 55, "BstBI": 65, "BstNI": 60, "BstUI": 60, "BstYI": 60, "CviQI": 25, "FatI": 55, "PspGI": 75, "SwaI": 25, "TaqI": 65, "TfiI": 65, "Tsp45I": 65}
+
+
 @dataclass(frozen=True)
 class Enzyme:
     name: str
     site: str       # recognition sequence, IUPAC (A C G T W N)
     cut: int        # cut position inside the site (bases to the left of the cut)
     regex: "re.Pattern"
+    temp: int = 37  # incubation temperature (°C): NEB's list of enzymes with an optimum other than 37 °C, else 37
 
     @property
     def length(self) -> int:
@@ -64,7 +70,7 @@ def _build() -> Dict[str, Enzyme]:
         cut = spec.index("/")
         site = spec.replace("/", "")
         rx = re.compile("(?=(" + "".join(IUPAC[c] for c in site) + "))")
-        out[name] = Enzyme(name, site, cut, rx)
+        out[name] = Enzyme(name, site, cut, rx, _TEMPS.get(name, 37))
     return out
 
 
