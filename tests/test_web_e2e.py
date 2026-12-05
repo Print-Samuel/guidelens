@@ -87,3 +87,13 @@ def test_web_brand_and_feedback():
 def test_web_no_spanish_in_english_mode():
     r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "scan_en.py")], capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stdout[-1500:]
+
+
+def test_web_xss():
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_xss.py")], capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if "FAIL" in l) or r.stderr[-800:]
+
+
+def test_web_fuzz():
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "e2e_fuzz.py")], capture_output=True, text=True, timeout=900)
+    assert r.returncode == 0, "\n".join(l for l in r.stdout.splitlines() if "FAIL" in l) or r.stderr[-800:]
