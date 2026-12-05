@@ -1088,17 +1088,17 @@ $('p-isp-ui').innerHTML = ispControls('isp-p'); ispBind('isp-p', () => ({ fwd: $
 /* ---- suggestions / bug reports: pre-filled GitHub issue, no data leaves the page until the user clicks ---- */
 // One short template per report type, so the email arrives with only what is needed (swapped only while the box is untouched).
 const FB_TPL = {
-  bug: { en: 'What I did (tab, buttons, values):\n\nWhat happened:\n\nWhat I expected:\n', es: 'Qué hice (pestaña, botones, valores):\n\nQué pasó:\n\nQué esperaba:\n' },
-  data: { en: 'Where (tab and field):\n\nKerf says:\n\nThe source says (link):\n', es: 'Dónde (pestaña y campo):\n\nKerf dice:\n\nLa fuente dice (enlace):\n' },
-  idea: { en: 'What I would like Kerf to do:\n\nWhy (what it solves in my work):\n', es: 'Qué me gustaría que hiciera Kerf:\n\nPor qué (qué problema resuelve en mi trabajo):\n' },
-  question: { en: '', es: '' }
-};
+  bug: 'What I did (tab, buttons, values):\n\nWhat happened:\n\nWhat I expected:\n',
+  data: 'Where (tab and field):\n\nKerf says:\n\nThe source says (link):\n',
+  idea: 'What I would like Kerf to do:\n\nWhy (what it solves in my work):\n',
+  question: ''
+};  // always English, whatever the page language, so every report reaches the author in the same shape
 let fbLast = '';
 function fbApplyTemplate() {
   const box = $('fb-body'), cur = box.value;
-  const isTpl = !cur.trim() || Object.values(FB_TPL).some(t => cur === t.en || cur === t.es);
+  const isTpl = !cur.trim() || Object.values(FB_TPL).some(t => cur === t);
   if (!isTpl) return;
-  const t = (FB_TPL[$('fb-type').value] || FB_TPL.question)[lang]; box.value = t; fbLast = t;
+  const t = FB_TPL[$('fb-type').value] || ''; box.value = t; fbLast = t;
 }
 function fbBrowser() {
   const u = navigator.userAgent, m = /(Edg|Firefox|Chrome|Version)\/(\d+)/.exec(u), os = /Windows|Mac OS X|Android|iPhone|iPad|Linux/.exec(u);
@@ -1111,7 +1111,7 @@ function fbCompose() {
   const view = (document.querySelector('.view.on') || {}).id || '';
   const title = ($('fb-title').value.trim() || kind).slice(0, 120);
   const env = `\n\n-- Kerf v${GL.VERSION} · ${lang} · ${view.replace('view-', '')} · ${fbBrowser()}`;
-  const raw = $('fb-body').value, untouched = Object.values(FB_TPL).some(t => raw === t.en || raw === t.es);
+  const raw = $('fb-body').value, untouched = Object.values(FB_TPL).some(t => raw === t);
   const body = ((untouched ? '' : raw.trim()) || '(describe it here)').slice(0, 3000) + env;
   const url = `${GL.PROVENANCE.repo}/issues/new?labels=${encodeURIComponent(label)}&title=${encodeURIComponent('[' + kind + '] ' + title)}&body=${encodeURIComponent(body.slice(0, 5500))}`;
   const mail = `mailto:${GL.PROVENANCE.email}?subject=${encodeURIComponent('Kerf: ' + '[' + kind + '] ' + title)}&body=${encodeURIComponent(body.slice(0, 1800)).replace(/%0A/g, '%0D%0A')}`;

@@ -15,11 +15,11 @@ with sync_playwright() as p:
     ok(pg.locator('.wm').count() == 0, 'no background watermark')
     # the footer link works
     pg.click('#foot-fb'); pg.wait_for_timeout(500); ok(pg.is_visible('#feedback'), 'footer link opens the feedback section')
-    # per-type templates: filled while the box is untouched, swapped on type change, never over the user's own text, translated on language change
+    # per-type templates: filled while the box is untouched, swapped on type change, never over the user's own text, always in English
     pg.select_option('#fb-type', 'bug'); t_bug = pg.input_value('#fb-body'); ok('What happened' in t_bug and 'What I expected' in t_bug, 'bug template is short and has the 3 questions')
     pg.select_option('#fb-type', 'data'); t_data = pg.input_value('#fb-body'); ok('Kerf says' in t_data and 'source says' in t_data and t_data != t_bug, 'data template replaces the bug one')
     pg.select_option('#fb-type', 'idea'); ok('What I would like' in pg.input_value('#fb-body'), 'suggestion template')
-    pg.click('#l-es'); pg.wait_for_timeout(200); ok('Qué me gustaría' in pg.input_value('#fb-body'), 'template follows the language'); pg.click('#l-en'); pg.wait_for_timeout(200)
+    pg.click('#l-es'); pg.wait_for_timeout(200); ok('What I would like' in pg.input_value('#fb-body') and 'Qué' not in pg.input_value('#fb-body'), 'template stays in English in Spanish mode'); pg.click('#l-en'); pg.wait_for_timeout(200)
     pg.fill('#fb-body', 'my own text'); pg.select_option('#fb-type', 'bug'); ok(pg.input_value('#fb-body') == 'my own text', 'own text is never overwritten')
     pg.select_option('#fb-type', 'data'); pg.fill('#fb-body', ''); pg.select_option('#fb-type', 'bug'); pg.fill('#fb-title', 'only the template')
     ok('What I did' not in pg.evaluate('fbCompose().body'), 'an untouched template is not sent as if it were the report')
