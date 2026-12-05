@@ -4,10 +4,10 @@ about: Something in Kerf is wrong or crashes
 labels: bug
 ---
 
+**What I did** (tab, buttons, values; please no private sequences)
+
 **What happened**
 
-**What you expected**
+**What I expected**
 
-**Steps to reproduce** (tab, buttons, values; please do not paste private sequences)
-
-**Environment** (Kerf version, browser, language, or the CLI command you ran)
+**Kerf version and browser** (or the CLI command)

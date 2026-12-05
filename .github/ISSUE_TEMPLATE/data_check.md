@@ -4,8 +4,8 @@ about: A temperature, time, range, enzyme or marker that disagrees with a manufa
 labels: data
 ---
 
-**Where in Kerf** (tab and field)
+**Where** (tab and field)
 
-**What Kerf says**
+**Kerf says**
 
-**What the source says** (link to the manufacturer's page or the paper)
+**The source says** (link to the manufacturer's page or the paper)

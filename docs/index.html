@@ -2275,6 +2275,7 @@ function setLang(l) {
   lang = l; document.documentElement.lang = l; store.set('gl_lang', l);
   $('l-en').classList.toggle('on', l === 'en'); $('l-es').classList.toggle('on', l === 'es');
   document.querySelectorAll('[data-en]').forEach(el => { el.innerHTML = el.getAttribute('data-' + l); });
+  try { fbApplyTemplate(); } catch (e) { /* form not built yet */ }
   document.querySelectorAll('[data-aria-en]').forEach(el => el.setAttribute('aria-label', el.getAttribute('data-aria-' + l)));
   document.querySelectorAll('option[data-en]').forEach(el => { el.textContent = el.getAttribute('data-' + l); });
   if (typeof renderRoute === 'function') { renderRoute(); refreshInsert(); refreshPrimers(); renderUniversal(); }
@@ -3242,17 +3243,39 @@ window.addEventListener('dragover', e => e.preventDefault()); window.addEventLis
 $('p-isp-ui').innerHTML = ispControls('isp-p'); ispBind('isp-p', () => ({ fwd: $('pf').value, rev: $('pr').value, fwdTail: +$('pft').value || 0, revTail: +$('prt').value || 0 }));
 
 /* ---- suggestions / bug reports: pre-filled GitHub issue, no data leaves the page until the user clicks ---- */
+// One short template per report type, so the email arrives with only what is needed (swapped only while the box is untouched).
+const FB_TPL = {
+  bug: { en: 'What I did (tab, buttons, values):\n\nWhat happened:\n\nWhat I expected:\n', es: 'Qué hice (pestaña, botones, valores):\n\nQué pasó:\n\nQué esperaba:\n' },
+  data: { en: 'Where (tab and field):\n\nKerf says:\n\nThe source says (link):\n', es: 'Dónde (pestaña y campo):\n\nKerf dice:\n\nLa fuente dice (enlace):\n' },
+  idea: { en: 'What I would like Kerf to do:\n\nWhy (what it solves in my work):\n', es: 'Qué me gustaría que hiciera Kerf:\n\nPor qué (qué problema resuelve en mi trabajo):\n' },
+  question: { en: '', es: '' }
+};
+let fbLast = '';
+function fbApplyTemplate() {
+  const box = $('fb-body'), cur = box.value;
+  const isTpl = !cur.trim() || Object.values(FB_TPL).some(t => cur === t.en || cur === t.es);
+  if (!isTpl) return;
+  const t = (FB_TPL[$('fb-type').value] || FB_TPL.question)[lang]; box.value = t; fbLast = t;
+}
+function fbBrowser() {
+  const u = navigator.userAgent, m = /(Edg|Firefox|Chrome|Version)\/(\d+)/.exec(u), os = /Windows|Mac OS X|Android|iPhone|iPad|Linux/.exec(u);
+  const name = !m ? 'browser' : m[1] === 'Edg' ? 'Edge' : m[1] === 'Version' ? 'Safari' : m[1];
+  return name + (m ? ' ' + m[2] : '') + (os ? ', ' + os[0] : '');
+}
 function fbCompose() {
   const type = $('fb-type').value, label = { bug: 'bug', idea: 'enhancement', data: 'data', question: 'question' }[type];
   const kind = { bug: 'Bug', idea: 'Suggestion', data: 'Value or protocol looks wrong', question: 'Question' }[type];
   const view = (document.querySelector('.view.on') || {}).id || '';
   const title = ($('fb-title').value.trim() || kind).slice(0, 120);
-  const env = `\n\n---\nKerf v${GL.VERSION} · language: ${lang} · tab: ${view.replace('view-', '')} · ${navigator.userAgent}\nNo sequences are included in this report.`;
-  const body = ($('fb-body').value.trim() || '(describe it here)').slice(0, 3000) + env;
+  const env = `\n\n-- Kerf v${GL.VERSION} · ${lang} · ${view.replace('view-', '')} · ${fbBrowser()}`;
+  const raw = $('fb-body').value, untouched = Object.values(FB_TPL).some(t => raw === t.en || raw === t.es);
+  const body = ((untouched ? '' : raw.trim()) || '(describe it here)').slice(0, 3000) + env;
   const url = `${GL.PROVENANCE.repo}/issues/new?labels=${encodeURIComponent(label)}&title=${encodeURIComponent('[' + kind + '] ' + title)}&body=${encodeURIComponent(body.slice(0, 5500))}`;
   const mail = `mailto:${GL.PROVENANCE.email}?subject=${encodeURIComponent('Kerf: ' + '[' + kind + '] ' + title)}&body=${encodeURIComponent(body.slice(0, 1800)).replace(/%0A/g, '%0D%0A')}`;
   return { title: '[' + kind + '] ' + title, body, url, mail };
 }
+$('fb-type').addEventListener('change', fbApplyTemplate);
+fbApplyTemplate();
 $('fb-mail').onclick = () => { const r = fbCompose(); window.location.href = r.mail; $('fb-note').innerHTML = T('If your email app did not open, copy the text and write to', 'Si no se abrió tu aplicación de correo, copia el texto y escribe a') + ` <a href="mailto:${GL.PROVENANCE.email}">${GL.PROVENANCE.email}</a>.`; };
 $('fb-go').onclick = () => { const r = fbCompose(); window.open(r.url, '_blank', 'noopener'); $('fb-note').textContent = T('Opened GitHub in a new tab: press "Submit new issue" there. If nothing opened, use "Copy as text".', 'Se ha abierto GitHub en otra pestaña: pulsa "Submit new issue" allí. Si no se abrió nada, usa "Copiar como texto".'); };
 $('fb-copy').onclick = async () => { const r = fbCompose(); const txt = r.title + '\n\n' + r.body; try { await navigator.clipboard.writeText(txt); $('fb-note').textContent = T('Copied.', 'Copiado.'); } catch (e) { $('fb-body').value = txt; $('fb-note').textContent = T('Could not use the clipboard: the text is in the box, copy it from there.', 'No se pudo usar el portapapeles: el texto está en la caja, cópialo de ahí.'); } };
