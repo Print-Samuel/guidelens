@@ -54,3 +54,28 @@ def test_pcr_errors():
 
 def test_vector_missing_file(tmp_path):
     assert "does not exist" in kerf("vector", "--fasta", str(tmp_path / "x.fa"))[1]
+
+
+def test_binary_file_is_explained(tmp_path):
+    b = tmp_path / "bin.fa"; b.write_bytes(bytes(range(128, 256)) * 20)
+    code, msg = kerf("--target", str(b))
+    assert code != 0 and "not a text FASTA" in msg and "codec" not in msg
+
+
+def test_corrupt_gzip_is_explained(tmp_path):
+    g = tmp_path / "bad.fa.gz"; g.write_text("not gzip")
+    code, msg = kerf("--genome", str(g), "--region", "chr1:1-100")
+    assert code != 0 and "gzip" in msg and "Traceback" not in msg
+
+
+def test_negative_top(tmp_path):
+    t = tmp_path / "t.fa"; t.write_text(">a\n" + "ACGTAGCTAGCTAGGGTTTCCCGGGATCGATCGATCGTAGCT" * 2 + "\n")
+    code, msg = kerf("--target", str(t), "--top", "-3")
+    assert code != 0 and "--top" in msg
+
+
+@pytest.mark.parametrize("fwd,rev", [("ACGT", "ACGT"), ("", "ACGTACGTACGTACGTACGT")])
+def test_ispcr_rejects_tiny_primers(tmp_path, fwd, rev):
+    f = tmp_path / "v.fa"; f.write_text(">v\n" + "ACGTAGCTAGCTAGGGTTTCCCGGGATCGATCGATCGTAGCT" * 3 + "\n")
+    code, msg = kerf("ispcr", "--fasta", str(f), "--fwd", fwd, "--rev", rev)
+    assert code != 0 and "10 nt" in msg

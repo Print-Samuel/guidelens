@@ -6,7 +6,7 @@
   else root.GL = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const VERSION = '0.11.1';
+  const VERSION = '1.0.0';
   const PROVENANCE = { name: 'Kerf', author: 'Samuel Ubiedo Cerqueira', year: 2026, repo: 'https://github.com/Print-Samuel/kerf', email: 'kerfcrispr@gmail.com' };
   const COMP = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
   function revcomp(s) { let o = ''; for (let i = s.length - 1; i >= 0; i--) o += COMP[s[i]] || 'N'; return o; }
@@ -208,8 +208,10 @@
     const out = []; for (let i = 1; i < pts.length; i++) out.push(pts[i] - pts[i - 1]); return out;
   }
   function spanningEnzymes(seq, cutBefore) {
-    const out = [];
-    for (const e of Object.values(ENZYMES)) if (findSites(seq, e).some(s => s < cutBefore && cutBefore < s + e.length)) out.push(e);
+    const out = [], all = Object.values(ENZYMES), L = Math.max(...all.map(e => e.length));
+    // Only a window around the cut matters: any site that spans the cut lies fully inside it (keeps big targets linear).
+    const lo = Math.max(0, cutBefore - L), win = seq.slice(lo, cutBefore + L);
+    for (const e of all) if (findSites(win, e).some(s => s + lo < cutBefore && cutBefore < s + lo + e.length)) out.push(e);
     return out;
   }
   const cutAfter = (start, strand) => strand === '+' ? start + 16 : start + 5;
@@ -576,6 +578,7 @@
     return { product, backbone, left: g.L, right: g.R, removedBp: removed, emptyBp: g.n, productBp: product.length };
   }
   function pcrProducts(template, fwd, rev, circular = true, minMatch = 18, maxSize = 20000) {
+    if (typeof template !== 'string' || typeof fwd !== 'string' || typeof rev !== 'string' || fwd.length < 10 || rev.length < 10) return []; // a very short or empty primer binds everywhere and would never end
     template = template.toUpperCase(); const n = template.length, ext = circular ? template + template.slice(0, Math.min(n, maxSize)) : template;
     const hits = (primer, rc) => { const p = rc ? revcomp(primer) : primer, k = Math.min(minMatch, p.length), key = rc ? p.slice(0, k) : p.slice(-k), out = []; let i = ext.indexOf(key);
       while (i !== -1) { if (i < n || !circular) out.push(rc ? i : i + k); i = ext.indexOf(key, i + 1); } return out; };
@@ -653,6 +656,7 @@
     return { primers: out, skipped };
   }
   function bindingSites(template, primer, minMatch = 18) {
+    if (typeof template !== 'string' || typeof primer !== 'string' || primer.length < 10) return []; // an empty or tiny primer would match everywhere and loop forever
     template = template.toUpperCase(); const out = [], k = Math.min(minMatch, primer.length);
     for (const [strand, p] of [['+', primer], ['-', revcomp(primer)]]) {
       const key = strand === '+' ? p.slice(-k) : p.slice(0, k); let i = template.indexOf(key);

@@ -334,5 +334,14 @@ console.log('CONTRATESTS OK');
   await assert.rejects(G.fetchGene('nopeZ', 'agro', 500, mock), e => e.code === 'NOTFOUND' && e.speciesTried.length >= 3);
   await assert.rejects(G.fetchGene('lacZ', 'ecoli', 500, async () => { throw new TypeError('x'); }), e => e.code === 'NETWORK');
   const typed = await G.fetchGene('lacZ', ECO, 500, mock); assert.strictEqual(typed.gene.site, 'bacteria', 'a typed Ensembl bacterial name works too');
-  console.log('BACTERIA CHECK OK');
+  // empty / tiny primers used to loop forever (and run out of memory); they must now just find nothing
+  { const t = 'ACGTAGCTAGCTAGCTAGGGTTTCCCGGGATCGATCGATCGTAGCTAGCTAGCATGCATGAC'.repeat(5);
+    assert(G.bindingSites(t, '', 18).length === 0 && G.bindingSites(t, 'ACGT', 18).length === 0, 'tiny primer: no binding sites');
+    assert(G.pcrProducts(t, '', 'ACGTACGTACGTACGTACG').length === 0 && G.pcrProducts(t, 'ACGT', 'ACGT').length === 0, 'tiny primer: no products'); }
+  { // a 100 kb target must stay fast (collectGuides used to scan the whole sequence for every guide: quadratic)
+  let big = ''; const al = 'ACGT'; let x = 12345; for (let i = 0; i < 100000; i++) { x = (x * 1103515245 + 12345) & 0x7fffffff; big += al[(x >> 16) & 3]; }
+  const t0 = Date.now(); const gs = G.collectGuides([{ name: 'big', seq: big }], false, null);
+  assert(gs.length > 1000 && Date.now() - t0 < 8000, 'collectGuides on 100 kb is too slow: ' + (Date.now() - t0) + ' ms');
+}
+console.log('BACTERIA CHECK OK');
 })();

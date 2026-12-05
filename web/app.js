@@ -118,6 +118,7 @@ function setLang(l) {
   lang = l; document.documentElement.lang = l; store.set('gl_lang', l);
   $('l-en').classList.toggle('on', l === 'en'); $('l-es').classList.toggle('on', l === 'es');
   document.querySelectorAll('[data-en]').forEach(el => { el.innerHTML = el.getAttribute('data-' + l); });
+  document.querySelectorAll('[data-aria-en]').forEach(el => el.setAttribute('aria-label', el.getAttribute('data-aria-' + l)));
   document.querySelectorAll('option[data-en]').forEach(el => { el.textContent = el.getAttribute('data-' + l); });
   if (typeof renderRoute === 'function') { renderRoute(); refreshInsert(); refreshPrimers(); renderUniversal(); }
   try { stageTexts(); $('g-sp').dispatchEvent(new Event('input')); } catch (e) { /* page still loading */ }
@@ -391,11 +392,13 @@ function download(name, text) {
   box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 $('dl-tsv').onclick = () => {
+  if (!state || !state.rows) return;
   const head = ['tier', 'guide_id', 'locus', 'strand', 'protospacer', 'pam', 'gc_percent', 'design_score', 'specificity', 'offtargets_by_mismatch', 'digest_enzymes', 'notes'];
   const lines = [head.join('\t')].concat(state.rows.map(r => [r.tier, r.g.id, GL.locus(r.g), r.g.strand, r.g.seq, r.g.pam, (100 * r.g.gc).toFixed(0), r.g.designScore, r.s ? r.s.specificity.toFixed(0) : 'n/a', r.s ? Object.entries(r.s.counts).map(([k, v]) => `${k}:${v}`).join(',') : 'n/a', r.g.rflp.join(','), r.notes.join('; ')].join('\t')));
   download('kerf_guides.tsv', lines.join('\n') + '\n');
 };
 $('dl-order').onclick = () => {
+  if (!state || !state.rows) return;
   if (!currentVector) return showMsg('Choose a valid vector first (step 2).', 'err');
   const best = state.rows.filter(r => r.tier !== 'avoid').slice(0, 5), lines = ['guide_id\toligo\tsequence_5to3\tlength'];
   for (const r of best) { const o = GL.designOligos(r.g.seq, currentVector, r.g.id); lines.push(`${r.g.id}\t${r.g.id}_F\t${o.forward}\t${o.forward.length}`, `${r.g.id}\t${r.g.id}_R\t${o.reverse}\t${o.reverse.length}`); }

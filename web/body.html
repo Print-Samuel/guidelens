@@ -14,7 +14,7 @@
    <button data-view="route" data-en="My workflow" data-es="Mi ruta"></button></div></div>
   <button data-view="about" data-en="About" data-es="Info"></button>
  </div>
- <div class="tools"><button id="l-es">ES</button><button id="l-en">EN</button><button id="theme" aria-label="theme"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zm0 2v14a7 7 0 010-14z"/></svg></button></div>
+ <div class="tools"><button id="l-es">ES</button><button id="l-en">EN</button><button id="theme" aria-label="theme" data-aria-en="Switch theme" data-aria-es="Cambiar tema"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zm0 2v14a7 7 0 010-14z"/></svg></button></div>
 </div></nav>
 
 <main>
@@ -326,5 +326,5 @@
 </main>
 <footer><div class="wrap"><div>Kerf v__VERSION__ · © 2026 <a href="https://github.com/Print-Samuel/kerf" target="_blank" rel="noopener">Samuel Ubiedo Cerqueira</a> · <span data-en="Nothing you load leaves your browser." data-es="Nada de lo que cargas sale de tu navegador."></span></div>
 <div style="margin-top:6px"><a href="#feedback" id="foot-fb" data-en="Suggestions / report a bug" data-es="Sugerencias / informar de un error"></a> · <a href="mailto:kerfcrispr@gmail.com">kerfcrispr@gmail.com</a> · <a href="https://github.com/Print-Samuel/kerf" target="_blank" rel="noopener">GitHub</a></div></div></footer>
-<div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Protocol sheet"><div class="sheet-bar"><button class="btn" id="sheet-print" data-en="Print / PDF" data-es="Imprimir / PDF"></button><button class="btn ghost" id="sheet-md" data-en="Download .md" data-es="Descargar .md"></button><button class="btn ghost" id="sheet-copy" data-en="Copy as text" data-es="Copiar como texto"></button><select id="sheet-proj" aria-label="Project"></select><button class="btn ghost" id="sheet-save" data-en="Save to project" data-es="Guardar en proyecto"></button><button class="btn ghost" id="sheet-close" data-en="Close" data-es="Cerrar"></button><span class="small" id="sheet-hint"></span></div><article id="sheet-body"></article></div>
+<div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Protocol sheet" data-aria-en="Editing report" data-aria-es="Informe de edición"><div class="sheet-bar"><button class="btn" id="sheet-print" data-en="Print / PDF" data-es="Imprimir / PDF"></button><button class="btn ghost" id="sheet-md" data-en="Download .md" data-es="Descargar .md"></button><button class="btn ghost" id="sheet-copy" data-en="Copy as text" data-es="Copiar como texto"></button><select id="sheet-proj" aria-label="Project" data-aria-en="Project" data-aria-es="Proyecto"></select><button class="btn ghost" id="sheet-save" data-en="Save to project" data-es="Guardar en proyecto"></button><button class="btn ghost" id="sheet-close" data-en="Close" data-es="Cerrar"></button><span class="small" id="sheet-hint"></span></div><article id="sheet-body"></article></div>
 <div class="toast" id="toast"></div>

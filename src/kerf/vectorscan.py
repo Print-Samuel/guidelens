@@ -116,6 +116,8 @@ def predict_products(seq: str, fwd: str, rev: str, min_match: int = 18, max_bp: 
     """Products (start, end, size) a primer pair would give on a circular plasmid.
     A primer binds where its 3'-terminal `min_match` nt (or the whole primer if shorter) match exactly; 5' tails are
     allowed. Mismatches near the 3' end are not modelled, so treat a missing product with caution."""
+    if len(fwd) < 10 or len(rev) < 10:
+        raise ValueError("primers must be at least 10 nt long")
     seq = seq.upper()
     n = len(seq)
     ext = seq + seq[:max_bp]

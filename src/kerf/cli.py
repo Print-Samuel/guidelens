@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import gzip
+import zlib
 import sys
 from typing import List, Optional, Tuple
 
@@ -34,6 +36,10 @@ def _explain(exc: Exception) -> str:
         return f"cannot read '{exc.filename}': it is a folder, not a FASTA file"
     if isinstance(exc, PermissionError):
         return f"cannot read '{exc.filename}': permission denied"
+    if isinstance(exc, UnicodeDecodeError):
+        return "the file is not a text FASTA (it contains binary data or an unsupported encoding)"
+    if isinstance(exc, (gzip.BadGzipFile, EOFError, zlib.error)):
+        return "the file is not a valid gzip file (or it is truncated)"
     return str(exc)
 
 
@@ -83,6 +89,9 @@ def _collect(args) -> List[Guide]:
 def run(args) -> int:
     if args.region and not args.genome:
         _log("error: --region needs --genome")
+        return 2
+    if args.top < 0:
+        _log("error: --top must be 0 (all guides) or a positive number")
         return 2
     if not 0 <= args.max_mismatches <= 5:
         _log("error: --max-mismatches must be between 0 and 5")
@@ -299,6 +308,10 @@ def _run_ispcr(a) -> int:
         for p in (a.fwd, a.rev):
             if set(p.upper()) - set("ACGT"):
                 raise ValueError("primers must contain only A, C, G, T")
+            if len(p) < 10:
+                raise ValueError("primers must be at least 10 nt long")
+        if a.min_match < 5:
+            raise ValueError("--min-match must be at least 5")
     except (ValueError, OSError) as exc:
         _log(f"error: {_explain(exc)}")
         return 2

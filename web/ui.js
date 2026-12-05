@@ -106,6 +106,8 @@
     const wrap = el('span', 'dd' + (inline ? ' dd-inline' : ''));
     const trig = el('button', 'ddb'); trig.type = 'button';
     trig.setAttribute('aria-haspopup', 'listbox'); trig.setAttribute('aria-expanded', 'false');
+    const syncLab = () => { const a = sel.getAttribute('aria-label'); if (a) trig.setAttribute('aria-label', a); }; syncLab();
+    new MutationObserver(syncLab).observe(sel, { attributes: true, attributeFilter: ['aria-label'] });
     const val = el('span', 'ddv'), chev = el('span', 'ddc', CHEV);
     trig.append(val, chev);
     if (sel.style.padding) { trig.style.padding = sel.style.padding; trig.style.paddingRight = '28px'; trig.style.fontSize = '13px'; }
@@ -214,6 +216,20 @@
     (root || document).querySelectorAll('select:not([data-ui])').forEach(enhanceSelect);
     (root || document).querySelectorAll('input[type=number]:not([data-ui])').forEach(enhanceNumber);
     (root || document).querySelectorAll('input[list]:not([data-ui])').forEach(enhanceCombo);
+    nameControls(root || document);
+  }
+  // Accessibility: the page's labels sit next to their field without a for= link, so link them here (aria-labelledby follows language changes).
+  let labN = 0;
+  function nameControls(root) {
+    root.querySelectorAll('label:not([for])').forEach(lab => {
+      if (lab.dataset.lab || lab.querySelector('input,select,textarea')) return;
+      let n = lab.nextElementSibling, ctl = null;
+      for (let i = 0; n && i < 2 && !ctl; i++, n = n.nextElementSibling) ctl = n.matches('input:not([type=hidden]),select,textarea') ? n : n.querySelector('input:not([type=hidden]),select,textarea');
+      if (!ctl) return;
+      lab.dataset.lab = '1'; if (!lab.id) lab.id = 'lab-' + (++labN);
+      const targets = [ctl]; if (ctl.tagName === 'SELECT') { const b = ctl.parentNode.querySelector('.ddb'); if (b) targets.push(b); }
+      targets.forEach(t => { if (!t.getAttribute('aria-label') && !t.getAttribute('aria-labelledby')) t.setAttribute('aria-labelledby', lab.id); });
+    });
   }
   let raf = 0; new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; scan(); }); }).observe(document.body, { childList: true, subtree: true });
   scan();
