@@ -9,6 +9,7 @@ First stable release. Final review before release, no new features:
 - **Fixed (performance):** guide design on large targets was quadratic (20 kb took 40 s, 50 kb did not finish); it now takes 0.2 s for 20 kb and about 7 s for a 200 kb target including drawing the table. Result is identical (checked on 7,400 guides). Regression test in `web/lab_check.js`.
 - **Fixed (hang):** `pcrProducts` / `bindingSites` looped forever on an empty primer; primers under 10 nt are now refused (page, CLI and Python API with a clear message).
 - **Fixed (CLI):** binary, corrupt `.gz` or negative `--top` inputs give one readable line instead of a traceback.
+- **Licence:** changed from MIT to PolyForm Noncommercial 1.0.0 (free for non-commercial use; commercial use by permission).
 - **Accessibility:** every label is now linked to its field (screen readers announce it), custom dropdowns carry the field's name, the three fixed `aria-label`s follow the language, and plain links in text use the theme colour (the contact email was nearly unreadable on the dark theme).
 - **New tests:** `tests/e2e_xss.py` (hostile text in every input and in imported backups is shown as text, never run) and `tests/e2e_fuzz.py` (odd inputs on every tab: no page error, no frozen page).
 - Review of privacy and security: no secrets, personal data or lab data in the repository or the page.

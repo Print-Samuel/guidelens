@@ -243,4 +243,6 @@ These are starting points for a lab, not validated protocols.
 
 ## Licence
 
-MIT. Built by Samuel Ubiedo Cerqueira.
+[PolyForm Noncommercial 1.0.0](LICENSE): free to use, copy and modify for any non-commercial purpose (research, teaching, study, personal projects; non-profit and public research institutions included). Commercial use needs the author's permission: write to kerfcrispr@gmail.com. Built by Samuel Ubiedo Cerqueira.
+
+Versions before 1.0.0 were published under the MIT licence; copies already obtained under MIT keep those terms.
